@@ -1,0 +1,34 @@
+[project]
+name = "maintidoc-rag-agentique"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Hajar El Alaoui", email = "elalaouihajar60@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "langchain>=1.5.2",
+    "langchain-ollama>=1.2.0",
+    "langgraph>=1.2.24",
+    "llama-index-core>=0.14.26",
+    "llama-index-embeddings-ollama>=0.11.0",
+    "llama-index-readers-file>=0.8.0",
+    "llama-index-vector-stores-postgres>=0.10.0",
+    "open-clip-torch>=4.2.2",
+    "pillow>=13.0.0",
+    "psycopg2-binary>=2.9.13",
+    "pymupdf>=2.2",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.0.58",
+    "streamlit>=1.67.0",
+    "torch>=2.15.0",
+]
+
+[project.scripts]
+maintidoc-rag-agentique = "maintidoc_rag_agentique:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
