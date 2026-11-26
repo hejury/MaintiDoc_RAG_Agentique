@@ -1,11 +1,19 @@
 """Paramètres du projet, lus depuis le fichier .env."""
 import os
+import tempfile
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 RACINE = Path(__file__).resolve().parent.parent
 load_dotenv(RACINE / ".env")
+
+# Dossier temporaire et cache du tokenizer dans le projet : évite un PermissionError
+# quand le dossier TEMP de Windows n'est pas accessible en écriture.
+CACHE = RACINE / ".cache"
+(CACHE / "tmp").mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("TIKTOKEN_CACHE_DIR", str(CACHE / "tiktoken"))
+tempfile.tempdir = str(CACHE / "tmp")
 
 PG_HOST = os.getenv("PG_HOST", "127.0.0.1")
 PG_PORT = int(os.getenv("PG_PORT", "5433"))
