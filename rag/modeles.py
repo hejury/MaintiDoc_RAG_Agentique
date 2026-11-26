@@ -14,7 +14,9 @@ from rag import config
 @lru_cache
 def llm(temperature=0.0):
     """LLM local Qwen3-VL. Température 0 : réponses factuelles et reproductibles."""
-    return ChatOllama(model=config.LLM, base_url=config.OLLAMA_URL, temperature=temperature)
+    # num_ctx : fenêtre de contexte élargie (par défaut Ollama coupe vers 4096 tokens)
+    return ChatOllama(model=config.LLM, base_url=config.OLLAMA_URL, temperature=temperature,
+                      num_ctx=8192, num_predict=600)
 
 
 @lru_cache
