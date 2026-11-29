@@ -35,7 +35,7 @@ Question (+ photo) ──► Agent LangChain ──► outils : chercher_passage
 ```bash
 ollama pull qwen3-vl:2b-instruct
 ollama pull nomic-embed-text
-docker compose up -d                       # PGVector sur 127.0.0.1:5433
+docker compose up -d                       # PGVector sur 127.0.0.1:5434
 uv sync                                    # ou uv add ... (voir pyproject.toml)
 copy .env.example .env
 ```
@@ -47,7 +47,7 @@ copy .env.example .env
 | `01_extraction.ipynb` | Étape 2 — extraction texte, tableaux, images |
 | `02_indexation.ipynb` | Étape 3 — embeddings, CLIP, descriptions, PGVector |
 | `03_rag_agent.ipynb` | Étape 4 — RAG classique et agent LangChain |
-| `app.py` | Étape 5 — interface : `uv run streamlit run app.py` |
+| `app.py` | Étape 5 — interface : `uv run streamlit run app.py --server.port 8502` |
 
 Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`.
 

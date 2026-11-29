@@ -46,10 +46,12 @@ def _figures(resultats, requete, question):
 
 
 # ---------- 1. RAG classique ----------
-def repondre_rag(question, k=4):
+def repondre_rag(question, k=4, prioritaires=None):
+    """prioritaires : extraits à placer en tête du contexte (par exemple la figure reconnue sur une photo)."""
     debut = time.time()
     requete = requete_anglaise(question)
-    resultats = rechercher(requete, k=k)
+    prioritaires = prioritaires or []
+    resultats = prioritaires + rechercher(requete, k=k - len(prioritaires))
     prompt = f"{CONSIGNE}\n\nExtraits :\n{_contexte(resultats)}\n\nQuestion : {question}"
     reponse = modeles.llm().invoke(prompt).content
     return {"reponse": reponse, "sources": resultats, "figures": _figures(resultats, requete, question),
@@ -104,11 +106,14 @@ class AgentMaintiDoc:
         """Poser une question (éventuellement avec une photo). Renvoie réponse, sources, figures, outils, durée."""
         debut = time.time()
         self.sources, self.figures = [], []
+        photo_reconnue = []
         if chemin_photo:                                   # question multimodale : la photo est comparée aux figures
             proches = figures_par_photo(chemin_photo, k=1)
             self.figures += proches
-            question += "\n(Photo jointe : elle ressemble à " + ", ".join(
-                f"« {f['legende']} » [p. {f['page']}]" for f in proches) + ".)"
+            photo_reconnue = [f | {"type": "image", "texte": f"{f['legende']}\n{f.get('description', '')}"}
+                              for f in proches]
+            question += "\n(Photo jointe : elle correspond à " + ", ".join(
+                f"« {f['legende']} » [p. {f['page']}]" for f in proches) + ". Réponds à propos de cette figure.)"
 
         resultat = self.agent.invoke({"messages": [HumanMessage(question)]},
                                      config={"configurable": {"thread_id": thread_id}})
@@ -118,11 +123,11 @@ class AgentMaintiDoc:
                   for m in messages[dernier_humain:] for a in getattr(m, "tool_calls", [])]
 
         if not outils:                                     # repli : le petit modèle n'a appelé aucun outil
-            secours = repondre_rag(question)
+            secours = repondre_rag(question, prioritaires=photo_reconnue)
             figures = list({f["chemin_image"]: f for f in self.figures + secours["figures"]}.values())
             return {**secours, "figures": figures, "outils": ["repli : RAG classique"],
                     "duree": round(time.time() - debut, 1)}
 
         figures = list({f["chemin_image"]: f for f in self.figures}.values())
-        return {"reponse": messages[-1].content, "sources": self.sources, "figures": figures,
+        return {"reponse": messages[-1].content, "sources": photo_reconnue + self.sources, "figures": figures,
                 "outils": outils, "duree": round(time.time() - debut, 1)}
