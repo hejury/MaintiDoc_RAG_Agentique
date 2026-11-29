@@ -1,0 +1,243 @@
+"""Étape 5 — Interface Streamlit de MaintiDoc.
+
+Lancer :  uv run streamlit run app.py --server.port 8502
+"""
+import html
+import uuid
+
+import pymupdf
+import streamlit as st
+
+from rag import config
+
+st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
+
+SUGGESTIONS = {
+    "Nombre de couches": "Combien de couches comporte l'encodeur du Transformer ?",
+    "Score BLEU": "Quel score BLEU obtient le Transformer (big) en anglais-allemand ?",
+    "Schéma de l'architecture": "Montre-moi le schéma de l'architecture du Transformer.",
+}
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap');
+html, body, .stApp, .stApp * { font-family: 'Instrument Sans', sans-serif; }
+[data-testid="stIconMaterial"], .material-symbols-rounded { font-family: 'Material Symbols Rounded' !important; }
+.stApp { background: #FBEAF0; color: #111; }
+header[data-testid="stHeader"], [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"],
+footer, #MainMenu { display: none; }
+.block-container, [data-testid="stMainBlockContainer"] { padding: 1.5rem 2rem 1.5rem !important; max-width: 100%; }
+
+/* ---- Colonne de gauche : conversations ---- */
+.st-key-panneau { background: #fff; border-radius: 18px; padding: 20px 16px; min-height: calc(100vh - 3rem); }
+.logo { display: flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 600; margin-bottom: 16px; }
+.logo b { background: #111; color: #fff; font-size: 12px; padding: 3px 7px; border-radius: 5px; }
+.titre-section { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #72243E; margin: 18px 0 6px; }
+.aucune { font-size: 13px; color: #888; }
+.st-key-historique .stButton button { border: none; border-radius: 10px; text-align: left; justify-content: flex-start;
+    font-weight: 400; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-key-historique .stButton button:hover { background: #FBEAF0; color: #111; }
+.st-key-historique [data-testid="stBaseButton-primary"] { background: #F4C0D1 !important; color: #111 !important; }
+
+.stButton button { border-radius: 999px; border: 1px solid #111; background: transparent; color: #111;
+                   font-weight: 500; padding: 4px 14px; }
+.stButton button:hover { background: #111; color: #fff; border-color: #111; }
+.st-key-nouvelle button { background: #111; color: #fff; }
+[data-testid="stPopover"] button { border-radius: 999px; border: 1px solid #ddd; width: 100%; }
+
+.doc { display: flex; gap: 12px; align-items: center; background: #F4C0D1; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.carre { width: 42px; height: 42px; flex-shrink: 0; background: #111; border-radius: 12px;
+         display: flex; align-items: center; justify-content: center; }
+.doc p { margin: 0 !important; font-weight: 500; line-height: 1.25; }
+.doc span { font-size: 12px; color: #4B1528; }
+.chiffres { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 4px 0 10px; border-top: 1px solid #111; border-bottom: 1px solid #111; }
+.chiffres div { padding: 6px 0 6px 8px; border-left: 1px solid #111; }
+.chiffres div:first-child { border-left: none; padding-left: 0; }
+.chiffres p { margin: 0 !important; font-size: 20px; font-weight: 500; line-height: 1.1; }
+.chiffres span { font-size: 11px; color: #4B1528; }
+
+/* ---- Zone de conversation ---- */
+.st-key-chat { background: #fff; border-radius: 18px; padding: 18px 22px !important; }
+.accueil { text-align: center; margin: 90px 0 26px; }
+.accueil h2 { font-size: 30px; font-weight: 500; margin: 0 0 8px; padding: 0; color: #111; }
+.accueil p { color: #72243E; margin: 0 !important; }
+.st-key-suggestions .stButton button { border-radius: 14px; border: 1px solid #F4C0D1; background: #FBEAF0;
+    min-height: 64px; font-weight: 400; }
+.st-key-suggestions .stButton button:hover { background: #111; color: #fff; }
+
+.q { display: flex; justify-content: flex-end; margin: 6px 0 10px; }
+.q p { background: #111; color: #fff; padding: 10px 16px; border-radius: 20px; margin: 0; max-width: 80%; }
+.r { background: #FBEAF0; border-radius: 18px; padding: 14px 18px; margin-bottom: 8px; max-width: 92%; }
+.r .txt { margin: 0 0 10px; line-height: 1.6; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #72243E; }
+.page { border: 1px solid #111; color: #111; border-radius: 999px; padding: 1px 9px; background: #fff; }
+.r details { margin-top: 10px; border-top: 1px dashed #ED93B1; padding-top: 8px; font-size: 13px; }
+.r summary { color: #72243E; cursor: pointer; }
+.r details p { font-style: italic; color: #444; margin: 6px 0 0; }
+
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div { border-radius: 26px !important; background: #fff !important; border: 1px solid #111 !important; }
+[data-testid="stChatInput"] textarea { background: #fff !important; font-size: 16px; }
+[data-testid="stChatInputSubmitButton"] { background: #111 !important; border-radius: 50%; color: #fff; }
+</style>
+""", unsafe_allow_html=True)
+
+ICONE = ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F4C0D1" stroke-width="1.8" '
+         'stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/>'
+         '<path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 9h1M9 13h6M9 17h6"/></svg>')
+
+
+@st.cache_resource(show_spinner="Chargement de l'assistant…")
+def charger_agent():
+    from rag.agent import AgentMaintiDoc
+    return AgentMaintiDoc()
+
+
+def document_actuel():
+    """Titre et nombre de pages du PDF le plus récent de data/pdf."""
+    pdfs = sorted(config.DOSSIER_PDF.glob("*.pdf"), key=lambda p: p.stat().st_mtime) if config.DOSSIER_PDF.exists() else []
+    if not pdfs:
+        return "Aucun document", 0
+    doc = pymupdf.open(pdfs[-1])
+    return (doc.metadata or {}).get("title") or pdfs[-1].stem.replace("_", " ").title(), doc.page_count
+
+
+def stats_index():
+    from rag.indexation import statistiques
+    return statistiques()
+
+
+# ---------- Conversations (une par thread de l'agent) ----------
+if "conversations" not in st.session_state:
+    premiere = str(uuid.uuid4())
+    st.session_state.update(conversations={premiere: {"titre": "Nouvelle conversation", "echanges": []}},
+                            active=premiere, question=None, mode="Agent (LangChain)")
+
+
+def nouvelle_conversation():
+    active = st.session_state.conversations[st.session_state.active]
+    if active["echanges"]:                                   # on ne crée pas deux conversations vides
+        identifiant = str(uuid.uuid4())
+        st.session_state.conversations = {identifiant: {"titre": "Nouvelle conversation", "echanges": []},
+                                           **st.session_state.conversations}
+        st.session_state.active = identifiant
+    st.session_state.question = None
+
+
+def ouvrir(identifiant):
+    st.session_state.active = identifiant
+
+
+def choisir(question):
+    st.session_state.question = question
+
+
+conversation = st.session_state.conversations[st.session_state.active]
+titre, nb_pages = document_actuel()
+gauche, droite = st.columns([1, 3.4], gap="medium")
+
+# ---------- Colonne de gauche ----------
+with gauche:
+    with st.container(key="panneau"):
+        st.markdown('<div class="logo"><b>Md</b> MaintiDoc</div>', unsafe_allow_html=True)
+        st.button("＋  Nouvelle conversation", key="nouvelle", on_click=nouvelle_conversation, use_container_width=True)
+
+        st.markdown('<div class="titre-section">RÉCENTES</div>', unsafe_allow_html=True)
+        with st.container(key="historique"):
+            anciennes = [(i, c) for i, c in st.session_state.conversations.items() if c["echanges"]]
+            if not anciennes:
+                st.markdown('<div class="aucune">Vos conversations apparaîtront ici.</div>', unsafe_allow_html=True)
+            for identifiant, conv in anciennes:
+                st.button(conv["titre"], key=f"conv_{identifiant}", on_click=ouvrir, args=(identifiant,),
+                          use_container_width=True,
+                          type="primary" if identifiant == st.session_state.active else "secondary")
+
+        st.markdown('<div style="height:24px"></div>', unsafe_allow_html=True)
+        with st.popover("⚙  Paramètres", use_container_width=True):
+            contenu = stats_index()
+            st.markdown(f"""
+<div class="doc"><div class="carre">{ICONE}</div>
+  <div><span>Document actif</span><p>{html.escape(titre)}</p><span>{nb_pages} pages</span></div></div>
+<div class="chiffres">
+  <div><p>{contenu.get('texte', 0)}</p><span>passages</span></div>
+  <div><p>{contenu.get('tableau', 0)}</p><span>tableaux</span></div>
+  <div><p>{contenu.get('image', 0)}</p><span>figures</span></div></div>""", unsafe_allow_html=True)
+            st.radio("Mode de réponse", ["Agent (LangChain)", "RAG classique"], key="mode")
+            st.caption(f"Modèle : {config.LLM} · Embeddings : {config.EMBED} · Base : PGVector")
+            st.divider()
+            pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf")
+            decrire = st.checkbox("Décrire les images (plus lent)", value=True)
+            if pdf and st.button("Indexer ce document", use_container_width=True):
+                config.DOSSIER_PDF.mkdir(parents=True, exist_ok=True)
+                chemin = config.DOSSIER_PDF / pdf.name
+                chemin.write_bytes(pdf.getvalue())
+                from rag.indexation import indexer_pdf
+                with st.status("Indexation en cours…", expanded=True) as statut:
+                    compte = indexer_pdf(chemin, decrire=decrire, progression=statut.write)
+                    statut.update(label=f"Indexé : {compte}", state="complete")
+                charger_agent.clear()
+                st.rerun()
+
+
+# ---------- Zone de conversation ----------
+def afficher(echange):
+    photo = f" 📎 {html.escape(echange['photo'])}" if echange.get("photo") else ""
+    st.markdown(f'<div class="q"><p>{html.escape(echange["question"])}{photo}</p></div>', unsafe_allow_html=True)
+    if "reponse" not in echange:
+        return
+    pages = "".join(f'<span class="page">p. {p}</span>' for p in sorted({s["page"] for s in echange["sources"]}))
+    passages = "".join(f"<p>[p. {s['page']} — {s['type']}] {html.escape(s['texte'][:260])}…</p>"
+                       for s in echange["sources"][:4])
+    st.markdown(f"""
+<div class="r"><p class="txt">{html.escape(echange['reponse']).replace(chr(10), '<br>')}</p>
+<div class="meta">{pages}<span>{echange['duree']} s</span></div>
+<details><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
+    if echange["figures"]:
+        for colonne, figure in zip(st.columns(3), echange["figures"][:3]):
+            colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} (p. {figure['page']})")
+
+
+with droite:
+    chat = st.container(height=640, key="chat", border=False)
+    saisie = st.chat_input("Décrivez votre problème ou posez votre question…",
+                           accept_file=True, file_type=["png", "jpg", "jpeg"])
+
+    question, fichier = None, None
+    if saisie:
+        question, fichier = saisie.text, (saisie.files[0] if saisie.files else None)
+    elif st.session_state.question:
+        question = st.session_state.question
+
+    with chat:
+        if not conversation["echanges"] and not question:
+            st.markdown('<div class="accueil"><h2>Bonjour, comment puis-je vous aider ?</h2>'
+                        '<p>Posez une question sur vos manuels, procédures et schémas, ou joignez une photo avec le bouton + de la barre de saisie.</p>'
+                        '</div>', unsafe_allow_html=True)
+            with st.container(key="suggestions"):
+                for colonne, (libelle, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
+                    colonne.button(libelle, on_click=choisir, args=(texte,), use_container_width=True)
+
+        for echange in conversation["echanges"]:
+            afficher(echange)
+
+        if question or fichier:
+            question = question or "Que représente cette photo ?"
+            st.session_state.question = None
+            chemin_photo = None
+            if fichier:
+                dossier = config.RACINE / "data" / "uploads"
+                dossier.mkdir(parents=True, exist_ok=True)
+                chemin_photo = dossier / fichier.name
+                chemin_photo.write_bytes(fichier.getvalue())
+            afficher({"question": question, "photo": fichier.name if fichier else None})
+            with st.status("MaintiDoc consulte la documentation…") as statut:
+                if st.session_state.mode.startswith("Agent"):
+                    resultat = charger_agent().demander(question, st.session_state.active, chemin_photo)
+                else:
+                    from rag.agent import repondre_rag
+                    resultat = {**repondre_rag(question), "outils": ["RAG classique"]}
+                statut.update(label=f"Réponse trouvée en {resultat['duree']} s", state="complete")
+            if not conversation["echanges"]:
+                conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")
+            conversation["echanges"].append({"question": question, "photo": fichier.name if fichier else None,
+                                             **resultat})
+            st.rerun()

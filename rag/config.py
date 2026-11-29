@@ -15,7 +15,7 @@ CACHE = RACINE / ".cache"
 tempfile.tempdir = str(CACHE / "tmp")
 
 PG_HOST = os.getenv("PG_HOST", "127.0.0.1")
-PG_PORT = int(os.getenv("PG_PORT", "5433"))
+PG_PORT = int(os.getenv("PG_PORT", "5434"))
 PG_USER = os.getenv("PG_USER", "rag")
 PG_PASSWORD = os.getenv("PG_PASSWORD", "rag")
 PG_DB = os.getenv("PG_DB", "ragdb")

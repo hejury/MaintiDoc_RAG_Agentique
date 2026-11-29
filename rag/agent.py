@@ -33,13 +33,27 @@ def requete_anglaise(question):
         f"Donne uniquement la traduction.\nQuestion : {question}").content.strip()
 
 
+MOTS_VISUELS = ("schéma", "schema", "figure", "diagramme", "image", "montre", "photo", "illustration")
+
+
+def _figures(resultats, requete, question):
+    """Figures à afficher : celles retrouvées dans les sources, sinon la plus proche avec CLIP
+    si la question demande quelque chose de visuel."""
+    figures = {r["chemin_image"]: r for r in resultats if r.get("chemin_image")}
+    if not figures and any(mot in question.lower() for mot in MOTS_VISUELS):
+        figures = {f["chemin_image"]: f for f in figures_par_texte(requete, k=1)}
+    return list(figures.values())
+
+
 # ---------- 1. RAG classique ----------
 def repondre_rag(question, k=4):
     debut = time.time()
-    resultats = rechercher(requete_anglaise(question), k=k)
+    requete = requete_anglaise(question)
+    resultats = rechercher(requete, k=k)
     prompt = f"{CONSIGNE}\n\nExtraits :\n{_contexte(resultats)}\n\nQuestion : {question}"
     reponse = modeles.llm().invoke(prompt).content
-    return {"reponse": reponse, "sources": resultats, "duree": round(time.time() - debut, 1)}
+    return {"reponse": reponse, "sources": resultats, "figures": _figures(resultats, requete, question),
+            "duree": round(time.time() - debut, 1)}
 
 
 # ---------- 2. RAG agentique ----------
@@ -105,7 +119,8 @@ class AgentMaintiDoc:
 
         if not outils:                                     # repli : le petit modèle n'a appelé aucun outil
             secours = repondre_rag(question)
-            return {**secours, "figures": self.figures, "outils": ["repli : RAG classique"],
+            figures = list({f["chemin_image"]: f for f in self.figures + secours["figures"]}.values())
+            return {**secours, "figures": figures, "outils": ["repli : RAG classique"],
                     "duree": round(time.time() - debut, 1)}
 
         figures = list({f["chemin_image"]: f for f in self.figures}.values())
