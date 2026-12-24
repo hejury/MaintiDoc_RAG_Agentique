@@ -26,6 +26,24 @@ CONSIGNE = (
     "Si l'information n'est pas dans les extraits, réponds « Je ne trouve pas cette information dans les manuels »."
 )
 
+# Consigne système de l'agent, en anglais et sans la phrase de repli : avec qwen3-vl:2b, la phrase
+# « Je ne trouve pas… » dans la consigne système (ou une consigne d'outil en français) fait répondre le
+# modèle tout de suite, sans appeler d'outil. Les règles de réponse sont donc ajoutées au résultat des outils.
+CONSIGNE_AGENT = (
+    "You are MaintiDoc, a technical documentation assistant for maintenance manuals. "
+    "You do not know the manuals by heart: always call a search tool before answering, with an English query. "
+    "Use chercher_passages for explanations and procedures, chercher_tableaux for numerical values, "
+    "chercher_figures for diagrams and figures. For a compound question, search once per part. "
+    "Then answer in French, precisely, using only the excerpts returned by the tools."
+)
+
+REGLES_REPONSE = (
+    "\n\nRègles : réponds en français uniquement à partir de ces extraits. Cite chaque information "
+    "exactement sous la forme [nom du manuel, p. N] de l'extrait d'où elle vient, par exemple [MN403, p. 9]. "
+    "N'invente jamais de nom de manuel ni de numéro de page. Si ces extraits ne contiennent pas "
+    "l'information, réponds « Je ne trouve pas cette information dans les manuels »."
+)
+
 
 def _contexte(resultats, taille_max=1200):
     """Extraits étiquetés [manuel, p. N], coupés pour ne pas dépasser le contexte du modèle."""
@@ -52,7 +70,7 @@ def _figures(resultats, requete, question, source=None):
 
 
 # ---------- 1. RAG classique ----------
-def repondre_rag(question, k=4, prioritaires=None, source=None):
+def repondre_rag(question, k=6, prioritaires=None, source=None):
     """prioritaires : extraits à placer en tête du contexte (par exemple la figure reconnue sur une photo).
     source : nom du PDF pour chercher dans un seul manuel (None = tous les manuels)."""
     debut = time.time()
@@ -66,46 +84,62 @@ def repondre_rag(question, k=4, prioritaires=None, source=None):
 
 
 # ---------- 2. RAG agentique ----------
+def _fusionner(*listes):
+    """Mettre bout à bout plusieurs listes de résultats, sans doublon, dans l'ordre."""
+    vus, fusion = set(), []
+    for resultat in (r for liste in listes for r in liste):
+        cle = (resultat.get("source"), resultat.get("page"), resultat["texte"][:80])
+        if cle not in vus:
+            vus.add(cle)
+            fusion.append(resultat)
+    return fusion
+
+
 class AgentMaintiDoc:
     def __init__(self):
-        self.sources, self.figures, self.source = [], [], None
+        self.sources, self.figures, self.source, self.requete_en = [], [], None, ""
+
+        def chercher(requete, k, type_):
+            """D'abord la question traduite en anglais (les manuels sont en anglais) : k résultats ; puis la
+            requête écrite par l'agent, souvent en français avec ce petit modèle : 2 résultats de plus."""
+            if not self.requete_en:
+                return rechercher(requete, k=k, type_=type_, source=self.source)
+            return _fusionner(rechercher(self.requete_en, k=k, type_=type_, source=self.source),
+                              rechercher(requete, k=2, type_=type_, source=self.source))
 
         @tool
         def chercher_passages(requete: str) -> str:
-            """Chercher des passages de texte dans les manuels (explications, définitions, procédures).
-            Écris la requête en anglais : les manuels sont en anglais."""
-            resultats = rechercher(requete, k=4, type_="texte", source=self.source)
+            """Chercher dans les manuels : passages de texte (explications, procédures), tableaux et
+            descriptions de figures. Écris la requête en anglais : les manuels sont en anglais."""
+            resultats = chercher(requete, 6, None)    # tous les types : le petit modèle appelle surtout cet outil
             self.sources += resultats
-            return _contexte(resultats)
+            return _contexte(resultats) + REGLES_REPONSE
 
         @tool
         def chercher_tableaux(requete: str) -> str:
             """Chercher dans les tableaux des manuels (valeurs chiffrées, scores, paramètres, comparaisons).
             Écris la requête en anglais."""
-            resultats = rechercher(requete, k=2, type_="tableau", source=self.source)
+            resultats = chercher(requete, 3, "tableau")
             self.sources += resultats
-            return _contexte(resultats)
+            return _contexte(resultats) + REGLES_REPONSE
 
         @tool
         def chercher_figures(requete: str) -> str:
             """Chercher les figures et schémas des manuels (architecture, diagrammes) et leur description.
             Écris la requête en anglais."""
-            resultats = rechercher(requete, k=2, type_="image", source=self.source)
+            resultats = chercher(requete, 3, "image")
             vues = {r["chemin_image"] for r in resultats}
             resultats += [f | {"texte": f["legende"], "type": "image"}
-                          for f in figures_par_texte(requete, k=1, source=self.source) if f["chemin_image"] not in vues]
+                          for f in figures_par_texte(self.requete_en or requete, k=1, source=self.source)
+                          if f["chemin_image"] not in vues]
             self.sources += resultats
             self.figures += [r for r in resultats if r.get("chemin_image")]
-            return _contexte(resultats)
+            return _contexte(resultats) + REGLES_REPONSE
 
         self.agent = create_agent(
             model=modeles.llm(),
             tools=[chercher_passages, chercher_tableaux, chercher_figures],
-            system_prompt=CONSIGNE + (
-                " Utilise toujours au moins un outil avant de répondre : chercher_passages pour les explications, "
-                "chercher_tableaux pour les chiffres, chercher_figures pour les schémas. "
-                "Pour une question composée, fais une recherche par partie."
-            ),
+            system_prompt=CONSIGNE_AGENT,
             checkpointer=InMemorySaver(),
         )
 
@@ -114,6 +148,7 @@ class AgentMaintiDoc:
         Renvoie réponse, sources, citations, figures, outils, durée."""
         debut = time.time()
         self.sources, self.figures, self.source = [], [], source
+        self.requete_en = requete_anglaise(question)       # traduction utilisée par les outils
         photo_reconnue = []
         if chemin_photo:                                   # question multimodale : la photo est comparée aux figures
             proches = figures_par_photo(chemin_photo, k=1, source=source)
