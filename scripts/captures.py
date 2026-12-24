@@ -1,0 +1,142 @@
+"""Captures d'écran de la vraie application MaintiDoc (Playwright, Chromium headless).
+
+Lancer :  uv run python scripts/captures.py
+          (une fois : uv run playwright install chromium)
+
+Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), pose de vraies questions
+à l'agent, attend la fin réelle de chaque réponse (jusqu'à 10 minutes), puis enregistre :
+  docs/captures/04_question_reponse.png   question de maintenance, réponse et sources
+  docs/captures/05_figure.png             réponse qui affiche une figure
+  docs/captures/06_recherche_image.png    recherche par image et ses résultats
+  docs/captures/07_parametres.png         liste des manuels indexés
+Il arrête à la fin l'application qu'il a démarrée.
+"""
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+RACINE = Path(__file__).resolve().parent.parent
+DOSSIER = RACINE / "docs" / "captures"
+PORT = 8502
+URL = f"http://127.0.0.1:{PORT}"
+ATTENTE_REPONSE = 10 * 60 * 1000          # 10 minutes, en millisecondes
+QUESTION_MAINTENANCE = "À quelle fréquence faut-il inspecter un moteur Baldor ?"
+QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
+FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
+PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
+
+
+def application_prete():
+    try:
+        return urllib.request.urlopen(f"{URL}/_stcore/health", timeout=2).read() == b"ok"
+    except OSError:
+        return False
+
+
+def demarrer_application():
+    if application_prete():
+        return None
+    processus = subprocess.Popen(
+        [sys.executable, "-m", "streamlit", "run", "app.py", "--server.port", str(PORT),
+         "--server.address", "127.0.0.1", "--server.headless", "true"],
+        cwd=RACINE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(90):
+        if application_prete():
+            return processus
+        time.sleep(1)
+    processus.terminate()
+    raise RuntimeError("L'application n'a pas démarré sur le port 8502")
+
+
+def attendre_application(page):
+    """Attendre que Streamlit ait fini d'exécuter le script (plus d'indicateur « Running »)."""
+    page.wait_for_selector("[data-testid='stApp']", timeout=60_000)
+    page.wait_for_function(
+        "() => !document.querySelector(\"[data-testid='stStatusWidget']\")?.innerText.includes('Running')",
+        timeout=ATTENTE_REPONSE)
+    page.wait_for_timeout(1500)
+
+
+def poser(page, question, nombre_reponses):
+    """Envoyer une question dans le chat et attendre que la réponse soit affichée."""
+    saisie = page.get_by_placeholder("Décrivez votre problème ou posez votre question…")
+    saisie.fill(question)
+    saisie.press("Enter")
+    debut = time.time()
+    page.wait_for_function(f"() => document.querySelectorAll('.r').length >= {nombre_reponses}",
+                           timeout=ATTENTE_REPONSE)
+    attendre_application(page)
+    print(f"  réponse affichée en {time.time() - debut:.0f} s")
+
+
+def montrer(page, selecteur, bloc="start"):
+    """Faire défiler le fil de conversation jusqu'au dernier élément qui correspond au sélecteur."""
+    page.evaluate("([s, b]) => { const e = [...document.querySelectorAll(s)].pop(); if (e) e.scrollIntoView({block: b}); }",
+                  [selecteur, bloc])
+    page.wait_for_timeout(800)
+
+
+def main():
+    DOSSIER.mkdir(parents=True, exist_ok=True)
+    PHOTO.parent.mkdir(parents=True, exist_ok=True)
+    image = Image.open(FIGURE_SOURCE).convert("RGB")
+    l, h = image.size
+    image.crop((int(l * .12), int(h * .12), int(l * .88), int(h * .88))).save(PHOTO)
+
+    processus = demarrer_application()
+    try:
+        with sync_playwright() as p:
+            navigateur = p.chromium.launch(headless=True)
+            page = navigateur.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            page.goto(URL)
+            attendre_application(page)
+
+            print("04 : question de maintenance")
+            poser(page, QUESTION_MAINTENANCE, 1)
+            page.locator(".r details summary").first.click()       # déplier les sources
+            page.wait_for_timeout(800)
+            montrer(page, ".st-key-chat .q")
+            page.screenshot(path=DOSSIER / "04_question_reponse.png")
+
+            print("05 : réponse avec figure")
+            page.get_by_role("button", name="Nouvelle conversation").click()
+            attendre_application(page)
+            poser(page, QUESTION_FIGURE, 1)
+            page.wait_for_selector(".st-key-chat [data-testid='stImage'] img", timeout=60_000)
+            page.wait_for_function("() => [...document.querySelectorAll('.st-key-chat img')].every(i => i.complete)")
+            montrer(page, ".st-key-chat [data-testid='stImage']", "end")
+            page.screenshot(path=DOSSIER / "05_figure.png")
+
+            print("06 : recherche par image")
+            page.get_by_role("button", name="Recherche par image").click()
+            attendre_application(page)
+            page.locator("input[type='file']").first.set_input_files(PHOTO)
+            page.wait_for_function("() => document.querySelectorAll('.resultat').length >= 3",
+                                   timeout=ATTENTE_REPONSE)
+            attendre_application(page)
+            page.wait_for_function("() => [...document.querySelectorAll('img')].every(i => i.complete)")
+            page.screenshot(path=DOSSIER / "06_recherche_image.png")
+
+            print("07 : paramètres")
+            page.set_viewport_size({"width": 1440, "height": 1100})
+            page.get_by_role("button", name="Nouvelle conversation").click()
+            attendre_application(page)
+            page.get_by_role("button", name="Paramètres").click()
+            page.wait_for_selector(".manuels", timeout=30_000)
+            page.wait_for_timeout(1000)
+            page.screenshot(path=DOSSIER / "07_parametres.png")
+            navigateur.close()
+    finally:
+        if processus:                       # n'arrêter que l'application démarrée par ce script
+            processus.terminate()
+            processus.wait(timeout=30)
+    print("Captures enregistrées dans", DOSSIER)
+
+
+if __name__ == "__main__":
+    main()
