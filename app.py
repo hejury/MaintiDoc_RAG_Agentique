@@ -75,6 +75,16 @@ footer, #MainMenu { display: none; }
 .r summary { color: #72243E; cursor: pointer; }
 .r details p { font-style: italic; color: #444; margin: 6px 0 0; }
 
+.st-key-nav_image button { margin-top: 6px; }
+.st-key-nav_image [data-testid="stBaseButton-primary"] { background: #F4C0D1 !important; color: #111 !important; border-color: #F4C0D1 !important; }
+.st-key-page_image { background: #fff; border-radius: 18px; padding: 22px 26px !important; min-height: calc(100vh - 3rem); }
+.st-key-page_image h2 { font-size: 28px; font-weight: 500; margin: 0 0 4px; padding: 0; }
+.st-key-page_image [data-testid="stImage"] img { max-height: 240px; width: auto !important; margin: 0 auto; display: block; }
+.resultat { background: #FBEAF0; border-radius: 14px; padding: 10px 12px; margin-top: 6px; }
+.resultat b { display: block; font-size: 14px; }
+.resultat span { font-size: 12px; color: #72243E; }
+.barre { height: 6px; background: #fff; border-radius: 999px; margin: 6px 0 2px; }
+.barre div { height: 6px; background: #111; border-radius: 999px; }
 [data-testid="stChatInput"], [data-testid="stChatInput"] > div { border-radius: 26px !important; background: #fff !important; border: 1px solid #111 !important; }
 [data-testid="stChatInput"] textarea { background: #fff !important; font-size: 16px; }
 [data-testid="stChatInputSubmitButton"] { background: #111 !important; border-radius: 50%; color: #fff; }
@@ -110,7 +120,11 @@ def stats_index():
 if "conversations" not in st.session_state:
     premiere = str(uuid.uuid4())
     st.session_state.update(conversations={premiere: {"titre": "Nouvelle conversation", "echanges": []}},
-                            active=premiere, question=None, mode="Agent (LangChain)")
+                            active=premiere, question=None, mode="Agent (LangChain)",
+                            page="assistant")
+
+
+SEUIL_RESSEMBLANCE = 0.75     # similarité CLIP minimale pour considérer qu'une photo correspond à une figure
 
 
 def nouvelle_conversation():
@@ -120,11 +134,22 @@ def nouvelle_conversation():
         st.session_state.conversations = {identifiant: {"titre": "Nouvelle conversation", "echanges": []},
                                            **st.session_state.conversations}
         st.session_state.active = identifiant
-    st.session_state.question = None
+    st.session_state.update(question=None, page="assistant")
 
 
 def ouvrir(identifiant):
-    st.session_state.active = identifiant
+    st.session_state.update(active=identifiant, page="assistant")
+
+
+def aller(page):
+    st.session_state.page = page
+
+
+def questionner_figure(figure):
+    """Depuis la recherche par image : poser une question sur la figure trouvée."""
+    nouvelle_conversation()
+    st.session_state.update(page="assistant",
+                            question=f"Explique la figure « {figure['legende'][:90]} » [p. {figure['page']}].")
 
 
 def choisir(question):
@@ -140,6 +165,8 @@ with gauche:
     with st.container(key="panneau"):
         st.markdown('<div class="logo"><b>Md</b> MaintiDoc</div>', unsafe_allow_html=True)
         st.button("＋  Nouvelle conversation", key="nouvelle", on_click=nouvelle_conversation, use_container_width=True)
+        st.button("🔍  Recherche par image", key="nav_image", on_click=aller, args=("image",), use_container_width=True,
+                  type="primary" if st.session_state.page == "image" else "secondary")
 
         st.markdown('<div class="titre-section">RÉCENTES</div>', unsafe_allow_html=True)
         with st.container(key="historique"):
@@ -196,21 +223,57 @@ def afficher(echange):
             colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} (p. {figure['page']})")
 
 
+def page_recherche_image():
+    from rag.recherche import figures_par_photo
+    with st.container(key="page_image"):
+        st.markdown("<h2>Recherche par image</h2><p style='color:#72243E'>Ajoutez une photo ou une capture : "
+                    "MaintiDoc retrouve les figures du document qui lui ressemblent le plus (CLIP).</p>",
+                    unsafe_allow_html=True)
+        photo = st.file_uploader("Photo à rechercher", type=["png", "jpg", "jpeg"], key="photo_recherche")
+        if not photo:
+            return
+        dossier = config.RACINE / "data" / "uploads"
+        dossier.mkdir(parents=True, exist_ok=True)
+        chemin = dossier / photo.name
+        chemin.write_bytes(photo.getvalue())
+
+        gauche_img, droite_img = st.columns([1, 3], gap="large")
+        gauche_img.image(photo, caption="Votre photo", use_container_width=True)
+        with droite_img:
+            with st.spinner("Comparaison avec les figures du document…"):
+                resultats = figures_par_photo(chemin, k=3)
+            if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
+                st.warning("Aucune figure du document ne ressemble vraiment à cette photo. "
+                           "Les plus proches sont affichées à titre indicatif.")
+            for colonne, figure in zip(st.columns(3), resultats):
+                with colonne:
+                    st.image(figure["chemin_image"], use_container_width=True)
+                    pourcentage = max(0, min(100, round(figure["score"] * 100)))
+                    st.markdown(f"""<div class="resultat"><b>{html.escape(figure['legende'][:70])}</b>
+<span>Page {figure['page']} · ressemblance {pourcentage} %</span>
+<div class="barre"><div style="width:{pourcentage}%"></div></div></div>""", unsafe_allow_html=True)
+                    if figure.get("description"):
+                        with st.expander("Description"):
+                            st.caption(figure["description"])
+                    st.button("Poser une question", key=f"q_{figure['chemin_image']}", on_click=questionner_figure,
+                              args=(figure,), use_container_width=True)
+
+
+if st.session_state.page == "image":
+    with droite:
+        page_recherche_image()
+    st.stop()
+
 with droite:
     chat = st.container(height=640, key="chat", border=False)
-    saisie = st.chat_input("Décrivez votre problème ou posez votre question…",
-                           accept_file=True, file_type=["png", "jpg", "jpeg"])
 
-    question, fichier = None, None
-    if saisie:
-        question, fichier = saisie.text, (saisie.files[0] if saisie.files else None)
-    elif st.session_state.question:
-        question = st.session_state.question
+    saisie = st.chat_input("Décrivez votre problème ou posez votre question…")
+    question = saisie or st.session_state.question
 
     with chat:
         if not conversation["echanges"] and not question:
             st.markdown('<div class="accueil"><h2>Bonjour, comment puis-je vous aider ?</h2>'
-                        '<p>Posez une question sur vos manuels, procédures et schémas, ou joignez une photo avec le bouton + de la barre de saisie.</p>'
+                        '<p>Posez une question sur vos manuels, procédures et schémas, ou utilisez la recherche par image.</p>'
                         '</div>', unsafe_allow_html=True)
             with st.container(key="suggestions"):
                 for colonne, (libelle, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
@@ -219,25 +282,17 @@ with droite:
         for echange in conversation["echanges"]:
             afficher(echange)
 
-        if question or fichier:
-            question = question or "Que représente cette photo ?"
+        if question:
             st.session_state.question = None
-            chemin_photo = None
-            if fichier:
-                dossier = config.RACINE / "data" / "uploads"
-                dossier.mkdir(parents=True, exist_ok=True)
-                chemin_photo = dossier / fichier.name
-                chemin_photo.write_bytes(fichier.getvalue())
-            afficher({"question": question, "photo": fichier.name if fichier else None})
+            afficher({"question": question})
             with st.status("MaintiDoc consulte la documentation…") as statut:
                 if st.session_state.mode.startswith("Agent"):
-                    resultat = charger_agent().demander(question, st.session_state.active, chemin_photo)
+                    resultat = charger_agent().demander(question, st.session_state.active)
                 else:
                     from rag.agent import repondre_rag
                     resultat = {**repondre_rag(question), "outils": ["RAG classique"]}
                 statut.update(label=f"Réponse trouvée en {resultat['duree']} s", state="complete")
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")
-            conversation["echanges"].append({"question": question, "photo": fichier.name if fichier else None,
-                                             **resultat})
+            conversation["echanges"].append({"question": question, **resultat})
             st.rerun()
