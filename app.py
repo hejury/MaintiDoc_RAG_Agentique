@@ -9,13 +9,14 @@ import pymupdf
 import streamlit as st
 
 from rag import config
+from rag.recherche import citation, citations, nom_manuel
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 
 SUGGESTIONS = {
-    "Nombre de couches": "Combien de couches comporte l'encodeur du Transformer ?",
-    "Score BLEU": "Quel score BLEU obtient le Transformer (big) en anglais-allemand ?",
-    "Schéma de l'architecture": "Montre-moi le schéma de l'architecture du Transformer.",
+    "Quantité de graisse": "Quelle quantité de graisse faut-il pour un moteur de taille 254-286 ?",
+    "Graissage du seal carrier": "À quelle fréquence faut-il graisser le seal carrier ?",
+    "Immersion maximale": "Quelle est la profondeur maximale d'immersion du moteur ?",
 }
 
 st.markdown("""
@@ -55,6 +56,7 @@ footer, #MainMenu { display: none; }
 .chiffres div:first-child { border-left: none; padding-left: 0; }
 .chiffres p { margin: 0 !important; font-size: 20px; font-weight: 500; line-height: 1.1; }
 .chiffres span { font-size: 11px; color: #4B1528; }
+.manuels { max-height: 300px; overflow-y: auto; margin-bottom: 8px; }
 
 /* ---- Zone de conversation ---- */
 .st-key-chat { background: #fff; border-radius: 18px; padding: 18px 22px !important; }
@@ -102,18 +104,30 @@ def charger_agent():
     return AgentMaintiDoc()
 
 
-def document_actuel():
-    """Titre et nombre de pages du PDF le plus récent de data/pdf."""
-    pdfs = sorted(config.DOSSIER_PDF.glob("*.pdf"), key=lambda p: p.stat().st_mtime) if config.DOSSIER_PDF.exists() else []
-    if not pdfs:
-        return "Aucun document", 0
-    doc = pymupdf.open(pdfs[-1])
-    return (doc.metadata or {}).get("title") or pdfs[-1].stem.replace("_", " ").title(), doc.page_count
+TOUS = "Tous les manuels"
 
 
-def stats_index():
-    from rag.indexation import statistiques
-    return statistiques()
+@st.cache_data(ttl=60, show_spinner=False)
+def liste_manuels():
+    """Manuels indexés et leurs statistiques : {nom du PDF: {"texte": n, "tableau": n, "image": n}}."""
+    from rag.indexation import manuels_indexes
+    return manuels_indexes()
+
+
+@st.cache_data(show_spinner=False)
+def infos_pdf(source):
+    """Titre et nombre de pages d'un manuel, lus dans data/pdf (s'il y est encore)."""
+    chemin = config.DOSSIER_PDF / source
+    if not chemin.exists():
+        return nom_manuel(source), None
+    doc = pymupdf.open(chemin)
+    return (doc.metadata or {}).get("title") or nom_manuel(source), doc.page_count
+
+
+def manuel_choisi():
+    """Nom du PDF sélectionné dans les paramètres, ou None pour chercher dans tous les manuels."""
+    choix = st.session_state.get("manuel", TOUS)
+    return None if choix == TOUS else choix
 
 
 # ---------- Conversations (une par thread de l'agent) ----------
@@ -149,7 +163,7 @@ def questionner_figure(figure):
     """Depuis la recherche par image : poser une question sur la figure trouvée."""
     nouvelle_conversation()
     st.session_state.update(page="assistant",
-                            question=f"Explique la figure « {figure['legende'][:90]} » [p. {figure['page']}].")
+                            question=f"Explique la figure « {figure['legende'][:90]} » {citation(figure)}.")
 
 
 def choisir(question):
@@ -157,15 +171,15 @@ def choisir(question):
 
 
 conversation = st.session_state.conversations[st.session_state.active]
-titre, nb_pages = document_actuel()
+manuels = liste_manuels()
 gauche, droite = st.columns([1, 3.4], gap="medium")
 
 # ---------- Colonne de gauche ----------
 with gauche:
     with st.container(key="panneau"):
         st.markdown('<div class="logo"><b>Md</b> MaintiDoc</div>', unsafe_allow_html=True)
-        st.button("＋  Nouvelle conversation", key="nouvelle", on_click=nouvelle_conversation, use_container_width=True)
-        st.button("🔍  Recherche par image", key="nav_image", on_click=aller, args=("image",), use_container_width=True,
+        st.button("＋  Nouvelle conversation", key="nouvelle", on_click=nouvelle_conversation, width="stretch")
+        st.button("🔍  Recherche par image", key="nav_image", on_click=aller, args=("image",), width="stretch",
                   type="primary" if st.session_state.page == "image" else "secondary")
 
         st.markdown('<div class="titre-section">RÉCENTES</div>', unsafe_allow_html=True)
@@ -175,33 +189,49 @@ with gauche:
                 st.markdown('<div class="aucune">Vos conversations apparaîtront ici.</div>', unsafe_allow_html=True)
             for identifiant, conv in anciennes:
                 st.button(conv["titre"], key=f"conv_{identifiant}", on_click=ouvrir, args=(identifiant,),
-                          use_container_width=True,
+                          width="stretch",
                           type="primary" if identifiant == st.session_state.active else "secondary")
 
         st.markdown('<div style="height:24px"></div>', unsafe_allow_html=True)
-        with st.popover("⚙  Paramètres", use_container_width=True):
-            contenu = stats_index()
-            st.markdown(f"""
+        with st.popover("⚙  Paramètres", width="stretch"):
+            st.markdown(f'<div class="titre-section">MANUELS INDEXÉS ({len(manuels)})</div>', unsafe_allow_html=True)
+            if not manuels:
+                st.markdown('<div class="aucune">Aucun manuel indexé pour le moment.</div>', unsafe_allow_html=True)
+            cartes = []
+            for source, compte in manuels.items():
+                titre, nb_pages = infos_pdf(source)
+                pages = f" · {nb_pages} pages" if nb_pages else ""
+                cartes.append(f"""
 <div class="doc"><div class="carre">{ICONE}</div>
-  <div><span>Document actif</span><p>{html.escape(titre)}</p><span>{nb_pages} pages</span></div></div>
+  <div><p>{html.escape(nom_manuel(source))}</p><span>{html.escape(titre[:60])}{pages}</span></div></div>
 <div class="chiffres">
-  <div><p>{contenu.get('texte', 0)}</p><span>passages</span></div>
-  <div><p>{contenu.get('tableau', 0)}</p><span>tableaux</span></div>
-  <div><p>{contenu.get('image', 0)}</p><span>figures</span></div></div>""", unsafe_allow_html=True)
+  <div><p>{compte.get('texte', 0)}</p><span>passages</span></div>
+  <div><p>{compte.get('tableau', 0)}</p><span>tableaux</span></div>
+  <div><p>{compte.get('image', 0)}</p><span>figures</span></div></div>""")
+            if cartes:
+                st.markdown(f'<div class="manuels">{"".join(cartes)}</div>', unsafe_allow_html=True)
+            st.selectbox("Manuel interrogé", [TOUS, *manuels], key="manuel",
+                         format_func=lambda choix: choix if choix == TOUS else nom_manuel(choix),
+                         help="Limite les réponses et la recherche par image à un seul manuel.")
             st.radio("Mode de réponse", ["Agent (LangChain)", "RAG classique"], key="mode")
             st.caption(f"Modèle : {config.LLM} · Embeddings : {config.EMBED} · Base : PGVector")
             st.divider()
             pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf")
             decrire = st.checkbox("Décrire les images (plus lent)", value=True)
-            if pdf and st.button("Indexer ce document", use_container_width=True):
+            if pdf and pdf.name in manuels:
+                st.caption(f"{nom_manuel(pdf.name)} est déjà indexé : seules ses lignes seront remplacées.")
+            if pdf and st.button("Indexer ce document", width="stretch"):
                 config.DOSSIER_PDF.mkdir(parents=True, exist_ok=True)
                 chemin = config.DOSSIER_PDF / pdf.name
                 chemin.write_bytes(pdf.getvalue())
                 from rag.indexation import indexer_pdf
                 with st.status("Indexation en cours…", expanded=True) as statut:
                     compte = indexer_pdf(chemin, decrire=decrire, progression=statut.write)
-                    statut.update(label=f"Indexé : {compte}", state="complete")
-                charger_agent.clear()
+                    statut.update(label=f"{nom_manuel(pdf.name)} indexé : {compte['passages']} passages, "
+                                        f"{compte['tableaux']} tableaux, {compte['images']} figures",
+                                  state="complete")
+                liste_manuels.clear()                    # les autres manuels restent dans l'index
+                infos_pdf.clear()
                 st.rerun()
 
 
@@ -211,8 +241,10 @@ def afficher(echange):
     st.markdown(f'<div class="q"><p>{html.escape(echange["question"])}{photo}</p></div>', unsafe_allow_html=True)
     if "reponse" not in echange:
         return
-    pages = "".join(f'<span class="page">p. {p}</span>' for p in sorted({s["page"] for s in echange["sources"]}))
-    passages = "".join(f"<p>[p. {s['page']} — {s['type']}] {html.escape(s['texte'][:260])}…</p>"
+    # Citations tirées des métadonnées des sources, jamais du texte généré par le LLM
+    liste = echange.get("citations") or citations(echange["sources"])
+    pages = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in liste)
+    passages = "".join(f"<p>{html.escape(citation(s)[:-1])} — {s['type']}] {html.escape(s['texte'][:260])}…</p>"
                        for s in echange["sources"][:4])
     st.markdown(f"""
 <div class="r"><p class="txt">{html.escape(echange['reponse']).replace(chr(10), '<br>')}</p>
@@ -220,14 +252,15 @@ def afficher(echange):
 <details><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
     if echange["figures"]:
         for colonne, figure in zip(st.columns(3), echange["figures"][:3]):
-            colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} (p. {figure['page']})")
+            colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} {citation(figure)}",
+                          alt=figure["legende"][:120])
 
 
 def page_recherche_image():
     from rag.recherche import figures_par_photo
     with st.container(key="page_image"):
         st.markdown("<h2>Recherche par image</h2><p style='color:#72243E'>Ajoutez une photo ou une capture : "
-                    "MaintiDoc retrouve les figures du document qui lui ressemblent le plus (CLIP).</p>",
+                    "MaintiDoc retrouve les figures des manuels qui lui ressemblent le plus (CLIP).</p>",
                     unsafe_allow_html=True)
         photo = st.file_uploader("Photo à rechercher", type=["png", "jpg", "jpeg"], key="photo_recherche")
         if not photo:
@@ -238,25 +271,27 @@ def page_recherche_image():
         chemin.write_bytes(photo.getvalue())
 
         gauche_img, droite_img = st.columns([1, 3], gap="large")
-        gauche_img.image(photo, caption="Votre photo", use_container_width=True)
+        gauche_img.image(photo, caption="Votre photo", width="stretch", alt="Photo envoyée")
+        source = manuel_choisi()
         with droite_img:
-            with st.spinner("Comparaison avec les figures du document…"):
-                resultats = figures_par_photo(chemin, k=3)
+            perimetre = nom_manuel(source) if source else "tous les manuels"
+            with st.spinner(f"Comparaison avec les figures ({perimetre})…"):
+                resultats = figures_par_photo(chemin, k=3, source=source)
             if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
-                st.warning("Aucune figure du document ne ressemble vraiment à cette photo. "
+                st.warning("Aucune figure des manuels ne ressemble vraiment à cette photo. "
                            "Les plus proches sont affichées à titre indicatif.")
             for colonne, figure in zip(st.columns(3), resultats):
                 with colonne:
-                    st.image(figure["chemin_image"], use_container_width=True)
+                    st.image(figure["chemin_image"], width="stretch", alt=figure["legende"][:120])
                     pourcentage = max(0, min(100, round(figure["score"] * 100)))
                     st.markdown(f"""<div class="resultat"><b>{html.escape(figure['legende'][:70])}</b>
-<span>Page {figure['page']} · ressemblance {pourcentage} %</span>
+<span>{html.escape(nom_manuel(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
 <div class="barre"><div style="width:{pourcentage}%"></div></div></div>""", unsafe_allow_html=True)
                     if figure.get("description"):
                         with st.expander("Description"):
                             st.caption(figure["description"])
                     st.button("Poser une question", key=f"q_{figure['chemin_image']}", on_click=questionner_figure,
-                              args=(figure,), use_container_width=True)
+                              args=(figure,), width="stretch")
 
 
 if st.session_state.page == "image":
@@ -273,11 +308,11 @@ with droite:
     with chat:
         if not conversation["echanges"] and not question:
             st.markdown('<div class="accueil"><h2>Bonjour, comment puis-je vous aider ?</h2>'
-                        '<p>Posez une question sur vos manuels, procédures et schémas, ou utilisez la recherche par image.</p>'
+                        f'<p>Posez une question sur {html.escape("le manuel " + nom_manuel(manuel_choisi()) if manuel_choisi() else "vos manuels")}, procédures et schémas, ou utilisez la recherche par image.</p>'
                         '</div>', unsafe_allow_html=True)
             with st.container(key="suggestions"):
                 for colonne, (libelle, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
-                    colonne.button(libelle, on_click=choisir, args=(texte,), use_container_width=True)
+                    colonne.button(libelle, on_click=choisir, args=(texte,), width="stretch")
 
         for echange in conversation["echanges"]:
             afficher(echange)
@@ -287,10 +322,10 @@ with droite:
             afficher({"question": question})
             with st.status("MaintiDoc consulte la documentation…") as statut:
                 if st.session_state.mode.startswith("Agent"):
-                    resultat = charger_agent().demander(question, st.session_state.active)
+                    resultat = charger_agent().demander(question, st.session_state.active, source=manuel_choisi())
                 else:
                     from rag.agent import repondre_rag
-                    resultat = {**repondre_rag(question), "outils": ["RAG classique"]}
+                    resultat = {**repondre_rag(question, source=manuel_choisi()), "outils": ["RAG classique"]}
                 statut.update(label=f"Réponse trouvée en {resultat['duree']} s", state="complete")
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")

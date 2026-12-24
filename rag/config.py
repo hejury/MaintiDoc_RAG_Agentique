@@ -14,6 +14,20 @@ CACHE = RACINE / ".cache"
 (CACHE / "tmp").mkdir(parents=True, exist_ok=True)
 tempfile.tempdir = str(CACHE / "tmp")
 
+# Données NLTK du découpage en phrases (SentenceSplitter). uv installe celles de LlamaIndex en
+# liens durs, et NLTK >= 3.10 refuse de lire un fichier lié plusieurs fois (PermissionError).
+# On en garde donc une copie ordinaire dans .cache ; LlamaIndex lit NLTK_DATA au premier découpage.
+NLTK_DATA = CACHE / "nltk_data"
+if "NLTK_DATA" not in os.environ:
+    if not NLTK_DATA.exists():
+        import importlib.util
+        import shutil
+        spec = importlib.util.find_spec("llama_index.core")
+        source = Path(spec.origin).parent / "_static" / "nltk_cache" if spec and spec.origin else None
+        if source and source.exists():
+            shutil.copytree(source, NLTK_DATA, ignore=shutil.ignore_patterns(".gitignore"))
+    os.environ["NLTK_DATA"] = str(NLTK_DATA)
+
 PG_HOST = os.getenv("PG_HOST", "127.0.0.1")
 PG_PORT = int(os.getenv("PG_PORT", "5434"))
 PG_USER = os.getenv("PG_USER", "rag")

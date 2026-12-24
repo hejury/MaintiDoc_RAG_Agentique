@@ -16,13 +16,17 @@ from llama_index.readers.file import PyMuPDFReader
 
 from rag.config import DOSSIER_IMAGES
 
+# Débuts de légende reconnus, sans tenir compte de la casse (Figure, FIGURE, Fig., FIG., Table, TABLE)
+FIGURE = r"fig(?:ure|\.)?"
+TABLE = r"table"
+
 
 def _legende(blocs, cadre, prefixe, dessous=True):
     """Trouver la légende (« Figure 1: ... » ou « Table 2: ... ») la plus proche du cadre."""
     candidats = []
     for x0, y0, x1, y1, texte, *_ in blocs:
         texte = " ".join(texte.split())
-        if not texte.startswith(prefixe):
+        if not (_est_legende(texte, prefixe) or texte.lower().startswith("table of contents")):
             continue
         distance = (y0 - cadre.y1) if dessous else (cadre.y0 - y1)
         if -5 <= distance < 120:
@@ -30,9 +34,9 @@ def _legende(blocs, cadre, prefixe, dessous=True):
     return min(candidats)[1] if candidats else ""
 
 
-def _est_legende(texte, prefixe="Figure"):
+def _est_legende(texte, prefixe=FIGURE):
     """Vrai pour « Figure 2-1 Titre », faux pour une phrase (« Figure 2-1 shows ... »)."""
-    return bool(re.match(rf"{prefixe}\s+[A-Z]?\d[\d.\-]*(?:[a-z]\b)?(?![\d.\-])\s*(?![a-z\s])", texte))
+    return bool(re.match(rf"(?i:{prefixe})\s*[A-Z]?\d[\d.\-]*(?:[a-z]\b)?(?![\d.\-])\s*(?![a-z\s])", texte))
 
 
 def _blocs_texte(page):
@@ -99,7 +103,7 @@ def _titre_section(document, numero, cadre, taille_courante):
             break
         titres = [(c.y1, texte) for c, taille, texte in _lignes(document[n - 1])
                   if taille >= 1.1 * taille_courante and len(texte.split()) <= 12
-                  and re.search(r"[^\W\d_]{3}", texte) and not _est_legende(texte, "(?:Figure|Table)")
+                  and re.search(r"[^\W\d_]{3}", texte) and not _est_legende(texte, f"(?:{FIGURE}|{TABLE})")
                   and (n < numero or c.y1 <= cadre.y0 + 5)]
         if titres:
             titre = re.sub(r"\s+\(?continued\)?$", "", max(titres)[1], flags=re.IGNORECASE)
@@ -136,8 +140,8 @@ def _trier_tableaux(page):
     tableaux, fausses = [], []
     for tableau in page.find_tables().tables:
         cadre = pymupdf.Rect(tableau.bbox)
-        legende = (_legende(blocs, cadre, "Table", dessous=False)
-                   or _legende(blocs, cadre, "Table", dessous=True))
+        legende = (_legende(blocs, cadre, TABLE, dessous=False)
+                   or _legende(blocs, cadre, TABLE, dessous=True))
         if _est_sommaire(tableau, legende):
             continue
         if not legende and any(-5 <= _ecart(cadre, f) < 40 for f in figures):
@@ -219,45 +223,81 @@ def _union(cadres):
                         max(c.x1 for c in cadres), max(c.y1 for c in cadres))
 
 
-def _limite_zone(page, legende, textes, dessous, distance_max):
-    """Ordonnée à ne pas dépasser : premier paragraphe (avec son titre) ou autre légende."""
-    limite = legende.y1 + distance_max if dessous else legende.y0 - distance_max
-    bloc = None
+def _est_paragraphe(page, cadre, texte, dessins):
+    """Texte courant : bloc large, ou bloc en colonne (30 à 55 % de la page) sans dessin à côté."""
+    if len(texte.split()) < 12 or cadre.width < page.rect.width * 0.3:
+        return False
+    if cadre.width > page.rect.width * 0.55:
+        return True
+    bandes = [(d.y0, d.y1) for d in dessins]
+    hauteurs = [cadre.y0 + cadre.height * k / 10 for k in range(11)]
+    return sum(any(y0 <= y <= y1 for y0, y1 in bandes) for y in hauteurs) < 4
+
+
+def _limites_zone(page, legende, textes, paragraphes):
+    """Ordonnées (haut, bas) à ne pas dépasser autour d'une légende : paragraphes et autres légendes."""
+    haut, bas, bloc = page.rect.y0, page.rect.y1, None
     for cadre, texte in textes:
-        paragraphe = cadre.width > page.rect.width * 0.55 and len(texte.split()) >= 12
-        if cadre == legende or not (paragraphe or _est_legende(texte, "(?:Figure|Table)")):
+        if cadre == legende or not (cadre in paragraphes or _est_legende(texte, f"(?:{FIGURE}|{TABLE})")):
             continue
-        if dessous and legende.y1 - 5 <= cadre.y0 < limite:
-            limite, bloc = cadre.y0, cadre
-        elif not dessous and limite < cadre.y1 <= legende.y0 + 5:
-            limite = cadre.y1
+        if legende.y1 - 5 <= cadre.y0 < bas:
+            bas, bloc = cadre.y0, cadre
+        elif haut < cadre.y1 <= legende.y0 + 5:
+            haut = cadre.y1
     if bloc:
         # Un titre d'une ligne collé au paragraphe suivant (« Initial Lubrication ») va avec lui
         for cadre, _ in textes:
             if (cadre != legende and cadre.height < 16 and cadre.x0 <= bloc.x0 + 2
                     and cadre.y0 >= legende.y1 and -2 <= bloc.y0 - cadre.y1 < 6):
-                limite = min(limite, cadre.y0)
-    return limite
+                bas = min(bas, cadre.y0)
+    return haut, bas
 
 
-def _zone_figure(page, legende, dessins, textes, dessous, distance_max, marge=15):
+def _zone_figure(page, legende, dessins, textes, paragraphes, dessous, distance_max, marge=15, saut_max=60):
     """Zone des dessins et libellés d'un côté de la légende, ou None s'il n'y en a pas."""
-    limite = _limite_zone(page, legende, textes, dessous, distance_max)
-    proches = []
-    for d in dessins:
-        englobe = d.contains(legende)              # cadre de figure dessiné autour de la légende
-        if dessous and (englobe or legende.y1 - 5 <= d.y0 < limite):
-            proches.append(d)
-        elif not dessous and (englobe or limite < d.y1 <= legende.y0 + 5):
-            proches.append(d)
+    haut, bas = _limites_zone(page, legende, textes, paragraphes)
+
+    # Dessins de ce côté, du plus proche au plus éloigné. Le premier doit être à moins de
+    # distance_max de la légende ; on continue ensuite tant que le vide ne dépasse pas saut_max.
+    if dessous:
+        cote = sorted((d for d in dessins if d.contains(legende) or legende.y1 - 5 <= d.y0 < bas),
+                      key=lambda d: d.y0)
+    else:
+        cote = sorted((d for d in dessins if d.contains(legende) or haut < d.y1 <= legende.y0 + 5),
+                      key=lambda d: -d.y1)
+    proches, bord, saut = [], legende.y1 if dessous else legende.y0, distance_max
+    for d in cote:
+        if (d.y0 - bord if dessous else bord - d.y1) > saut:
+            break
+        proches.append(d)
+        bord, saut = max(bord, d.y1) if dessous else min(bord, d.y0), saut_max
     if not proches:
         return None
 
-    # Bande autorisée pour les libellés : entre la légende et la limite
-    dessin = _union(proches)
-    haut, bas = (legende.y1, limite) if dessous else (limite, legende.y0)
+    # Parties du même dessin placées à côté de la légende, ou qui la dépassent
+    x0, y0, x1, y1 = _union(proches)
+    restants = [tuple(d) for d in dessins if d.y1 > haut and d.y0 < bas]
+    agrandi = True
+    while agrandi:
+        agrandi, suivants = False, []
+        for d in restants:
+            if d[0] <= x1 + 5 and d[2] >= x0 - 5 and d[1] <= y1 + 5 and d[3] >= y0 - 5:
+                x0, y0, x1, y1 = min(x0, d[0]), min(y0, d[1]), max(x1, d[2]), max(y1, d[3])
+                agrandi = True
+            else:
+                suivants.append(d)
+        restants = suivants
+    dessin = pymupdf.Rect(x0, y0, x1, y1)
+
+    # Bande autorisée pour les libellés : jusqu'à la légende, ou un peu plus loin si le dessin la dépasse
+    if dessous:
+        haut = legende.y1 if dessin.y0 >= legende.y1 - 5 else max(haut, dessin.y0 - marge)
+    else:
+        bas = legende.y0 if dessin.y1 <= legende.y0 + 5 else min(bas, dessin.y1 + marge)
     haut, bas = min(haut, dessin.y0), max(bas, dessin.y1)
-    libelles = [c for c, _ in textes if c != legende and c.y0 >= haut - 1 and c.y1 <= bas + 1]
+    pied = page.rect.height * 0.93               # numéro de page et référence du document
+    libelles = [c for c, _ in textes if c != legende and c not in paragraphes
+                and c.y0 >= haut - 1 and c.y1 <= bas + 1 and c.y0 < pied]
     # Deux passages : les graduations touchent le dessin, les titres d'axes touchent les graduations
     zone = dessin
     for _ in range(2):
@@ -266,6 +306,16 @@ def _zone_figure(page, legende, dessins, textes, dessous, distance_max, marge=15
     # Petit bord blanc, sans mordre sur la légende ni sur le paragraphe suivant
     zone = pymupdf.Rect(zone.x0 - 4, max(zone.y0 - 4, min(haut, zone.y0)),
                         zone.x1 + 4, min(zone.y1 + 4, max(bas, zone.y1)))
+    # Paragraphe coupé par le bord haut ou bas : le laisser hors de la zone
+    for cadre, texte in textes:
+        if cadre == legende or len(texte.split()) < 12 or not cadre.intersects(zone):
+            continue
+        if cadre.y0 < zone.y0 < cadre.y1 and cadre.y1 < zone.y0 + zone.height * 0.3:
+            zone.y0 = cadre.y1 + 2
+        elif cadre.y0 < zone.y1 < cadre.y1 and cadre.y0 > zone.y1 - zone.height * 0.3:
+            zone.y1 = cadre.y0 - 2
+    if (zone & legende).height > 2:
+        zone |= legende                            # légende dans la zone : la garder entière
     return zone & page.rect
 
 
@@ -291,28 +341,31 @@ def extraire_figures_vectorielles(chemin_pdf, dossier=DOSSIER_IMAGES, distance_m
         for dessin in page.get_drawings():
             d = dessin["rect"]
             filet = d.height < 3 and d.width > page.rect.width * 0.7   # trait d'en-tête / pied de page
-            if not filet and not any(t.contains(d) for t in tableaux):
+            pied = d.y0 > page.rect.height * 0.9 and min(d.width, d.height) < 3
+            if not (filet or pied) and not any(t.contains(d) for t in tableaux):
                 dessins.append(d)
         # Le texte d'une figure prise pour un tableau n'est pas un paragraphe qui arrête la zone
         obstacles = [(c, t) for c, t in textes if not any(f.contains(c) for f in fausses)]
+
+        paragraphes = [c for c, t in obstacles if _est_paragraphe(page, c, t, dessins)]
 
         candidats = []
         for j, (cadre, _) in enumerate(legendes):
             if j in prises:
                 continue
             for dessous in (True, False):
-                zone = _zone_figure(page, cadre, dessins, obstacles, dessous, distance_max)
+                zone = _zone_figure(page, cadre, dessins, obstacles, paragraphes, dessous, distance_max)
                 if zone is None or zone.width < 100 or zone.height < 80:
                     continue                       # trop petit pour être une figure
                 if any(zone.intersects(t) for t in tableaux):
                     continue                       # c'est un tableau
                 if any(abs(zone & r) > 0.5 * abs(zone) for r in rasters if zone.intersects(r)):
                     continue                       # déjà trouvée par extraire_images()
-                candidats.append((max(0, _ecart(zone, cadre)), j, zone))
+                candidats.append((max(0, _ecart(zone, cadre)), -abs(zone), j, zone))
 
-        # Paires les plus proches d'abord : une légende par figure, une figure par légende
+        # Paires les plus proches d'abord (à égalité, la plus grande zone) : une légende par figure, une figure par légende
         retenues = {}
-        for _, j, zone in sorted(candidats, key=lambda c: c[:2]):
+        for _, _, j, zone in sorted(candidats, key=lambda c: c[:3]):
             deja = any(abs(zone & z) > 0.5 * min(abs(zone), abs(z))
                        for z in retenues.values() if zone.intersects(z))
             if j not in retenues and not deja:

@@ -1,0 +1,17 @@
+{
+ "MN403_p15_img1.png#128c8f5a8deb97d4": {
+  "description": "La figure 3-1 est un schéma de coupe détaillé d’un appareil mécanique ou électrique, probablement une machine à moteur ou un système de transmission. Il présente les composants internes et externes avec des numéros qui identifient chaque élément. Les flèches indiquent la direction du flux de l'élément (par exemple, le mouvement d'un piston) ou la relation entre différents éléments comme une connexion mécanique. L’ensemble montre les différentes étapes et relations fonctionnelles dans le système, permettant d’analyser sa structure interne et son fonctionnement.",
+  "legende": "Figure 3-1 Cross Section Diagram",
+  "source": "MN403.pdf"
+ },
+ "MN403_p9_fig1.png#293c3418d6c05cea": {
+  "description": "La figure 2-1 présente un diagramme de deux systèmes de pompage sous-marins. À gauche, on voit une unité de pompage avec des indications pour les niveaux 1 et 2 ; le niveau 1 est situé à la surface du sol, tandis que le niveau 2 a une profondeur maximale de 30 pieds. La flèche indique l'orientation verticale de cette unité. À droite, un système plus détaillé montre les composants principaux : le levier d’action (l’élément principal), la barre de distribution et le moteur du pompage. Les flèches pointent vers chaque élément pour illustrer leur fonctionnement ou leurs relations dans l'installation.",
+  "legende": "Figure 2-1",
+  "source": "MN403.pdf"
+ },
+ "MN403_p10_fig1.png#44ea0d750e7675b8": {
+  "description": "La figure 2-2 présente un diagramme de connexion pour un moteur AC, illustrant les connexions entre le moteur interne et la boîte d'entrée du câble cap. Elle indique que l'on utilise une seule ligne électrique (câble) et une seule ligne de contrôle (câble). Les éléments sont représentés par des lignes reliant différents composants : le moteur, les détecteurs de chaleur, les thermostats, les chauffeurs, ainsi que la boîte d'entrée du câble cap. La légende précise les connexions avec des flèches et des codes couleur pour chaque élément. Les relations sont clairement définies par l’ordre logique de connexion entre le moteur interne et la boîte d’entrée, en particulier à travers les câbles cap qui permettent une intégration efficace du système électrique.",
+  "legende": "Figure 2-2 AC Motor Connection Diagram",
+  "source": "MN403.pdf"
+ }
+}
