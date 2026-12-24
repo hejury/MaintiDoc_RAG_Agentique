@@ -8,10 +8,14 @@ multimodal : il exploite le **texte**, les **tableaux** et les **images** de plu
 
 | Étape | Contenu | État |
 |---|---|---|
-| 1 | RAG agentique multimodal | en cours |
+| 1 | RAG agentique multimodal | terminé |
 | 2 | Fine-tuning | à venir |
 | 3 | LangGraph et MCP | à venir |
 | 4 | Clients, sécurité, déploiement | à venir |
+
+L'étape 1 est terminée : l'ingestion des 5 PDF, la recherche, les réponses sourcées, la recherche par image et
+l'interface fonctionnent (voir [Résultats de l'étape 1](#résultats-de-létape-1)). L'exactitude des réponses reste
+limitée par le modèle de 2 milliards de paramètres : 6 justes, 1 partielle, 3 fausses sur 10 questions de test.
 
 ## Architecture
 
@@ -47,6 +51,7 @@ ollama pull nomic-embed-text
 docker compose up -d                       # PGVector sur 127.0.0.1:5434
 uv sync                                    # ou uv add ... (voir pyproject.toml)
 copy .env.example .env
+uv run playwright install chromium         # seulement pour scripts/captures.py (dépendance de développement)
 ```
 
 ## Manuels utilisés
@@ -73,6 +78,8 @@ elles sont recréées à l'extraction.
 | `03_rag_agent.ipynb` | RAG classique et agent LangChain |
 | `test_extraction.py` | Contrôle de l'extraction sur tous les PDF de `data/pdf/` |
 | `indexer_tout.py` | Indexation de tous les PDF de `data/pdf/` (ou de ceux donnés en argument) |
+| `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image, résultats dans `docs/resultats_tests.json` |
+| `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
 | `app.py` | Interface : `uv run streamlit run app.py --server.port 8502` |
 
 Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`.
@@ -255,7 +262,8 @@ Bilan (63.8 s au total) :
   MN403.pdf                                          39 passages, 2 tableaux, 3 images  (63.8 s)
 ```
 
-Contenu de l'index après les deux indexations, mesuré dans PGVector :
+Contenu de l'index après les deux indexations, mesuré dans PGVector au moment de ce test (avant l'indexation
+des autres manuels) :
 
 | Manuel | Passages | Tableaux | Images | Images CLIP |
 |---|---|---|---|---|
@@ -265,15 +273,83 @@ Contenu de l'index après les deux indexations, mesuré dans PGVector :
 73 lignes dans la table du texte, 6 dans celle de CLIP, aucun doublon. Le temps de l'image 1 comprend le
 chargement de CLIP. Une image se décrit en 92 à 136 s avec `qwen3-vl:2b-instruct` sur cette machine.
 
+## Résultats de l'étape 1
+
+### Indexation des 5 PDF
+
+| PDF | Pages | Passages | Tableaux | Figures |
+|---|---|---|---|---|
+| MN403 | 20 | 39 | 2 | 3 |
+| MN408 | 36 | 61 | 12 | 6 |
+| MN414_0224 | 16 | 27 | 1 | 7 |
+| f00637 | 32 | 47 | 1 | 25 |
+| attention_is_all_you_need | 11 | 23 | 3 | 3 |
+| **Total** | **115** | **197** | **19** | **44** |
+
+Durées sur CPU : 3 585 s pour MN408, MN414 et f00637 (38 images décrites) ; 389,8 s pour MN403 (3 images) ;
+1 662 s pour l'article Attention lors de la première version du projet.
+
+### Tests de l'agent
+
+`uv run python tests_questions.py` : 10 questions posées à l'agent réel (vrai index, vrai modèle, tous les manuels),
+réponses attendues relevées dans les PDF avant les tests. Détail complet : [`docs/resultats_tests.json`](docs/resultats_tests.json).
+
+| # | Question (manuel) | Attendu | Obtenu | Verdict | Durée |
+|---|---|---|---|---|---|
+| 1 | Graisse, moteur 254-286 (MN403) | 1.0 cu. in. [MN403, p. 13] | « 1.4 gallons » [MN408, p. 23] | faux | 176 s |
+| 2 | Graissage du seal carrier (MN403) | 6 mois [MN403, p. 14] | 6 mois [MN403, p. 14] | juste | 47 s |
+| 3 | Profondeur maximale d'immersion (MN403) | 30 pieds [MN403, p. 9 ou 13] | « Je ne trouve pas » | faux | 39 s |
+| 4 | Fréquence d'inspection (MN408) | 500 h ou 3 mois [MN408, p. 21] | 500 h ou 3 mois [MN408, p. 21] | juste | 49 s |
+| 5 | Dégagement d'entrée d'air, 250-449T (MN408, tableau) | 4" (100 mm) [MN408, p. 9] | 4" (100 mm) [MN408, p. 9] | juste | 97 s |
+| 6 | Huile, carcasse 210TY (MN414, tableau) | 2,0 à 2,5 quarts [MN414_0224, p. 11] | 2,0 à 2,5 « gallons » | partiel | 136 s |
+| 7 | Pompe non amorcée (f00637, tableau de dépannage) | Réamorcer, vérifier l'aspiration [p. 30-31] | Procédure générique, p. 17-19 | faux | 153 s |
+| 8 | Schéma de la fondation (f00637, figure) | Figure 2 affichée [p. 6] | Figure 2 [p. 6] affichée | juste | 110 s |
+| 9 | Couches de l'encodeur (Attention) | 6 [p. 3] | 6 [p. 3] | juste | 85 s |
+| 10 | Pneus de chariot élévateur (hors manuels) | « Je ne trouve pas » | « Je ne trouve pas » | juste | 65 s |
+
+Bilan : 6 justes, 1 partiel, 3 faux. Le verdict calculé par le script donnait la question 6 juste ; à la relecture,
+l'unité est fausse. Causes des erreurs : recherche (questions 1 et 3 : le bon extrait n'arrive pas parmi ceux
+transmis au modèle), tableau de dépannage indexé seulement comme image (question 7), modèle (question 6). Le détail
+et les trois passages de test sont dans la [note technique](NOTE_TECHNIQUE.md).
+
+Recherche par image avec 2 figures modifiées (pas les PNG de l'index) : la figure d'origine arrive en premier dans
+les deux cas (MN408 Figure 2-2 recadrée : ressemblance 0,819 ; f00637 Figure 12 réduite à 50 % en JPEG : 0,951).
+
+### Captures
+
+Captures de l'application réelle avec `uv run python scripts/captures.py` (réponses réelles de l'agent).
+
+![Question de maintenance](docs/captures/04_question_reponse.png)
+
+*Question de maintenance sur MN408 : réponse juste (500 h ou 3 mois), en 95 s. Le texte cite [MN408, p. 25] alors que la
+bonne page est la p. 21, présente dans les sources affichées sous la réponse.*
+
+![Réponse avec figure](docs/captures/05_figure.png)
+
+*« Montre-moi le schéma de la fondation de la pompe » : la Figure 2 Foundation [f00637, p. 6] est affichée en premier,
+suivie de figures moins pertinentes.*
+
+![Recherche par image](docs/captures/06_recherche_image.png)
+
+*Recherche par image avec la Figure 2-2 de MN408 recadrée : la figure d'origine arrive en premier (85 %).*
+
+![Paramètres](docs/captures/07_parametres.png)
+
+*Paramètres : manuels indexés (5, liste déroulante) avec leurs chiffres, choix du manuel interrogé et du mode de réponse.*
+
 ## Livrer la base vectorielle
 
+La base complète des 5 manuels est remise séparément : elle n'est pas versionnée, car elle contient le texte complet
+des manuels. Elle a été exportée ainsi :
+
 ```bash
-docker exec rag-pgvector pg_dump -U rag ragdb > data/ragdb_dump.sql
+docker exec rag-pgvector pg_dump -U rag -d ragdb -f /tmp/ragdb_manuels.sql
+docker cp rag-pgvector:/tmp/ragdb_manuels.sql .cache/ragdb_manuels.sql
 ```
 
-Restaurer : `docker exec -i rag-pgvector psql -U rag -d ragdb < data/ragdb_dump.sql`
+Restaurer : `docker exec -i rag-pgvector psql -U rag -d ragdb < ragdb_manuels.sql`
 
-Le fichier `data/ragdb_dump.sql` versionné ne contient encore que l'article Attention.
+Le fichier versionné `data/ragdb_dump.sql` ne contient que l'article Attention.
 
 ## Note technique
 
