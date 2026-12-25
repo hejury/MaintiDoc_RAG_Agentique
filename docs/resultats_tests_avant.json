@@ -1,0 +1,370 @@
+{
+  "date": "2026-12-24 12:42",
+  "questions": [
+    {
+      "id": 1,
+      "manuel": "MN403",
+      "question": "Quelle quantité de graisse faut-il pour un moteur de taille 254-286 ?",
+      "attendu": "1.0 cu. in. (Table 3-1)",
+      "page_attendue": [
+        "[MN403, p. 13]"
+      ],
+      "obtenu": "Pour un moteur de taille 254-286, la quantité de graisse recommandée est donnée par le tableau [MN408, p. 23] et spécifiée comme suit :\n\nLa quantité de graisse requise pour un moteur de taille 254-286 est **1.4 gallons (ou environ 77 quarts)** selon la référence du manuel.\n\nCependant, il faut noter que le tableau [MN408, p. 23] indique une valeur maximale de 3.9 tasse pour un moteur de taille 250TY et que l'information sur les quantités est liée à la taille du cadre.\n\nLa référence précise dans le manuel est :  \n[MN408, p. 23] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nCependant, la référence précise dans le manuel est :  \n[MN408, p. 23] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nLa quantité recommandée d'huile est donc :  \n[ MN408, p. 23 ] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nLa quantité recommandée d'huile est donc :  \n[ MN408, p. 23 ] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nLa quantité recommandée d'huile est donc :  \n[ MN408, p. 23 ] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nLa quantité recommandée d'huile est donc :  \n[ MN408, p. 23 ] Tableau [MN408, p. 23], où il indique une valeur de **1.4 gallons** pour un moteur de taille 254-286.\n\nLa quantité recommandée d'huile est donc :  \n[ MN408, p. 23 ] Tableau [MN408, p. 23], où il",
+      "sources": [
+        "[MN414_0224, p. 11] (texte)",
+        "[MN408, p. 15] (texte)",
+        "[MN408, p. 23] (texte)",
+        "[MN408, p. 24] (texte)",
+        "[MN414_0224, p. 11] (tableau)",
+        "[MN408, p. 22] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 18] (image)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 6] (image)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(moteur de taille 254-286 quantité de graisse)"
+      ],
+      "duree_s": 176.3,
+      "verdict": "faux",
+      "verdict_relu": "faux",
+      "remarque": "« 1.4 gallons » [MN408, p. 23] : mauvais extrait, valeur et conversion inventées, réponse répétée."
+    },
+    {
+      "id": 2,
+      "manuel": "MN403",
+      "question": "À quelle fréquence faut-il graisser le seal carrier ?",
+      "attendu": "Tous les 6 mois",
+      "page_attendue": [
+        "[MN403, p. 14]"
+      ],
+      "obtenu": "Le seal carrier doit être grelssé tous les 6 mois.  \n\n[MN403, p. 14]",
+      "sources": [
+        "[MN408, p. 6] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 25] (texte)",
+        "[MN408, p. 24] (texte)",
+        "[MN408, p. 22] (texte)",
+        "[MN414_0224, p. 10] (texte)",
+        "[MN403, p. 14] (texte)"
+      ],
+      "figures": [],
+      "outils": [
+        "repli : RAG classique"
+      ],
+      "duree_s": 46.7,
+      "verdict": "juste",
+      "verdict_relu": "juste",
+      "remarque": "6 mois [MN403, p. 14]."
+    },
+    {
+      "id": 3,
+      "manuel": "MN403",
+      "question": "Quelle est la profondeur maximale d'immersion du moteur ?",
+      "attendu": "30 pieds (30 ft)",
+      "page_attendue": [
+        "[MN403, p. 9]",
+        "[MN403, p. 13]"
+      ],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 7] (texte)",
+        "[MN414_0224, p. 7] (texte)",
+        "[MN403, p. 9] (texte)",
+        "[MN414_0224, p. 7] (texte)",
+        "[MN408, p. 18] (texte)",
+        "[MN408, p. 16] (texte)"
+      ],
+      "figures": [],
+      "outils": [
+        "repli : RAG classique"
+      ],
+      "duree_s": 38.6,
+      "verdict": "faux",
+      "verdict_relu": "faux",
+      "remarque": "« Je ne trouve pas » : l'extrait avec « Maximum depth is 30 ft » n'était pas transmis."
+    },
+    {
+      "id": 4,
+      "manuel": "MN408",
+      "question": "À quelle fréquence faut-il inspecter un moteur Baldor ?",
+      "attendu": "Toutes les 500 heures de fonctionnement ou tous les 3 mois, au premier des deux termes",
+      "page_attendue": [
+        "[MN408, p. 21]"
+      ],
+      "obtenu": "L’inspection d’un moteur Baldor doit être effectuée à une fréquence régulière : **chaque 500 heures de fonctionnement ou tous les 3 mois**, selon le cas. Cette période est indiquée dans la section « Maintenance & Troubleshooting » du manuel [MN408, p. 21].",
+      "sources": [
+        "[MN408, p. 25] (texte)",
+        "[MN408, p. 21] (texte)",
+        "[MN403, p. 5] (texte)",
+        "[MN414_0224, p. 5] (texte)",
+        "[MN408, p. 3] (texte)",
+        "[MN403, p. 14] (texte)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(moteur Baldor inspection fréquence)"
+      ],
+      "duree_s": 49.3,
+      "verdict": "juste",
+      "verdict_relu": "juste",
+      "remarque": "500 h ou 3 mois [MN408, p. 21]."
+    },
+    {
+      "id": 5,
+      "manuel": "MN408 (tableau)",
+      "question": "Quel dégagement faut-il laisser devant l'entrée d'air du capot de ventilateur d'un moteur TEFC de carcasse 250-449T ?",
+      "attendu": "4 pouces (100 mm) (Table 2-1)",
+      "page_attendue": [
+        "[MN408, p. 9]"
+      ],
+      "obtenu": "Pour un moteur TEFC de carcasse 250-449T, la distance minimale à laisser devant l’entrée d’air du capot de ventilateur doit respecter les normes d'encadrement spécifiées dans le manuel.\n\nSelon [MN408, p. 9], pour un moteur TEFC / TENV (IC0141) :\n- L’entrée d’air du capot de ventilateur est définie comme suit :  \n  - Pour les modèles **250–449T**, la distance entre l'entrée et le cadre doit être de **250 à 449 T** (ou 100 mm), soit une largeur d’au moins **4” (100mm)**.\n\nEn outre, [MN408, p. 31] mentionne que les espaces nécessaires doivent tenir compte de la dilatation thermique du moteur et des éléments en relation avec le cadre ou l'axe, mais cela ne concerne pas directement l’entrée d’air.\n\nLa réponse finale est donc :\n[MN408, p. 9] : La distance minimale à laisser devant l’entrée d’air du capot de ventilateur pour un moteur TEFC de carcasse 250-449T doit être **de 100 mm (4\")** selon les spécifications de [MN408, p. 9].",
+      "sources": [
+        "[MN408, p. 9] (tableau)",
+        "[MN408, p. 9] (texte)",
+        "[MN403, p. 15] (texte)",
+        "[MN408, p. 31] (texte)",
+        "[MN408, p. 16] (texte)",
+        "[MN408, p. 1] (texte)",
+        "[MN403, p. 1] (texte)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(entrée d'air du capot de ventilateur d'un moteur TEFC de carcasse 250-449T)"
+      ],
+      "duree_s": 96.5,
+      "verdict": "juste",
+      "verdict_relu": "partiel",
+      "remarque": "4\" (100 mm) [MN408, p. 9] juste, mais donne aussi la distance comme « 250 à 449 T (ou 100 mm) » (relu juste lors du premier bilan, partiel avec la règle commune)."
+    },
+    {
+      "id": 6,
+      "manuel": "MN414 (tableau)",
+      "question": "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?",
+      "attendu": "2,0 quarts minimum, 2,5 quarts maximum (Table 2-1, huile Shell Rotella 10 SAE 10W)",
+      "page_attendue": [
+        "[MN414_0224, p. 11]"
+      ],
+      "obtenu": "La quantité d'huile pour un moteur submersible de carcasse 210TY est indiquée dans le tableau [MN414_0224, p. 11] et correspond à la valeur maximale du tableau [MN414_0224, p. 11]. Le tableau [MN414_0224, p. 11] indique que pour un moteur de type 210TY, la quantité d'huile requise est comprise entre **2,0 et 2,5 gallons** (ou environ 7 à 9 litres). Cette information provient du tableau [MN414_0224, p. 11] qui détaille les volumes de lubrification selon la taille du moteur.\n\n[ MN414_0224, p. 11 ] Le tableau [MN414_0224, p. 11] indique que pour un moteur de type 210TY, la quantité d'huile requise est comprise entre **2,0 et 2,5 gallons** (ou environ 7 à 9 litres). Cette information provient du tableau [MN414_0224, p. 11] qui détaille les volumes de lubrification selon la taille du moteur.\n\n[ MN414_0224, p. 11 ] Le tableau [MN414_0224, p. 11] indique que pour un moteur de type 210TY, la quantité d'huile requise est comprise entre **2,0 et 2,5 gallons** (ou environ 7 à 9 litres). Cette information provient du tableau [MN414_0224, p. 11] qui détaille les volumes de lubrification selon la taille du moteur.\n\n[ MN414_0224, p. 11 ] Le tableau [MN414_0224, p. 11] indique que pour un moteur de type 210TY, la quantité d'huile requise est comprise entre **2,0 et 2,5 gallons** (ou environ 7 à 9 litres). Cette information provient du tableau [MN414_0224, p. 11] qui détaille les volumes de lubrification selon la taille du moteur.\n\n[ MN414_0224, p. 11 ] Le tableau [MN414_0224, p. 11] indique que pour un moteur de type 210TY, la quant",
+      "sources": [
+        "[MN414_0224, p. 11] (texte)",
+        "[MN408, p. 5] (texte)",
+        "[MN408, p. 15] (texte)",
+        "[MN408, p. 24] (texte)",
+        "[MN403, p. 13] (texte)",
+        "[MN414_0224, p. 7] (texte)",
+        "[MN408, p. 26] (tableau)",
+        "[MN414_0224, p. 11] (tableau)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(moteur submersible de carcasse 210TY quantité d'huile)"
+      ],
+      "duree_s": 135.8,
+      "verdict": "juste",
+      "verdict_relu": "partiel",
+      "remarque": "2,0 à 2,5 « gallons » au lieu de quarts, et « 7 à 9 litres » inventés."
+    },
+    {
+      "id": 7,
+      "manuel": "f00637 (tableau de dépannage)",
+      "question": "La pompe centrifuge tourne mais ne débite pas d'eau parce qu'elle n'est pas amorcée : que faut-il faire ?",
+      "attendu": "Réamorcer la pompe et vérifier l'absence de fuites d'air dans l'aspiration (Reprime. Inspect suction system for air leaks)",
+      "page_attendue": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 30]",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 31]"
+      ],
+      "obtenu": "La pompe centrifuge tourne mais ne débite pas d’eau parce qu’elle n’est pas amorcée. Pour résoudre ce problème, il faut suivre les étapes de l’amorçage correct.\n\nVoici les actions à prendre :\n\n1. **Vérifiez la direction du rotation** : [f00637-frame-mounted-centrfugal-pump-iom, p. 17]  \n   Veuillez vérifier que la pompe tourne dans le bon sens (direction de rotation correcte). Si elle tourne en arrière, réverser les deux fils d’entrée du moteur pour obtenir une direction appropriée.\n\n2. **Vérifiez l’amorçage** : [f00637-frame-mounted-centrfugal-pump-iom, p. 17]  \n   L'amorçage de la pompe est essentiel à son fonctionnement correct. Si le moteur tourne mais ne débite pas d’eau, il faut vérifier que l’amorçage a été effectué avec succès.\n\n3. **Procédures pour amorcer une pompe centrifuge** : [f00637-frame-mounted-centrfugal-pump-iom, p. 18]  \n   - Vérifiez la direction du rotation de l’unité.\n   - Si le moteur tourne en arrière, réverser les deux fils d'entrée (L1 et L2 ou L2 et L3).\n   - Pour une pompe à moteur électrique : vérifiez que le sens de rotation est correct selon la direction du courant.\n\n4. **Procédures pour remplir l’unité** :\n   [f00637-frame-mounted-centrfugal-pump-iom, p. 18]  \n   - Vérifiez si l'unité est bien remplie d’eau.\n   - Si la pompe est en fonctionnement avec un siphon non recommandé (comme dans le cas de [f00637-frame-mounted-centrfugal-pump-iom, p. 11]), cela peut entraîner des pertes et provoquer l’évaporation.\n\n5. **Procédure d’installation** :\n   - Vérifiez que la pompe est bien remplie d’eau.\n   - Si le système de siphon n’est pas correct, utilisez un tuyau non soutenu pour éviter une pression excessive sur l’appareil [f00637-frame-mounted-centrfugal-pump-iom, p. 11].\n\nEn cas de problème d’air dans la pompe ou de cavitation, il est recommandé de vérifier les étapes suivantes :\n- Vérifiez que le tuyau",
+      "sources": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 17] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 17] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 19] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 18] (texte)",
+        "[MN414_0224, p. 8] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 20] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 10] (image)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 11] (image)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(la pompe centrifuge tourne mais ne débite pas d'eau parce qu'elle n'est pas amorcée)"
+      ],
+      "duree_s": 153.1,
+      "verdict": "faux",
+      "verdict_relu": "faux",
+      "remarque": "Procédure générique p. 17-19 ; tableau de dépannage non indexé (image)."
+    },
+    {
+      "id": 8,
+      "manuel": "f00637 (figure)",
+      "question": "Montre-moi le schéma de la fondation de la pompe.",
+      "attendu": "Figure 2 : Foundation, affichée",
+      "page_attendue": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 6]"
+      ],
+      "obtenu": "Le schéma de la fondation de la pompe est illustré par plusieurs figures dans les manuels. Voici les informations détaillées :\n\n- [f00637-frame-mounted-centrfugal-pump-iom, p. 6] : La figure montre trois configurations différentes de la base pour un système de pompe ou moteur. Chaque configuration est décrite avec des éléments tels que le **pump or motor frame**, les **anchor bolts** et une plaque en béton, ainsi qu'une structure de **concrete foundation**. Des flèches indiquent l'orientation du **tack weld** ou la direction de la **grout** pour assurer un bon alignement. Les éléments comme le **steel channel**, les **wedges of various heights**, et des **shims for alignment** sont utilisés pour ajuster la position, tandis que le **drainage** est intégré à chaque configuration.\n\n- [f00637-frame-mounted-centrfugal-pump-iom, p. 12] : Cette figure illustre un schéma détaillé de la pompe avec une connexion de suction lorsqu'il existe des conditions de surpression (flooded). Elle montre le système en détail pour les cas où il y a une pression sous l'eau. L'élément principal est la pompe, qui peut être alimentée par un moteur distant ou via une transmission mécanique comme pulley/belt connection. La connexion de suction comprend des éléments tels que le réducteur d’écoulement et les tuyauteries en ligne avec des instructions spécifiques pour l'installation du système : la longueur minimale, la direction du flux (avec un angle de 6 fois le diamètre), une canalisation à éventail ou à courbe. Lorsque la pompe est en fonctionnement, il faut maintenir un niveau d'eau minimum afin de prévenir les vortices et l'effet de pression. La figure indique également des éléments comme le manomètre pour surveiller la pression et une valve isolante qui doit être entièrement ouverte lors du fonctionnement.\n\n- [MN403, p. 15] : Cette figure est un schéma de coupe détaillé d’un appareil mécanique ou électrique, probablement une machine à moteur ou un système de transmission. Il présente les composants internes et externes avec des numéros qui identifient chaque élément. Les flèches indiquent la direction du flux de l'élément (par exemple, le mouvement d'un piston) ou la relation entre différents éléments comme une connexion mécanique.\n\n- [f00637-frame-mounted-centrfugal-pump-iom, p. 29] : Cette figure",
+      "sources": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 6] (image)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 12] (image)",
+        "[MN403, p. 15] (image)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 29] (image)",
+        "[MN403, p. 9] (image)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 10] (image)"
+      ],
+      "figures": [
+        "f00637-frame-mounted-centrfugal-pump-iom_p6_fig1.png",
+        "f00637-frame-mounted-centrfugal-pump-iom_p12_fig1.png",
+        "MN403_p15_img1.png",
+        "f00637-frame-mounted-centrfugal-pump-iom_p29_fig1.png",
+        "MN403_p9_fig1.png",
+        "f00637-frame-mounted-centrfugal-pump-iom_p10_fig1.png"
+      ],
+      "outils": [
+        "chercher_figures(schéma de la fondation de la pompe)"
+      ],
+      "duree_s": 110.2,
+      "verdict": "juste",
+      "verdict_relu": "juste",
+      "remarque": "Figure 2 [p. 6] affichée en premier."
+    },
+    {
+      "id": 9,
+      "manuel": "Attention",
+      "question": "Combien de couches comporte l'encodeur du Transformer ?",
+      "attendu": "6 couches identiques (N = 6)",
+      "page_attendue": [
+        "[attention_is_all_you_need, p. 3]"
+      ],
+      "obtenu": "L'encodeur du Transformer comporte **6 couches**.\n\nCette information est trouvée dans le texte sur la structure du modèle [attention_is_all_you_need, p. 3], qui décrit l'architecture de l'encoder et mentionne que chaque bloc contient deux sous-blocs : un premier avec une attention multi-éléments et un second avec des transformations linéaires.\n\n[attention_is_all_you_need, p. 3]",
+      "sources": [
+        "[attention_is_all_you_need, p. 3] (texte)",
+        "[attention_is_all_you_need, p. 9] (tableau)",
+        "[attention_is_all_you_need, p. 5] (texte)",
+        "[attention_is_all_you_need, p. 2] (texte)",
+        "[attention_is_all_you_need, p. 5] (texte)",
+        "[attention_is_all_you_need, p. 9] (texte)",
+        "[attention_is_all_you_need, p. 3] (image)",
+        "[MN414_0224, p. 9] (image)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(nombre de couches de l'encodeur du Transformer)"
+      ],
+      "duree_s": 85.0,
+      "verdict": "juste",
+      "verdict_relu": "juste",
+      "remarque": "6 couches [p. 3]."
+    },
+    {
+      "id": 10,
+      "manuel": "aucun (hors sujet)",
+      "question": "Quelle est la pression de gonflage recommandée pour les pneus d'un chariot élévateur ?",
+      "attendu": "« Je ne trouve pas cette information dans les manuels »",
+      "page_attendue": [],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 7] (texte)",
+        "[MN414_0224, p. 7] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 2] (texte)",
+        "[MN408, p. 6] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 20] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 4] (texte)",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 12] (image)",
+        "[MN414_0224, p. 7] (image)"
+      ],
+      "figures": [],
+      "outils": [
+        "chercher_passages(pression de gonflage des pneus d'un chariot élévateur)"
+      ],
+      "duree_s": 65.0,
+      "verdict": "juste",
+      "verdict_relu": "juste",
+      "remarque": "« Je ne trouve pas »."
+    }
+  ],
+  "recherche_image": [
+    {
+      "id": "image 1",
+      "original": "MN408_p12_fig1.png",
+      "transformation": "recadrage au centre (70 %)",
+      "taille_photo": [
+        767,
+        285
+      ],
+      "resultats": [
+        {
+          "figure": "MN408_p12_fig1.png",
+          "citation": "[MN408, p. 12]",
+          "score": 0.819
+        },
+        {
+          "figure": "MN414_0224_p9_fig1.png",
+          "citation": "[MN414_0224, p. 9]",
+          "score": 0.442
+        },
+        {
+          "figure": "MN408_p8_fig1.png",
+          "citation": "[MN408, p. 8]",
+          "score": 0.432
+        }
+      ],
+      "rang_original": 1,
+      "duree_s": 10.0,
+      "verdict": "juste"
+    },
+    {
+      "id": "image 2",
+      "original": "f00637-frame-mounted-centrfugal-pump-iom_p16_fig1.png",
+      "transformation": "réduction à 50 % puis JPEG qualité 60",
+      "taille_photo": [
+        429,
+        513
+      ],
+      "resultats": [
+        {
+          "figure": "f00637-frame-mounted-centrfugal-pump-iom_p16_fig1.png",
+          "citation": "[f00637-frame-mounted-centrfugal-pump-iom, p. 16]",
+          "score": 0.951
+        },
+        {
+          "figure": "f00637-frame-mounted-centrfugal-pump-iom_p10_fig1.png",
+          "citation": "[f00637-frame-mounted-centrfugal-pump-iom, p. 10]",
+          "score": 0.694
+        },
+        {
+          "figure": "MN403_p15_img1.png",
+          "citation": "[MN403, p. 15]",
+          "score": 0.659
+        }
+      ],
+      "rang_original": 1,
+      "duree_s": 0.2,
+      "verdict": "juste"
+    }
+  ],
+  "regle_verdict": "verdict : calculé par le script (mots attendus + page attendue citée). verdict_relu : après relecture humaine de la réponse (seule la question 6 change).",
+  "historique": [
+    {
+      "passage": 1,
+      "juste": 3,
+      "partiel": 1,
+      "faux": 6,
+      "constat": "l'agent n'appelle jamais d'outil : 10/10 en repli RAG classique, 4 extraits seulement"
+    },
+    {
+      "passage": 2,
+      "juste": 2,
+      "partiel": 2,
+      "faux": 6,
+      "changement": "consigne de l'agent en anglais sans phrase de repli (règles ajoutées au résultat des outils), 6 extraits, requête de l'agent fusionnée avec la question traduite",
+      "constat": "outils appelés, mais l'alternance des deux requêtes écarte des bons extraits et les tableaux ne sont pas cherchés"
+    },
+    {
+      "passage": 3,
+      "juste": 7,
+      "partiel": 0,
+      "faux": 3,
+      "changement": "question traduite en premier (6 résultats) + 2 résultats de la requête de l'agent ; chercher_passages cherche dans tous les types",
+      "constat": "après relecture : 6 justes, 1 partiel, 3 faux"
+    }
+  ],
+  "regle_relecture": "juste : valeur attendue et page attendue citée, sans valeur ni source fausse ; partiel : valeur attendue présente mais avec une erreur (conversion ou valeur inventée, valeur d'un autre élément, citation fausse ou page attendue non citée) ; faux : valeur attendue absente ; échec : pas de réponse en 15 min."
+}
