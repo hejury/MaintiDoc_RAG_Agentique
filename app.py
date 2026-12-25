@@ -13,10 +13,11 @@ from rag.recherche import citation, citations, nom_manuel
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 
+# Seulement des questions dont la réponse a été jugée juste à la relecture (docs/resultats_tests.json)
 SUGGESTIONS = {
     "Quantité de graisse": "Quelle quantité de graisse faut-il pour un moteur de taille 254-286 ?",
-    "Graissage du seal carrier": "À quelle fréquence faut-il graisser le seal carrier ?",
-    "Immersion maximale": "Quelle est la profondeur maximale d'immersion du moteur ?",
+    "Huile du moteur 210TY": "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?",
+    "Schéma de la fondation": "Montre-moi le schéma de la fondation de la pompe.",
 }
 
 st.markdown("""
@@ -46,17 +47,13 @@ footer, #MainMenu { display: none; }
 .st-key-nouvelle button { background: #111; color: #fff; }
 [data-testid="stPopover"] button { border-radius: 999px; border: 1px solid #ddd; width: 100%; }
 
-.doc { display: flex; gap: 12px; align-items: center; background: #F4C0D1; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
-.carre { width: 42px; height: 42px; flex-shrink: 0; background: #111; border-radius: 12px;
+.doc { display: flex; gap: 10px; align-items: center; background: #F4C0D1; border-radius: 12px; padding: 7px 10px; margin-bottom: 6px; }
+.carre { width: 32px; height: 32px; flex-shrink: 0; background: #111; border-radius: 9px;
          display: flex; align-items: center; justify-content: center; }
-.doc p { margin: 0 !important; font-weight: 500; line-height: 1.25; }
-.doc span { font-size: 12px; color: #4B1528; }
-.chiffres { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 4px 0 10px; border-top: 1px solid #111; border-bottom: 1px solid #111; }
-.chiffres div { padding: 6px 0 6px 8px; border-left: 1px solid #111; }
-.chiffres div:first-child { border-left: none; padding-left: 0; }
-.chiffres p { margin: 0 !important; font-size: 20px; font-weight: 500; line-height: 1.1; }
-.chiffres span { font-size: 11px; color: #4B1528; }
-.manuels { max-height: 300px; overflow-y: auto; margin-bottom: 8px; }
+.carre svg { width: 17px; height: 17px; }
+.doc p { margin: 0 !important; font-weight: 500; line-height: 1.2; font-size: 14px; }
+.doc span { font-size: 11.5px; color: #4B1528; display: block; line-height: 1.3; }
+.manuels { max-height: 420px; overflow-y: auto; margin-bottom: 8px; }
 
 /* ---- Zone de conversation ---- */
 .st-key-chat { background: #fff; border-radius: 18px; padding: 18px 22px !important; }
@@ -76,6 +73,8 @@ footer, #MainMenu { display: none; }
 .r details { margin-top: 10px; border-top: 1px dashed #ED93B1; padding-top: 8px; font-size: 13px; }
 .r summary { color: #72243E; cursor: pointer; }
 .r details p { font-style: italic; color: #444; margin: 6px 0 0; }
+.alerte { background: #FFF4D6; border-left: 4px solid #B7791F; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px;
+          font-size: 14px; color: #5C3D00; }
 
 .st-key-nav_image button { margin-top: 6px; }
 .st-key-nav_image [data-testid="stBaseButton-primary"] { background: #F4C0D1 !important; color: #111 !important; border-color: #F4C0D1 !important; }
@@ -201,13 +200,12 @@ with gauche:
             for source, compte in manuels.items():
                 titre, nb_pages = infos_pdf(source)
                 pages = f" · {nb_pages} pages" if nb_pages else ""
+                chiffres = (f"{compte.get('texte', 0)} passages · {compte.get('tableau', 0)} tableaux · "
+                            f"{compte.get('image', 0)} figures")
                 cartes.append(f"""
 <div class="doc"><div class="carre">{ICONE}</div>
-  <div><p>{html.escape(nom_manuel(source))}</p><span>{html.escape(titre[:60])}{pages}</span></div></div>
-<div class="chiffres">
-  <div><p>{compte.get('texte', 0)}</p><span>passages</span></div>
-  <div><p>{compte.get('tableau', 0)}</p><span>tableaux</span></div>
-  <div><p>{compte.get('image', 0)}</p><span>figures</span></div></div>""")
+  <div><p>{html.escape(nom_manuel(source))}</p><span>{html.escape(titre[:48])}{pages}</span>
+  <span>{chiffres}</span></div></div>""")
             if cartes:
                 st.markdown(f'<div class="manuels">{"".join(cartes)}</div>', unsafe_allow_html=True)
             st.selectbox("Manuel interrogé", [TOUS, *manuels], key="manuel",
@@ -246,10 +244,14 @@ def afficher(echange):
     pages = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in liste)
     passages = "".join(f"<p>{html.escape(citation(s)[:-1])} — {s['type']}] {html.escape(s['texte'][:260])}…</p>"
                        for s in echange["sources"][:4])
+    # Garde-fou : une valeur chiffrée absente des extraits est signalée avant la réponse,
+    # et les extraits sources sont ouverts pour la vérifier.
+    alerte = echange.get("avertissement")
+    bandeau = f'<div class="alerte">⚠ {html.escape(alerte)}</div>' if alerte else ""
     st.markdown(f"""
-<div class="r"><p class="txt">{html.escape(echange['reponse']).replace(chr(10), '<br>')}</p>
+<div class="r">{bandeau}<p class="txt">{html.escape(echange['reponse']).replace(chr(10), '<br>')}</p>
 <div class="meta">{pages}<span>{echange['duree']} s</span></div>
-<details><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
+<details{' open' if alerte else ''}><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
     if echange["figures"]:
         for colonne, figure in zip(st.columns(3), echange["figures"][:3]):
             colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} {citation(figure)}",
