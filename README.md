@@ -14,22 +14,28 @@ multimodal : il exploite le **texte**, les **tableaux** et les **images** de plu
 | 4 | Clients, sécurité, déploiement | à venir |
 
 L'étape 1 est terminée : l'ingestion des 5 PDF, la recherche, les réponses sourcées, la recherche par image et
-l'interface fonctionnent (voir [Résultats de l'étape 1](#résultats-de-létape-1)). L'exactitude des réponses reste
-limitée par le modèle de 2 milliards de paramètres : 6 justes, 1 partielle, 3 fausses sur 10 questions de test.
+l'interface fonctionnent (voir [Résultats de l'étape 1](#résultats-de-létape-1)). Après les corrections de fiabilité
+(recherche hybride, glossaire, OCR, garde-fou), relu avec la même règle : 10 questions de test, 5 justes, 4 partielles,
+1 fausse (avant : 5, 2, 3) ; 6 questions de contrôle jamais utilisées pour le réglage, 4 justes, 2 partielles, 0 fausse.
+La recherche est nettement meilleure ; le nombre de réponses entièrement justes n'augmente pas, car le modèle de
+2 milliards de paramètres ajoute encore des erreurs autour de la bonne valeur (voir [Fiabilité](#fiabilité-des-réponses--avant--après)).
 
 ## Architecture
 
 ```
 PDF ──► Extraction (LlamaIndex + PyMuPDF)
           ├─ texte    ──► chunks (SentenceSplitter) ──┐
-          ├─ tableaux ──► Markdown ───────────────────┼─► nomic-embed-text ─► PGVector « chunks » (768)
-          └─ images   ──► description qwen3-vl ───────┘
+          ├─ tableaux ──► Markdown ───────────────────┤   « search_document: »
+          └─ images   ──► description qwen3-vl ───────┼─► nomic-embed-text ─► PGVector « chunks » (768)
+                      ├──► OCR RapidOCR (≥ 40 mots) ──┘                       + index plein texte (GIN)
                       └──► CLIP ViT-B-32 ───────────────────────────────────► PGVector « images_clip » (512)
           (chaque ligne porte le nom du PDF dans la métadonnée « source »)
 
-Question (+ photo) ──► Agent LangChain ──► outils : chercher_passages / chercher_tableaux / chercher_figures
-                   (filtre facultatif sur un manuel)
+Question (+ photo) ──► traduction + glossaire FR→EN ──► Agent LangChain ──► outils : chercher_passages /
+                   (filtre facultatif sur un manuel)       chercher_tableaux / chercher_figures
+                   recherche hybride : vecteurs + plein texte PostgreSQL, fusion RRF
                                      └──► qwen3-vl (Ollama) ──► réponse sourcée [manuel, p. N] + figures
+                                            └──► garde-fou : nombres + unités vérifiés dans les extraits
 ```
 
 | Rôle | Outil |
@@ -38,7 +44,8 @@ Question (+ photo) ──► Agent LangChain ──► outils : chercher_passage
 | Embeddings texte | `nomic-embed-text` via Ollama |
 | Embeddings image | CLIP `ViT-B-32` (open_clip, `laion2b_s34b_b79k`) |
 | Descriptions d'images | `qwen3-vl:2b-instruct` via Ollama |
-| Base vectorielle | PostgreSQL 16 + PGVector (Docker) |
+| Base vectorielle | PostgreSQL 16 + PGVector (Docker), recherche plein texte PostgreSQL |
+| OCR des images | RapidOCR (`rapidocr_onnxruntime`, ONNX sur CPU) |
 | LLM | `qwen3-vl:2b-instruct` via Ollama, température 0 |
 | Agent | LangChain `create_agent` + mémoire (`InMemorySaver`) |
 | Interface | Streamlit |
@@ -78,11 +85,13 @@ elles sont recréées à l'extraction.
 | `03_rag_agent.ipynb` | RAG classique et agent LangChain |
 | `test_extraction.py` | Contrôle de l'extraction sur tous les PDF de `data/pdf/` |
 | `indexer_tout.py` | Indexation de tous les PDF de `data/pdf/` (ou de ceux donnés en argument) |
-| `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image, résultats dans `docs/resultats_tests.json` |
+| `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image (`docs/resultats_tests.json`) ; `--controle` : 6 questions de contrôle (`docs/resultats_controle.json`) |
+| `scripts/rangs.py` | Rang du bon extrait pour chaque question, sans LLM (`docs/rangs.json`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
 | `app.py` | Interface : `uv run streamlit run app.py --server.port 8502` |
 
-Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`.
+Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`,
+`rag/glossaire.py` (termes de maintenance français-anglais), `rag/garde_fou.py` (vérification des valeurs).
 
 ## Extraction des figures
 
@@ -277,43 +286,105 @@ chargement de CLIP. Une image se décrit en 92 à 136 s avec `qwen3-vl:2b-instru
 
 ### Indexation des 5 PDF
 
-| PDF | Pages | Passages | Tableaux | Figures |
-|---|---|---|---|---|
-| MN403 | 20 | 39 | 2 | 3 |
-| MN408 | 36 | 61 | 12 | 6 |
-| MN414_0224 | 16 | 27 | 1 | 7 |
-| f00637 | 32 | 47 | 1 | 25 |
-| attention_is_all_you_need | 11 | 23 | 3 | 3 |
-| **Total** | **115** | **197** | **19** | **44** |
+| PDF | Pages | Passages | Tableaux | Figures | Extraits OCR | Réindexation |
+|---|---|---|---|---|---|---|
+| MN403 | 20 | 39 | 2 | 3 | 2 | 74,0 s |
+| MN408 | 36 | 61 | 12 | 6 | 4 | 159,3 s |
+| MN414_0224 | 16 | 27 | 1 | 7 | 1 | 62,1 s |
+| f00637 | 32 | 47 | 1 | 25 | 22 | 247,3 s |
+| attention_is_all_you_need | 11 | 23 | 3 | 3 | 0 | 342,6 s |
+| **Total** | **115** | **197** | **19** | **44** | **29** | **885,5 s** |
 
-Durées sur CPU : 3 585 s pour MN408, MN414 et f00637 (38 images décrites) ; 389,8 s pour MN403 (3 images) ;
-1 662 s pour l'article Attention lors de la première version du projet.
+Réindexation complète avec les préfixes `search_document:` / `search_query:` et l'OCR, en réutilisant
+`data/descriptions.json` : 885,5 s. Les 3 figures d'Attention n'étaient pas dans ce fichier et ont été décrites
+par le modèle vision (environ 150 s). Base sauvegardée avant la réindexation (`.cache/ragdb_avant_fiabilite.sql`,
+non versionnée). Résultat : 289 lignes dans `data_chunks`, 44 dans `data_images_clip`.
 
-### Tests de l'agent
+Première indexation, pour mémoire : 3 585 s pour MN408, MN414 et f00637 (38 images décrites) ; 389,8 s pour MN403 ;
+1 662 s pour l'article Attention.
 
-`uv run python tests_questions.py` : 10 questions posées à l'agent réel (vrai index, vrai modèle, tous les manuels),
-réponses attendues relevées dans les PDF avant les tests. Détail complet : [`docs/resultats_tests.json`](docs/resultats_tests.json).
+### Fiabilité des réponses : avant / après
 
-| # | Question (manuel) | Attendu | Obtenu | Verdict | Durée |
+Corrections générales, sans réponse écrite en dur ni question modifiée :
+
+| Correction | Fichier |
+|---|---|
+| Préfixes de tâche de `nomic-embed-text` (`search_document:` à l'indexation, `search_query:` à la recherche), absents avant | `rag/modeles.py` |
+| Recherche hybride : vecteurs + plein texte PostgreSQL (`to_tsvector('english')`, index GIN), fusionnés par Reciprocal Rank Fusion (k = 60) sur plusieurs formulations de la question ; filtre par manuel conservé | `rag/recherche.py` |
+| Glossaire français-anglais de maintenance (environ 90 termes : graisse = grease, roulement = bearing, garniture = seal, amorçage = priming…), appliqué à toutes les questions | `rag/glossaire.py` |
+| OCR local (RapidOCR) des images contenant au moins 40 mots ; le texte lu devient des extraits à part | `rag/indexation.py` |
+| Extraits longs : la partie qui contient les mots de la question est transmise, au lieu des 1 200 premiers caractères | `rag/agent.py` |
+| Garde-fou : chaque nombre avec son unité doit figurer dans les extraits ; sinon une régénération avec interdiction de convertir les unités, puis un avertissement affiché avec les extraits sources | `rag/garde_fou.py`, `rag/agent.py`, `app.py` |
+| Délais : 60 s par requête SQL, 15 min par question (« échec »), reprise d'un test interrompu | `rag/indexation.py`, `tests_questions.py` |
+
+**Rang du bon extrait** (`scripts/rangs.py`, question en français, sans LLM, 50 premiers résultats ; « > 50 » : absent).
+L'agent transmet 6 extraits au modèle par recherche.
+
+| Question | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | C1 | C2 | C3 | C4 | C5 | C6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Avant | 10 | > 50 | > 50 | 2 | 1 | 8 | > 50 | 1 | 13 | 17 | 4 | 26 | > 50 | > 50 | 1 |
+| Après | 5 | 1 | 24 | 1 | 1 | 1 | 10 | 1 | 6 | 3 | 1 | 1 | 2 | 1 | 6 |
+
+Bon extrait dans les 6 premiers : 5 questions sur 15 avant, 13 sur 15 après. La question 10 n'a pas de bon extrait
+(hors manuels).
+
+**Règle de verdict, la même pour toutes les réponses (relues une par une)** : juste = valeur attendue et page
+attendue citée, sans valeur ni source fausse ; partiel = valeur attendue présente mais avec une erreur (conversion ou
+valeur inventée, valeur d'un autre élément, citation fausse, page attendue non citée) ; faux = valeur attendue
+absente ; échec = pas de réponse en 15 min. Avec cette règle, la question 5 d'avant passe de juste à partiel (bilan
+d'avant : 5 / 2 / 3 au lieu de 6 / 1 / 3).
+
+| | Justes | Partiels | Faux | Échecs | Durée totale |
 |---|---|---|---|---|---|
-| 1 | Graisse, moteur 254-286 (MN403) | 1.0 cu. in. [MN403, p. 13] | « 1.4 gallons » [MN408, p. 23] | faux | 176 s |
-| 2 | Graissage du seal carrier (MN403) | 6 mois [MN403, p. 14] | 6 mois [MN403, p. 14] | juste | 47 s |
-| 3 | Profondeur maximale d'immersion (MN403) | 30 pieds [MN403, p. 9 ou 13] | « Je ne trouve pas » | faux | 39 s |
-| 4 | Fréquence d'inspection (MN408) | 500 h ou 3 mois [MN408, p. 21] | 500 h ou 3 mois [MN408, p. 21] | juste | 49 s |
-| 5 | Dégagement d'entrée d'air, 250-449T (MN408, tableau) | 4" (100 mm) [MN408, p. 9] | 4" (100 mm) [MN408, p. 9] | juste | 97 s |
-| 6 | Huile, carcasse 210TY (MN414, tableau) | 2,0 à 2,5 quarts [MN414_0224, p. 11] | 2,0 à 2,5 « gallons » | partiel | 136 s |
-| 7 | Pompe non amorcée (f00637, tableau de dépannage) | Réamorcer, vérifier l'aspiration [p. 30-31] | Procédure générique, p. 17-19 | faux | 153 s |
-| 8 | Schéma de la fondation (f00637, figure) | Figure 2 affichée [p. 6] | Figure 2 [p. 6] affichée | juste | 110 s |
-| 9 | Couches de l'encodeur (Attention) | 6 [p. 3] | 6 [p. 3] | juste | 85 s |
-| 10 | Pneus de chariot élévateur (hors manuels) | « Je ne trouve pas » | « Je ne trouve pas » | juste | 65 s |
+| 10 questions, avant | 5 | 2 | 3 | – | 16 min |
+| 10 questions, après | 5 | 4 | 1 | 0 | 17,9 min |
+| 6 questions de contrôle, après (lancées une seule fois) | 4 | 2 | 0 | 0 | 9,8 min |
 
-Bilan : 6 justes, 1 partiel, 3 faux. Le verdict calculé par le script donnait la question 6 juste ; à la relecture,
-l'unité est fausse. Causes des erreurs : recherche (questions 1 et 3 : le bon extrait n'arrive pas parmi ceux
-transmis au modèle), tableau de dépannage indexé seulement comme image (question 7), modèle (question 6). Le détail
-et les trois passages de test sont dans la [note technique](NOTE_TECHNIQUE.md).
+Les 6 questions de contrôle ont été écrites avec leur réponse et leur page, lues dans les PDF, avant toute
+modification, et n'ont servi à aucun réglage. Biais à connaître : le glossaire a été écrit après elles et contient
+quelques-uns de leurs mots (stockage, bague d'usure, plaque signalétique, immersion), qui sont aussi des termes
+généraux de maintenance.
+
+**Les 16 questions après les corrections** (détail : [`docs/resultats_tests.json`](docs/resultats_tests.json),
+[`docs/resultats_controle.json`](docs/resultats_controle.json), avant : [`docs/resultats_tests_avant.json`](docs/resultats_tests_avant.json))
+
+| # | Question (manuel) | Attendu | Avant | Après | Remarque après |
+|---|---|---|---|---|---|
+| 1 | Graisse, moteur 254-286 (MN403) | 1.0 cu. in. [p. 13] | faux | partiel | Bonne valeur et bonne page, mais attribuée aussi au « tableau 3-5 de MN408 » |
+| 2 | Graissage du seal carrier (MN403) | 6 mois [p. 14] | juste | partiel | 6 mois juste, puis « 2 mois », « 1 mois ou 700 h » pris aux roulements de MN408 |
+| 3 | Immersion maximale (MN403) | 30 ft [p. 9 ou 13] | faux | partiel | 30 pieds juste ; « 9 mètres » inventé, avertissement affiché |
+| 4 | Inspection d'un moteur Baldor (MN408) | 500 h ou 3 mois [p. 21] | juste | juste | Avertissement à tort sur « 1200 RPM » (présent p. 22) |
+| 5 | Dégagement d'entrée d'air 250-449T (MN408, tableau) | 4" (100 mm) [p. 9] | partiel | partiel | Bonne valeur, mais cite la p. 31 |
+| 6 | Huile, carcasse 210TY (MN414, tableau) | 2,0 à 2,5 quarts [p. 11] | partiel | juste | Plus de conversion en gallons ni en litres |
+| 7 | Pompe non amorcée (f00637, dépannage) | Réamorcer, fuites d'air [p. 30-31] | faux | faux | L'extrait OCR arrive au modèle, qui donne la procédure générique |
+| 8 | Schéma de la fondation (f00637, figure) | Figure 2 [p. 6] | juste | juste | Dernière phrase « Je ne trouve pas… » contradictoire |
+| 9 | Couches de l'encodeur (Attention) | 6 [p. 3] | juste | juste | |
+| 10 | Pneus de chariot élévateur (hors manuels) | « Je ne trouve pas » | juste | juste | |
+| C1 | Lubrifiant des roulements sans indication (MN403) | Black Pearl EP N-2 [p. 13] | – | partiel | Bonne réponse, puis répétée avec 3 citations MN408 inventées |
+| C2 | Graisse d'usine Baldor (MN408) | Polyrex EM [p. 21] | – | juste | Dernière phrase contradictoire |
+| C3 | Température de stockage (MN408 / MN403) | 10 °C à 49 °C [MN408 p. 5] | – | juste | |
+| C4 | Immersion, garniture tandem (MN414) | 160 ft (49 m) [p. 8] | – | juste | |
+| C5 | Jeu de la bague d'usure (f00637) | plus de 0,020" [p. 22] | – | partiel | Bonne valeur, aucune page citée |
+| C6 | Têtes d'attention (Attention) | h = 8 [p. 5] | – | juste | |
+
+Conditions de publication fixées avant le passage : au moins 7 justes ou partiels sur 10 (9 obtenus) et aucune
+valeur inventée sans avertissement (la seule valeur inventée, « 9 mètres », est signalée).
+
+**Échecs restants et limite du modèle 2B.** La recherche n'est plus la cause principale : le bon extrait est transmis
+pour les 15 questions qui ont une réponse dans les manuels. Les erreurs viennent du modèle `qwen3-vl:2b-instruct` :
+
+- il garde une conversion inventée même après la régénération (question 3) ;
+- il mélange des valeurs voisines d'un autre manuel (question 2) : le garde-fou ne le voit pas, car ces valeurs
+  existent bien dans les extraits ;
+- il invente des citations ou cite une page voisine (C1, question 5), ou n'en cite aucune (C5) ;
+- il ignore le tableau de dépannage lu par l'OCR et récite la procédure d'amorçage (question 7) ;
+- il conclut parfois par « Je ne trouve pas… » après une bonne réponse (questions 8, C2).
+
+Le garde-fou ne vérifie que l'existence d'un nombre et de son unité dans les extraits, pas le contexte ; il a aussi
+donné un avertissement à tort (question 4). Un modèle plus grand ou fine-tuné (étape 2) reste nécessaire.
 
 Recherche par image avec 2 figures modifiées (pas les PNG de l'index) : la figure d'origine arrive en premier dans
-les deux cas (MN408 Figure 2-2 recadrée : ressemblance 0,819 ; f00637 Figure 12 réduite à 50 % en JPEG : 0,951).
+les deux cas (MN408 Figure 2-2 recadrée ; f00637 Figure 12 réduite à 50 % en JPEG).
 
 ### Captures
 
@@ -321,13 +392,13 @@ Captures de l'application réelle avec `uv run python scripts/captures.py` (rép
 
 ![Question de maintenance](docs/captures/04_question_reponse.png)
 
-*Question de maintenance sur MN408 : réponse juste (500 h ou 3 mois), en 95 s. Le texte cite [MN408, p. 25] alors que la
-bonne page est la p. 21, présente dans les sources affichées sous la réponse.*
+*Question 6 (huile, carcasse 210TY) : 2,0 à 2,5 quarts [MN414_0224, p. 11], sans conversion, en 130 s ; la Table 2-1
+est affichée dans les sources. Les astérisques du gras produit par le modèle restent visibles.*
 
 ![Réponse avec figure](docs/captures/05_figure.png)
 
-*« Montre-moi le schéma de la fondation de la pompe » : la Figure 2 Foundation [f00637, p. 6] est affichée en premier,
-suivie de figures moins pertinentes.*
+*« Montre-moi le schéma de la fondation de la pompe » : la Figure 2 Foundation [f00637, p. 6] est affichée en premier ;
+la réponse se termine à tort par « Je ne trouve pas cette information dans les manuels » (limite du modèle 2B).*
 
 ![Recherche par image](docs/captures/06_recherche_image.png)
 
@@ -335,7 +406,8 @@ suivie de figures moins pertinentes.*
 
 ![Paramètres](docs/captures/07_parametres.png)
 
-*Paramètres : manuels indexés (5, liste déroulante) avec leurs chiffres, choix du manuel interrogé et du mode de réponse.*
+*Paramètres : les 5 manuels indexés et leurs chiffres, choix du manuel interrogé et du mode de réponse. Les
+suggestions de l'accueil ne proposent que des questions dont la réponse a été relue juste.*
 
 ## Livrer la base vectorielle
 

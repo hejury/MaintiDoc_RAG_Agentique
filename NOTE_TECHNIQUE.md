@@ -21,9 +21,9 @@ Corpus : 5 PDF, 115 pages.
 | Étape | Fichier | Traitement |
 |---|---|---|
 | Extraction | `rag/extraction.py` | Texte par page (`PyMuPDFReader`) ; tableaux (`find_tables`) en Markdown ; images intégrées et figures vectorielles découpées à 150 dpi avec leur légende |
-| Indexation | `rag/indexation.py`, `indexer_tout.py` | Texte découpé (`SentenceSplitter`, 512 tokens, chevauchement 64) ; description de chaque image par `qwen3-vl` (mise en cache) ; embeddings `nomic-embed-text` (768 dim.) ; vecteurs CLIP ViT-B-32 (512 dim.) ; stockage PGVector |
-| Recherche | `rag/recherche.py` | Similarité cosinus, filtres par type (texte, tableau, image) et par manuel ; CLIP pour chercher une figure par texte ou par photo |
-| Réponse | `rag/agent.py` | Agent LangChain (3 outils, mémoire par conversation) et RAG classique en repli ; citations `[manuel, p. N]` construites à partir des métadonnées |
+| Indexation | `rag/indexation.py`, `indexer_tout.py` | Texte découpé (`SentenceSplitter`, 512 tokens, chevauchement 64) ; description de chaque image par `qwen3-vl` (mise en cache) ; OCR RapidOCR des images d'au moins 40 mots ; embeddings `nomic-embed-text` avec le préfixe `search_document:` (768 dim.) ; index plein texte GIN ; vecteurs CLIP ViT-B-32 (512 dim.) ; stockage PGVector |
+| Recherche | `rag/recherche.py`, `rag/glossaire.py` | Recherche hybride : similarité cosinus (préfixe `search_query:`) et plein texte PostgreSQL, fusionnées par RRF ; glossaire français-anglais ; filtres par type et par manuel ; CLIP pour chercher une figure par texte ou par photo |
+| Réponse | `rag/agent.py`, `rag/garde_fou.py` | Agent LangChain (3 outils, mémoire par conversation) et RAG classique en repli ; citations `[manuel, p. N]` construites à partir des métadonnées ; garde-fou sur les nombres et leurs unités |
 | Interface | `app.py` | Conversations, suggestions, photo jointe, réponses avec citations, sources et figures ; recherche par image ; paramètres (manuels indexés, choix du manuel, ajout de document) |
 
 Base vectorielle (PostgreSQL + PGVector) : table `data_chunks` (texte, tableaux, descriptions d'images) et table
@@ -67,6 +67,9 @@ Résultat mesuré avec `test_extraction.py` : 44 figures et 19 tableaux sur les 
 | attention_is_all_you_need | 23 | 3 | 3 |
 | **Total** | **197** | **19** | **44** |
 
+S'y ajoutent 29 extraits lus par OCR (f00637 : 22, MN408 : 4, MN403 : 2, MN414 : 1), soit 289 lignes dans
+`data_chunks` ; 44 lignes dans `data_images_clip`.
+
 Durées mesurées sur CPU, sans GPU :
 
 | Indexation | Durée |
@@ -75,12 +78,13 @@ Durées mesurées sur CPU, sans GPU :
 | MN403, première indexation (3 images décrites) | 389,8 s ; 92 à 136 s par image |
 | MN403 réindexé avec `--forcer` (descriptions reprises du cache) | 63,8 s ; 0,2 s par image après le chargement de CLIP |
 | MN408, MN414 et f00637 (38 images) | 3 585 s |
+| Réindexation des 5 PDF avec préfixes et OCR (descriptions reprises de `data/descriptions.json`, sauf les 3 figures d'Attention décrites à nouveau) | 885,5 s |
 
 La réindexation de MN403 a remplacé ses 47 lignes sans toucher aux autres manuels ni créer de doublon.
 
-## 6. Tests de bout en bout
+## 6. Tests de bout en bout (avant les corrections de fiabilité)
 
-`tests_questions.py` pose 10 questions à l'agent réel (vrai index, `qwen3-vl:2b-instruct` via Ollama, tous les
+Cette section décrit l'état avant les corrections de la section 7. `tests_questions.py` pose 10 questions à l'agent réel (vrai index, `qwen3-vl:2b-instruct` via Ollama, tous les
 manuels) et teste la recherche par image avec 2 figures modifiées. Les réponses attendues ont été relevées dans les
 PDF avant d'interroger l'agent. Résultats complets : `docs/resultats_tests.json`.
 
@@ -134,27 +138,113 @@ Causes des 3 erreurs restantes :
   ces pages n'est retrouvé parmi les 30 premiers.
 - **Question 6 (modèle)** : bon extrait et bonnes valeurs, mais le modèle change l'unité.
 
-## 7. Limites observées
+## 7. Fiabilité des réponses : corrections et résultats
 
-- **Modèle de 2 milliards de paramètres** : il invente des valeurs quand le bon extrait manque (question 1), change
-  des unités (question 6), cite parfois la page d'un extrait voisin et répète des phrases dans les réponses longues.
-  Il n'appelle pas toujours un outil : 2 des 10 réponses du passage 3 viennent encore du repli RAG classique.
-- **Tableaux en image** : les tableaux scannés (dépannage de f00637) ne sont pas lisibles par la recherche ; la
-  description du modèle vision résume l'image au lieu de recopier son texte.
-- **Traduction de la requête** : elle peut changer un terme technique (grease → oil) et faire perdre le bon passage.
-- **Découpage du texte** : une valeur isolée dans un schéma (« Maximum depth is 30 ft ») tombe dans un extrait mal
-  classé.
-- **Vitesse** : sans GPU, 92 à 136 s pour décrire une image, 39 à 176 s par réponse.
-- **Mémoire** : sur cette machine (7,7 Go de RAM), un test a planté au chargement de CLIP quand il ne restait que
-  0,7 Go libres ; il a réussi après déchargement des modèles Ollama.
+Objectif : améliorer le résultat de la section 6 par des corrections générales, sans réponse écrite en dur ni
+question modifiée. Méthode : 6 questions de contrôle écrites d'abord (réponse et page lues dans les PDF, au moins une
+par manuel), jamais utilisées pour le réglage et lancées une seule fois à la fin ; rang du bon extrait mesuré sans LLM
+avant et après ; puis un passage complet des 10 questions et un des 6 questions de contrôle, relus un par un.
 
-## 8. Améliorations possibles
+### Corrections
 
-- Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet) pour l'appel d'outils et la
-  fidélité aux chiffres.
-- OCR des tableaux et figures en image (texte indexé en plus de la description).
-- Recherche hybride (mots-clés + vecteurs) et reranking : les termes exacts (« seal carrier », « 254-286 »)
-  compenseraient une traduction imprécise.
-- Garder le terme technique d'origine dans la requête traduite, ou chercher avec la question en français et en anglais.
-- Contrôle automatique des unités et des valeurs citées par rapport à l'extrait.
+1. **Préfixes `nomic-embed-text`** : le modèle est entraîné avec `search_document:` devant les textes indexés et
+   `search_query:` devant les questions. Ils n'étaient pas utilisés ; ils sont passés à `OllamaEmbedding`
+   (`text_instruction`, `query_instruction`), ce qui impose de réindexer.
+2. **Recherche hybride** : la recherche vectorielle manque les termes exacts (« seal carrier », « 254-286 »). Une
+   recherche plein texte PostgreSQL (`to_tsvector('english')`, index GIN, requête en OU, mots vides français retirés,
+   `ts_rank` normalisé par la longueur) est ajoutée. Les classements vectoriel et plein texte de plusieurs
+   formulations (question traduite, question d'origine, requête de l'agent) sont fusionnés par Reciprocal Rank
+   Fusion : score = Σ 1 / (60 + rang). Le filtre par manuel s'applique aux deux recherches.
+3. **Glossaire** : environ 90 termes de maintenance français-anglais (`rag/glossaire.py`). Les termes trouvés dans la
+   question sont imposés au traducteur et ajoutés à chaque formulation en français. La question 1 échouait parce que
+   la traduction donnait « oil » au lieu de « grease ».
+4. **OCR** : RapidOCR (modèles ONNX, CPU) lit les images ; si au moins 40 mots sont lus (tableau ou texte), le texte
+   est découpé en extraits séparés, liés à l'image. Vérification sur f00637 p. 30-31 : 81, 238 et 272 mots lus, dont
+   « C. Pump not primed | Reprime. Inspect suction system for air leaks ». Les modèles Ollama sont déchargés avant
+   l'OCR et CLIP (8 Go de RAM).
+5. **Fenêtre d'extrait** : 107 des 289 extraits dépassent 1 200 caractères, et la coupure cachait « Maximum depth is
+   30 ft » (caractère 1 668). On transmet désormais la fenêtre de 1 600 caractères qui contient le plus de mots de la
+   question.
+6. **Garde-fou** (`rag/garde_fou.py`) : chaque nombre suivi d'une unité (pieds, quarts, °C, psi, h, mois…, synonymes
+   français et anglais, intervalles) est cherché dans les extraits fournis ; dans un tableau, le nombre dans une
+   cellule et l'unité dans le même tableau suffisent. Si une valeur manque, la réponse est régénérée une fois, avec
+   les mêmes extraits, la liste des valeurs absentes et l'interdiction de toute conversion d'unité. Si une valeur
+   absente reste, l'application affiche « Valeur non vérifiée… » et ouvre les extraits sources.
+7. **Consignes** : le N de « p. N » est un numéro de page, pas de figure ; aucune conversion d'unité, même entre
+   parenthèses.
+8. **Délais** : 60 s par requête SQL (`statement_timeout`), 15 min par question (processus séparé, verdict
+   « échec »), reprise d'un test interrompu. Un passage précédent avait été bloqué par une mise en veille du PC.
+
+### Rang du bon extrait (sans LLM, question en français, 50 premiers résultats)
+
+| Question | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | C1 | C2 | C3 | C4 | C5 | C6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Avant | 10 | > 50 | > 50 | 2 | 1 | 8 | > 50 | 1 | 13 | 17 | 4 | 26 | > 50 | > 50 | 1 |
+| Après | 5 | 1 | 24 | 1 | 1 | 1 | 10 | 1 | 6 | 3 | 1 | 1 | 2 | 1 | 6 |
+
+Dans les 6 premiers : 5 sur 15 avant, 13 sur 15 après. Pour les questions 3 et 7, l'agent retrouve quand même le bon
+extrait grâce à la fusion de ses formulations.
+
+### Résultats
+
+Règle de verdict commune : juste = valeur attendue et page attendue citée, sans valeur ni source fausse ; partiel =
+valeur attendue avec une erreur (conversion ou valeur inventée, valeur d'un autre élément, citation fausse, page non
+citée) ; faux = valeur absente. Relu avec cette règle, l'état d'avant donne 5 / 2 / 3 (la question 5, qui mêlait
+« 250 à 449 T » à la distance, passe de juste à partiel).
+
+| | Justes | Partiels | Faux | Échecs | Durée |
+|---|---|---|---|---|---|
+| 10 questions, avant | 5 | 2 | 3 | – | 16 min |
+| 10 questions, après | 5 | 4 | 1 | 0 | 1 073 s |
+| 6 questions de contrôle, après | 4 | 2 | 0 | 0 | 585 s |
+
+| # | Avant | Après | Constat après |
+|---|---|---|---|
+| 1 | faux | partiel | 1.0 cu. in. [MN403, p. 13], mais aussi attribué au tableau 3-5 de MN408 |
+| 2 | juste | partiel | 6 mois juste, puis des fréquences de roulements de MN408 p. 24 (2 mois, 1 mois ou 700 h) |
+| 3 | faux | partiel | 30 pieds juste ; « 9 mètres » inventé, gardé après la régénération, avertissement affiché |
+| 4 | juste | juste | Avertissement à tort sur « 1200 RPM », présent dans [MN408, p. 22] |
+| 5 | partiel | partiel | 4" (100 mm) juste, page 31 citée au lieu de 9 |
+| 6 | partiel | juste | 2,0 à 2,5 quarts [MN414_0224, p. 11], sans conversion |
+| 7 | faux | faux | Procédure d'amorçage générique ; l'extrait OCR [p. 30] est transmis mais ignoré |
+| 8 | juste | juste | Figure 2 affichée ; dernière phrase « Je ne trouve pas… » contradictoire |
+| 9 | juste | juste | |
+| 10 | juste | juste | |
+| C1 | – | partiel | Black Pearl EP N-2 [MN403, p. 13], puis répété avec 3 citations MN408 inventées |
+| C2 | – | juste | Polyrex EM [MN408, p. 21] ; dernière phrase contradictoire |
+| C3 | – | juste | 10 °C (50 °F) à 49 °C (120 °F) [MN408, p. 5] |
+| C4 | – | juste | 160 ft (49 m) ou 100 PSI [MN414_0224, p. 8] |
+| C5 | – | partiel | Plus de 0,020" : juste, aucune page citée |
+| C6 | – | juste | h = 8 [p. 5] |
+
+Le garde-fou a déclenché deux régénérations (questions 3 et 4) : aucune n'a supprimé la valeur signalée. Bilan :
+moins de réponses fausses (3 → 1) et une seule valeur inventée, signalée. En revanche, le nombre de réponses
+entièrement justes ne change pas (5) : les réponses sont plus longues et le modèle ajoute des erreurs autour de la
+bonne valeur. Biais à connaître : le glossaire a été écrit après les questions de contrôle et contient quelques-uns
+de leurs mots, qui sont aussi des termes courants de maintenance.
+
+## 8. Limites observées
+
+- **Modèle de 2 milliards de paramètres** : c'est la limite principale après les corrections. Avec le bon extrait
+  sous les yeux, il ajoute des conversions inventées (question 3, même après régénération), mélange des valeurs
+  d'un autre élément (question 2), invente ou décale des citations (C1, question 5), ignore un tableau de dépannage
+  (question 7), conclut parfois par « Je ne trouve pas… » après une bonne réponse et répète des paragraphes.
+- **Garde-fou** : il vérifie qu'un nombre et son unité existent dans les extraits, pas qu'ils s'appliquent à
+  l'élément demandé (question 2) ; il donne aussi des avertissements à tort quand le nombre et l'unité sont éloignés
+  dans l'extrait (« 1200 RPM », question 4). Il ne vérifie pas les numéros de page cités.
+- **Traduction et glossaire** : le glossaire couvre environ 90 termes ; un terme absent peut encore être mal traduit.
+- **OCR** : seules les images d'au moins 40 mots sont lues ; la mise en page des tableaux est perdue (lignes de texte).
+- **Vitesse** : sans GPU, 92 à 136 s pour décrire une image, 59 à 222 s par réponse (une régénération ajoute environ
+  une minute).
+- **Mémoire** : sur cette machine (7,7 Go de RAM, souvent moins de 1 Go libre), les modèles Ollama doivent être
+  déchargés avant CLIP ou l'OCR ; un passage de test a été bloqué par une mise en veille du PC, d'où les délais
+  maximaux ajoutés.
+
+## 9. Améliorations possibles
+
+- Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet) pour la fidélité aux chiffres,
+  aux unités et aux citations.
+- Reranking des extraits fusionnés par un modèle de reranking (cross-encoder).
+- Vérifier aussi les citations : page citée présente parmi les sources, valeur trouvée dans l'extrait de cette page.
+- Réponse en deux temps pour un petit modèle : extraire d'abord la valeur et sa ligne de tableau, puis rédiger.
 - GPU pour l'indexation et les réponses.
