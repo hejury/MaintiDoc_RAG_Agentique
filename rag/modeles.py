@@ -21,8 +21,40 @@ def llm(temperature=0.0):
 
 @lru_cache
 def embeddings_texte():
-    """Modèle d'embedding texte open source (nomic-embed-text, vecteurs de 768 dimensions)."""
-    return OllamaEmbedding(model_name=config.EMBED, base_url=config.OLLAMA_URL)
+    """Modèle d'embedding texte open source (nomic-embed-text, vecteurs de 768 dimensions).
+
+    nomic-embed-text est entraîné avec un préfixe de tâche : « search_document: » devant les textes
+    indexés et « search_query: » devant les questions. Sans eux, la recherche est moins précise.
+    Changer ces préfixes impose de réindexer."""
+    return OllamaEmbedding(model_name=config.EMBED, base_url=config.OLLAMA_URL,
+                           text_instruction="search_document:", query_instruction="search_query:")
+
+
+def decharger_ollama():
+    """Libérer la mémoire des modèles Ollama (keep_alive=0) avant de charger CLIP ou l'OCR (PC de 8 Go)."""
+    import json
+    import urllib.request
+    for modele in (config.LLM, config.EMBED):
+        requete = urllib.request.Request(f"{config.OLLAMA_URL}/api/generate", method="POST",
+                                         data=json.dumps({"model": modele, "keep_alive": 0}).encode(),
+                                         headers={"Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(requete, timeout=60).read()
+        except OSError:
+            pass
+
+
+@lru_cache
+def ocr():
+    """OCR local léger (RapidOCR, modèles ONNX sur CPU) pour lire le texte des images (tableaux scannés)."""
+    from rapidocr_onnxruntime import RapidOCR
+    return RapidOCR()
+
+
+def lire_texte_image(chemin_image):
+    """Lignes de texte lues par l'OCR dans l'image, de haut en bas."""
+    resultat, _ = ocr()(str(chemin_image))
+    return [ligne[1].replace("，", ",").strip() for ligne in (resultat or []) if ligne[1].strip()]
 
 
 @lru_cache

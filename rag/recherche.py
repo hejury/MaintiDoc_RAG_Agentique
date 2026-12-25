@@ -1,4 +1,8 @@
-"""Recherche sémantique dans PGVector : passages, tableaux, figures (texte ou photo).
+"""Recherche dans PGVector : passages, tableaux, figures (texte ou photo).
+
+Recherche hybride pour le texte : recherche vectorielle (nomic-embed-text) + recherche plein texte de
+PostgreSQL (mots exacts : références, tailles de carcasse, termes techniques), fusionnées par
+Reciprocal Rank Fusion (RRF). Les termes anglais du glossaire sont ajoutés à la requête.
 
 Chaque fonction accepte un filtre optionnel « source » (nom du PDF) pour ne chercher que dans un manuel.
 """
@@ -7,9 +11,15 @@ from pathlib import Path
 
 from llama_index.core import VectorStoreIndex
 from llama_index.core.vector_stores import MetadataFilter, MetadataFilters, VectorStoreQuery
+from sqlalchemy import text
 
 from rag import config, modeles
-from rag.indexation import store
+from rag.glossaire import enrichir
+from rag.indexation import _moteur, store
+
+RRF_K = 60                 # constante usuelle de Reciprocal Rank Fusion : score = somme de 1 / (60 + rang)
+PROFONDEUR = 30            # nombre de candidats pris dans chaque classement avant la fusion
+LANGUE_FTS = "english"     # les manuels sont en anglais
 
 
 @lru_cache
@@ -39,11 +49,63 @@ def _filtres(type_=None, source=None):
     return MetadataFilters(filters=filtres) if filtres else None
 
 
-def rechercher(question, k=4, type_=None, source=None):
-    """Les k éléments les plus proches de la question. type_ : 'texte', 'tableau' ou 'image'."""
+def _vectorielle(requete, k, type_=None, source=None):
     retriever = _index().as_retriever(similarity_top_k=k, filters=_filtres(type_, source))
-    return [{"texte": r.node.get_content(), "score": round(r.score or 0, 3), **r.node.metadata}
-            for r in retriever.retrieve(question)]
+    return [(r.node.node_id, {"texte": r.node.get_content(), **r.node.metadata})
+            for r in retriever.retrieve(requete)]
+
+
+def _plein_texte(requete, k, type_=None, source=None):
+    """Recherche plein texte PostgreSQL.
+    - Les mots vides français (« de », « un », « pour »…) sont retirés : la configuration anglaise les
+      garde, et ils retrouveraient les descriptions de figures, écrites en français.
+    - Les mots restants sont reliés par OU (et non ET) : une question en langage naturel contient des
+      mots absents du bon passage.
+    - ts_rank normalisé par le logarithme de la longueur (option 1) : un long passage qui répète un mot
+      courant (« motor ») ne passe pas devant un tableau court qui contient les mots exacts."""
+    sql = f"""
+        WITH mots AS (SELECT string_agg(m, ' ') AS t
+                      FROM unnest(regexp_split_to_array(:requete, '[^[:alnum:]\\-\\.]+')) AS m
+                      WHERE to_tsvector('french', m) <> ''::tsvector),
+             q AS (SELECT NULLIF(replace(plainto_tsquery(:langue, mots.t)::text, '&', '|'), '')::tsquery AS q
+                   FROM mots)
+        SELECT node_id, text, metadata_
+        FROM data_{config.TABLE_CHUNKS}, q
+        WHERE q.q IS NOT NULL AND to_tsvector(:langue, text) @@ q.q
+          AND (CAST(:type_ AS text) IS NULL OR metadata_->>'type' = :type_)
+          AND (CAST(:source AS text) IS NULL OR metadata_->>'source' = :source)
+        ORDER BY ts_rank(to_tsvector(:langue, text), q.q, 1) DESC
+        LIMIT :k"""
+    with _moteur().connect() as connexion:
+        lignes = connexion.execute(text(sql), {"langue": LANGUE_FTS, "requete": requete, "type_": type_,
+                                               "source": source, "k": k}).all()
+    return [(node_id, {"texte": texte, **(meta or {})}) for node_id, texte, meta in lignes]
+
+
+def fusion_rrf(*classements, k_rrf=RRF_K):
+    """Reciprocal Rank Fusion : chaque élément reçoit la somme de 1 / (k_rrf + rang) sur les classements."""
+    scores, elements = {}, {}
+    for classement in classements:
+        for rang, (cle, element) in enumerate(classement, start=1):
+            scores[cle] = scores.get(cle, 0) + 1 / (k_rrf + rang)
+            elements.setdefault(cle, element)
+    ordre = sorted(scores, key=scores.get, reverse=True)
+    return [{**elements[cle], "score": round(scores[cle], 4)} for cle in ordre]
+
+
+def rechercher(question, k=4, type_=None, source=None, autres=()):
+    """Les k éléments les plus pertinents (recherche hybride). type_ : 'texte', 'tableau' ou 'image'.
+
+    autres : autres formulations de la même question (traduction anglaise, requête écrite par l'agent).
+    Chaque formulation donne un classement vectoriel et un classement plein texte ; tous sont fusionnés
+    par RRF, si bien qu'un extrait bien classé par une seule formulation n'est pas perdu."""
+    requetes = list(dict.fromkeys(r.strip() for r in (question, *autres) if r and r.strip()))
+    profondeur = max(PROFONDEUR, k)
+    classements = []
+    for requete in map(enrichir, requetes):
+        classements += [_vectorielle(requete, profondeur, type_, source),
+                        _plein_texte(requete, profondeur, type_, source)]
+    return fusion_rrf(*classements)[:k]
 
 
 def _requete_clip(vecteur, k, source=None):
