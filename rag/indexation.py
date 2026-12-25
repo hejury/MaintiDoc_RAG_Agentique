@@ -26,19 +26,22 @@ from rag.extraction import extraire_tout
 
 FICHIER_DESCRIPTIONS = config.RACINE / "data" / "descriptions.json"
 TABLES = ((config.TABLE_CHUNKS, config.EMBED_DIM), (config.TABLE_CLIP, config.CLIP_DIM))
+# Délai maximal : une requête SQL de plus de 60 s est annulée par PostgreSQL (au lieu de bloquer le test),
+# et une connexion impossible échoue après 10 s.
+OPTIONS_CONNEXION = {"connect_args": {"options": "-c statement_timeout=60000", "connect_timeout": 10}}
 
 
 def store(table, dimension):
     return PGVectorStore.from_params(
         host=config.PG_HOST, port=config.PG_PORT, user=config.PG_USER, password=config.PG_PASSWORD,
-        database=config.PG_DB, table_name=table, embed_dim=dimension,
+        database=config.PG_DB, table_name=table, embed_dim=dimension, create_engine_kwargs=OPTIONS_CONNEXION,
     )
 
 
 @lru_cache
 def _moteur():
     url = f"postgresql://{config.PG_USER}:{config.PG_PASSWORD}@{config.PG_HOST}:{config.PG_PORT}/{config.PG_DB}"
-    return create_engine(url)
+    return create_engine(url, **OPTIONS_CONNEXION)
 
 
 def _tables_existantes(connexion):
@@ -99,6 +102,40 @@ def _decrire(meta, descriptions, decrire):
     return description, "décrite"
 
 
+# ---------- Texte des images lu par OCR (cache sur disque, non versionné : c'est le texte des manuels) ----------
+FICHIER_OCR = config.CACHE / "ocr.json"
+MOTS_MIN_OCR = 40          # au-dessous, l'image est un schéma avec quelques repères : l'OCR n'apporte rien
+
+
+def _charger_ocr():
+    return json.loads(FICHIER_OCR.read_text(encoding="utf-8")) if FICHIER_OCR.exists() else {}
+
+
+def _lire_ocr(meta, textes_ocr):
+    """Lignes lues par l'OCR : reprises du cache si l'image n'a pas changé."""
+    cle = f"{Path(meta['chemin_image']).name}#{_empreinte(meta['chemin_image'])}"
+    if cle in textes_ocr:
+        return textes_ocr[cle], "en cache"
+    textes_ocr[cle] = modeles.lire_texte_image(meta["chemin_image"])
+    temporaire = FICHIER_OCR.with_suffix(".json.tmp")
+    temporaire.write_text(json.dumps(textes_ocr, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(temporaire, FICHIER_OCR)
+    return textes_ocr[cle], "lu"
+
+
+def _beaucoup_de_texte(lignes):
+    """Une image « contient un tableau ou beaucoup de texte » si l'OCR y lit au moins MOTS_MIN_OCR mots."""
+    return sum(len(ligne.split()) for ligne in lignes) >= MOTS_MIN_OCR
+
+
+def creer_index_plein_texte():
+    """Index GIN de la recherche plein texte (même expression que dans rag.recherche)."""
+    with _moteur().begin() as connexion:
+        if f"data_{config.TABLE_CHUNKS}" in _tables_existantes(connexion):
+            connexion.execute(text(f"CREATE INDEX IF NOT EXISTS data_{config.TABLE_CHUNKS}_fts ON "
+                                   f"data_{config.TABLE_CHUNKS} USING gin (to_tsvector('english', text))"))
+
+
 # ---------- Indexation ----------
 def indexer_pdf(chemin_pdf, decrire=True, progression=print):
     """Extraire, vectoriser et stocker un PDF, en remplaçant seulement ses propres lignes.
@@ -117,26 +154,43 @@ def indexer_pdf(chemin_pdf, decrire=True, progression=print):
     # 2. Tableaux : un nœud par tableau, non découpé, pour garder sa structure
     noeuds += [TextNode(text=d.text, metadata=d.metadata) for d in contenu["tableaux"]]
 
-    # 3. Images : description par le modèle vision → texte indexé + vecteur CLIP
-    descriptions = _charger_descriptions()
+    # 3. Images : description par le modèle vision, puis (modèles Ollama déchargés) texte lu par l'OCR
+    #    et vecteur CLIP. Indexés : légende + description, et le texte OCR si l'image contient beaucoup de texte.
+    descriptions, textes_ocr = _charger_descriptions(), _charger_ocr()
     noeuds_clip, durees = [], []
     images = contenu["images"]
+    decrites = []
     for i, image in enumerate(images, start=1):
         debut_image = time.time()
-        meta = image.metadata
-        description, etat = _decrire(meta, descriptions, decrire)
+        description, etat = _decrire(image.metadata, descriptions, decrire)
+        decrites.append((image.metadata, description, etat, time.time() - debut_image))
+        if etat == "décrite":
+            progression(f"Image {i}/{len(images)} (p. {image.metadata['page']}) : décrite")
+    modeles.decharger_ollama()                     # 8 Go de RAM : libérer le LLM avant l'OCR et CLIP
+    decoupe_ocr = SentenceSplitter(chunk_size=200, chunk_overlap=20, paragraph_separator="\n")
+    for i, (meta, description, etat, duree_description) in enumerate(decrites, start=1):
+        debut_image = time.time()
+        lignes_ocr, etat_ocr = _lire_ocr(meta, textes_ocr)
+        texte_ocr = "\n".join(lignes_ocr) if _beaucoup_de_texte(lignes_ocr) else ""
         meta = {**meta, "description": description}
         noeuds.append(TextNode(text=f"{meta['legende']}\nDescription de la figure : {description}", metadata=meta))
+        # Texte lu par l'OCR : en petits morceaux (un tableau entier dépasserait l'extrait donné au LLM),
+        # chacun rattaché à sa figure (type image, même page, même chemin) pour pouvoir l'afficher.
+        for morceau in decoupe_ocr.split_text(texte_ocr) if texte_ocr else []:
+            noeuds.append(TextNode(text=f"{meta['legende']}, texte lu par OCR :\n{morceau}",
+                                   metadata={**meta, "ocr": True}))
         noeuds_clip.append(TextNode(text=meta["legende"], metadata=meta,
                                     embedding=modeles.clip_image(meta["chemin_image"])))
-        duree = round(time.time() - debut_image, 1)
-        durees.append({"page": meta["page"], "image": Path(meta["chemin_image"]).name, "etat": etat, "duree": duree})
-        progression(f"Image {i}/{len(images)} (p. {meta['page']}) : {etat}, {duree} s")
+        duree = round(duree_description + time.time() - debut_image, 1)
+        durees.append({"page": meta["page"], "image": Path(meta["chemin_image"]).name, "etat": etat,
+                       "ocr": len(texte_ocr.split()), "duree": duree})
+        progression(f"Image {i}/{len(images)} (p. {meta['page']}) : {etat}, OCR {etat_ocr}"
+                    f"{f' ({len(texte_ocr.split())} mots gardés)' if texte_ocr else ''}, {duree} s")
 
     # Les chemins et descriptions ne doivent pas entrer dans le calcul de l'embedding
     for n in noeuds:
-        n.excluded_embed_metadata_keys = ["chemin_image", "description", "source"]
-        n.excluded_llm_metadata_keys = ["chemin_image", "description"]
+        n.excluded_embed_metadata_keys = ["chemin_image", "description", "source", "ocr"]
+        n.excluded_llm_metadata_keys = ["chemin_image", "description", "ocr"]
 
     # 4. Embeddings calculés AVANT de toucher à la base : en cas d'erreur, l'ancien index reste intact
     progression(f"Calcul des embeddings de {len(noeuds)} éléments…")
@@ -149,26 +203,29 @@ def indexer_pdf(chemin_pdf, decrire=True, progression=print):
     anciennes = supprimer_manuel(source)
     store(config.TABLE_CHUNKS, config.EMBED_DIM).add(noeuds)
     store(config.TABLE_CLIP, config.CLIP_DIM).add(noeuds_clip)
+    creer_index_plein_texte()
 
     compte = {"passages": sum(n.metadata["type"] == "texte" for n in noeuds),
               "tableaux": len(contenu["tableaux"]), "images": len(images),
+              "morceaux_ocr": sum(bool(n.metadata.get("ocr")) for n in noeuds),
               "remplacees": anciennes, "duree": round(time.time() - debut, 1), "durees_images": durees}
     progression(f"{source} indexé en {compte['duree']} s : {compte['passages']} passages, "
-                f"{compte['tableaux']} tableaux, {compte['images']} images"
+                f"{compte['tableaux']} tableaux, {compte['images']} images, {compte['morceaux_ocr']} morceaux OCR"
                 + (f" ({anciennes} anciennes lignes remplacées)" if anciennes else ""))
     return compte
 
 
 # ---------- Statistiques ----------
 def manuels_indexes():
-    """{nom du PDF: {"texte": n, "tableau": n, "image": n, "clip": n}} pour chaque manuel indexé."""
+    """{nom du PDF: {"texte": n, "tableau": n, "image": n, "ocr": n, "clip": n}} pour chaque manuel indexé."""
     try:
         with _moteur().connect() as connexion:
             existantes = _tables_existantes(connexion)
             resultat = {}
             if f"data_{config.TABLE_CHUNKS}" in existantes:
                 for source, type_, n in connexion.execute(text(
-                        f"SELECT metadata_->>'source', metadata_->>'type', count(*) "
+                        f"SELECT metadata_->>'source', CASE WHEN metadata_->>'ocr' = 'true' THEN 'ocr' "
+                        f"ELSE metadata_->>'type' END, count(*) "
                         f"FROM data_{config.TABLE_CHUNKS} GROUP BY 1, 2")):
                     resultat.setdefault(source, {})[type_] = n
             if f"data_{config.TABLE_CLIP}" in existantes:

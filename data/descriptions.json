@@ -203,5 +203,20 @@
   "description": "La figure illustre un circuit de détection d'humidité pour un moteur Ametek APT, modèle 8040MDXYZ. L’unité est reliée à une ligne électrique AC par deux fils : W1 et W2, qui sont connectés aux capteurs de humidité du moteur. Les flèches indiquent le flux d’énergie vers l'alarme en cas de détection d'humidité. La légende précise les couleurs des câbles : noir pour P1, blanc pour P2, rouge pour W1, orange pour W2 et vert pour la terre (ground). Le circuit est également relié à un système de contrôle qui permet une communication avec l’alarme en cas d'excès.",
   "legende": "Figure 2-3 Moisture Sensing Circuit IMPORTANT: Failure to properly connect and use this leakage detector system voids motor warranty.",
   "source": "MN414_0224.pdf"
+ },
+ "attention_is_all_you_need_p3_img1.png#732bb3bcda3d7fdd": {
+  "description": "La figure illustre la structure du modèle de transformer, qui comprend deux blocs séparés par des unités d'attention multi-entrées. Chaque bloc est composé de plusieurs couches de traitement et de transformations. Les flèches indiquent les flux de données : l'entrée initiale passe à travers une transformation avec un ajout et une normalisation, puis le modèle applique une attention multi-têtes pour traiter la donnée. Le résultat du processus est ensuite transformé par une autre couche d’attention masquée qui utilise des informations préalables de positionnement. Enfin, les résultats sont convertis en probabilités à l’aide d’un softmax et d’une ligne linéaire. Les données entrantes sont représentées comme un ensemble de mots ou de caractères dans le format N×M, tandis que les sorties sont des éléments de même taille mais décalés vers la droite.",
+  "legende": "Figure 1: The Transformer - model architecture.",
+  "source": "attention_is_all_you_need.pdf"
+ },
+ "attention_is_all_you_need_p4_img1.png#cd933b72c005d0ab": {
+  "description": "La figure illustre un modèle de traitement des données avec une architecture basée sur l'attention multi-têtes, qui est composé d'une série de couches de transformation linéaires et d'un bloc central appelé \"Scaled Dot-Product Attention\". Cette attention multilayere fonctionne en parallèle pour traiter plusieurs séquences ou éléments distincts. Les flèches indiquent les flux de données : le vecteur d'entrée V, K et Q sont transmis à la couche de l’attention qui calcule des produits scalaires entre ces trois vecteurs. Le résultat est ensuite concaténé avec un autre élément pour être utilisé dans une nouvelle étape du processus. La figure montre également que les couches linéaires suivantes traitent ce résultat final, permettant ainsi d'obtenir la sortie de l'algorithme.",
+  "legende": "Figure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several attention layers running in parallel.",
+  "source": "attention_is_all_you_need.pdf"
+ },
+ "attention_is_all_you_need_p4_img2.png#432292c094fb85ea": {
+  "description": "La figure illustre le processus de l'attention dans un modèle de langage à base d'attribution, en particulier la méthode du produit scalaire normalisé et les différentes étapes impliquées. Elle représente deux scénarios : une version simple avec des opérations matricielles (MatMul) suivies par SoftMax pour le calcul de probabilités, ainsi qu'une autre plus complexe qui utilise un masque optionnel (Mask), une échelle (Scale) et plusieurs répétitions d'opérations MatMul. Les flèches indiquent les directions des opérations : la première étape commence par Q et K, passe à travers des calculs de matrice avec SoftMax ou un masque optionnel, puis est multipliée par une valeur V pour produire le résultat final.",
+  "legende": "Figure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several attention layers running in parallel.",
+  "source": "attention_is_all_you_need.pdf"
  }
 }
