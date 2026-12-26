@@ -350,7 +350,7 @@ def ecrire_relecture(fichier):
                   else "nombres différents")
         return f"**rejetée, texte du manuel seul affiché** : {raison} ; proposée : « {cellule(info.get('proposee'))} »"
     cellule = lambda t: (t or "").replace("|", "\\|").replace("\n", " ")
-    lignes = ["# Traductions à vérifier : dépannage et consignes de sécurité", "",
+    lignes = ["# Traductions à vérifier : dépannage, consignes de sécurité, voyants et alarmes", "",
               f"Traduction automatique par `{MODELE}` (local), faite une fois à l'indexation et gardée en cache. "
               "Dans l'application, le texte original du manuel est toujours affiché sous la traduction. "
               "Colonne « À vérifier » : traduction rejetée (terme du glossaire absent, ou nombres différents de "
@@ -372,7 +372,14 @@ def ecrire_relecture(fichier):
             lignes.append(f"| ⚠ Sécurité p. {s['page']} : {cellule(s['texte'])} | {cellule(s.get('texte_fr'))} "
                           f"| {note(s['texte'])} |")
         lignes.append("")
-    fichier.write_text("\n".join(lignes), encoding="utf-8")
+    texte = "\n".join(lignes)
+    ancien = fichier.read_text(encoding="utf-8") if fichier.exists() else ""
+    debut, fin = ancien.find("<!-- voyants : début"), ancien.find("<!-- voyants : fin -->")
+    if 0 <= debut < fin:                   # voyants et alarmes relus (scripts/traductions_voyants.py) : gardés
+        bloc = ancien[debut:fin + len("<!-- voyants : fin -->")]
+        tete, _, reste = texte.partition("\n## ")
+        texte = f"{tete.rstrip()}\n\n{bloc}\n\n## {reste}"
+    fichier.write_text(texte, encoding="utf-8")
 
 
 if __name__ == "__main__":

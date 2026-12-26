@@ -1,6 +1,73 @@
-# Traductions à vérifier : dépannage et consignes de sécurité
+# Traductions à vérifier : dépannage, consignes de sécurité, voyants et alarmes
 
 Traduction automatique par `Helsinki-NLP/opus-mt-en-fr` (local), faite une fois à l'indexation et gardée en cache. Dans l'application, le texte original du manuel est toujours affiché sous la traduction. Colonne « À vérifier » : traduction rejetée (terme du glossaire absent, ou nombres différents de l'original) ; l'application n'affiche alors que le texte du manuel. Les autres lignes restent à relire : le contrôle automatique ne juge pas le sens. Les consignes de sécurité ont été relues à la main (rag/traductions_relues.json) ; leur traduction relue remplace celle du modèle.
+
+<!-- voyants : début (scripts/traductions_voyants.py) -->
+## Voyants et alarmes des documents fictifs (traductions relues à la main)
+
+Écrites à la main pour les documents fictifs (`scripts/traductions_voyants.py`), rangées dans
+`rag/traductions_relues.json`. L'interface affiche toujours la ligne exacte du manuel, puis cette
+traduction ; un texte sans traduction est affiché seulement en anglais. Pour corriger : modifier le
+script (ou le fichier JSON), puis relancer le script. Les nombres et unités sont recopiés tels quels.
+
+### Signification des voyants (tableau 4-1) (14)
+
+| Manuel | Traduction | OK ? |
+|---|---|---|
+| Communication with the drive lost | Communication perdue avec le variateur |  |
+| Discharge pressure above the set limit | Pression de refoulement au-dessus de la limite réglée |  |
+| Dry-run warning: suction pressure too low | Alerte de marche à sec : pression d'aspiration trop basse |  |
+| Fault: motor stopped, see alarm code on the display | Défaut : moteur arrêté, voir le code d'alarme sur l'afficheur |  |
+| Fault: pump stopped, see alarm code on the display | Défaut : pompe arrêtée, voir le code d'alarme sur l'afficheur |  |
+| Maintenance due: regreasing interval reached | Entretien à faire : intervalle de regraissage atteint |  |
+| Mechanical seal leak detected by the leak sensor | Fuite de la garniture mécanique détectée par le capteur de fuite |  |
+| Motor running normally | Moteur en marche normale |  |
+| Phase imbalance above 5 % detected | Déséquilibre de phases supérieur à 5 % détecté |  |
+| Pump running normally | Pompe en marche normale |  |
+| Running in reduced-speed eco mode (normal) | Marche en mode éco à vitesse réduite (normal) |  |
+| Service interval reached: inspect seal and bearings | Intervalle d'entretien atteint : inspecter la garniture et les roulements |  |
+| Suction strainer clogged: differential pressure high | Crépine d'aspiration colmatée : pression différentielle élevée |  |
+| Winding temperature above warning limit (not yet a trip) | Température du bobinage au-dessus du seuil d'alerte (pas encore de déclenchement) |  |
+
+### Description des alarmes (tableau 4-2) (8)
+
+| Manuel | Traduction | OK ? |
+|---|---|---|
+| Bearing temperature high | Température des roulements élevée |  |
+| Discharge pressure too high | Pression de refoulement trop élevée |  |
+| Dry running (no liquid at suction) | Marche à sec (pas de liquide à l'aspiration) |  |
+| Insulation resistance below limit | Résistance d'isolement sous la limite |  |
+| Motor overload | Surcharge du moteur |  |
+| Seal leak detected | Fuite de garniture détectée |  |
+| Vibration above limit | Vibrations au-dessus de la limite |  |
+| Winding temperature high (PTC sensor) | Température du bobinage élevée (sonde CTP) |  |
+
+### Action des alarmes (tableau 4-2) (20)
+
+| Manuel | Traduction | OK ? |
+|---|---|---|
+| Check alignment and fixing bolts; limit 2.8 mm/s RMS. | Vérifier l'alignement et les boulons de fixation ; limite 2.8 mm/s RMS. |  |
+| Check alignment and fixing bolts; limit 3.5 mm/s RMS. | Vérifier l'alignement et les boulons de fixation ; limite 3.5 mm/s RMS. |  |
+| Check alignment and fixing bolts; limit 4.5 mm/s RMS. | Vérifier l'alignement et les boulons de fixation ; limite 4.5 mm/s RMS. |  |
+| Check alignment and fixing bolts; limit 7.1 mm/s RMS. | Vérifier l'alignement et les boulons de fixation ; limite 7.1 mm/s RMS. |  |
+| Check discharge valve; maximum operating pressure 10 bar. | Vérifier la vanne de refoulement ; pression de service maximale 10 bar. |  |
+| Check discharge valve; maximum operating pressure 16 bar. | Vérifier la vanne de refoulement ; pression de service maximale 16 bar. |  |
+| Check discharge valve; maximum operating pressure 25 bar. | Vérifier la vanne de refoulement ; pression de service maximale 25 bar. |  |
+| Check impeller for clogging and the motor current. | Vérifier que la roue n'est pas obstruée et contrôler le courant du moteur. |  |
+| Do not restart. Measure insulation; minimum 10 MOhm at 500 V DC. | Ne pas redémarrer. Mesurer l'isolement : minimum 10 MOhm sous 500 V continu. |  |
+| Do not restart. Measure insulation; minimum 100 MOhm at 500 V DC. | Ne pas redémarrer. Mesurer l'isolement : minimum 100 MOhm sous 500 V continu. |  |
+| Do not restart. Measure insulation; minimum 20 MOhm at 500 V DC. | Ne pas redémarrer. Mesurer l'isolement : minimum 20 MOhm sous 500 V continu. |  |
+| Do not restart. Measure insulation; minimum 5 MOhm at 500 V DC. | Ne pas redémarrer. Mesurer l'isolement : minimum 5 MOhm sous 500 V continu. |  |
+| Do not restart. Measure insulation; minimum 50 MOhm at 500 V DC. | Ne pas redémarrer. Mesurer l'isolement : minimum 50 MOhm sous 500 V continu. |  |
+| Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C. | Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 100 °C. |  |
+| Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C. | Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 105 °C. |  |
+| Reduce load; check cooling air flow. The motor may restart after cooling below 110 °C. | Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 110 °C. |  |
+| Reduce load; check cooling air flow. The motor may restart after cooling below 115 °C. | Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 115 °C. |  |
+| Stop the motor; check grease quantity and bearing condition. | Arrêter le moteur ; vérifier la quantité de graisse et l'état des roulements. |  |
+| Stop the pump and replace the mechanical seal. | Arrêter la pompe et remplacer la garniture mécanique. |  |
+| Stop the pump; check suction valve and tank level, then prime. | Arrêter la pompe ; vérifier la vanne d'aspiration et le niveau du réservoir, puis amorcer. |  |
+
+<!-- voyants : fin -->
 
 ## f00637, p. 30 : Pump runs, but no water delivered
 
