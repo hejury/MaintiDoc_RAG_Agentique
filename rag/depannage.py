@@ -17,10 +17,11 @@ import os
 import re
 from pathlib import Path
 
-from llama_index.core.schema import MetadataMode, TextNode
+from llama_index.core.schema import MetadataMode, NodeRelationship, RelatedNodeInfo, TextNode
 from sqlalchemy import text
 
 from rag import config, modeles
+from rag.documents import CLES_HORS_EMBEDDING, metadonnees, sans_contexte
 from rag.traduction import FICHIER_CACHE, FICHIER_RELUES, MODELE, traduire
 
 FICHIER_BOITES = config.CACHE / "ocr_boites.json"          # texte des manuels : non versionné
@@ -246,6 +247,7 @@ def construire(source):
             f"SELECT text, metadata_ FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'source' = :s "
             f"AND metadata_->>'type' IN ('texte', 'tableau', 'image') AND coalesce(metadata_->>'ocr', '') = ''"),
             {"s": source}).all()
+    lignes = [(sans_contexte(t), m) for t, m in lignes]               # texte du manuel, sans la ligne de contexte
     passages = [(m["page"], t) for t, m in lignes if m["type"] == "texte"]
     trouves = []
     mots_pdf = vocabulaire([t for _, t in passages])
@@ -305,11 +307,12 @@ def indexer_depannage(source, progression=print):
             e["securite"]["texte_fr"] = fr(e["securite"]["texte"])
         texte = (f"Troubleshooting – symptom: {e['symptome']} ({e['symptome_fr']})\n"
                  + "\n".join(f"Possible cause: {l['cause']} – Check / solution: {l['solution']}" for l in e["lignes"]))
-        noeud = TextNode(text=texte, metadata={"type": TYPE, "source": source, "page": e["page"],
-                                               "legende": e["legende"], "symptome": e["symptome"],
-                                               "depannage": json.dumps(e, ensure_ascii=False)})
-        noeud.excluded_embed_metadata_keys = ["source", "legende", "depannage", "symptome"]
-        noeud.excluded_llm_metadata_keys = ["depannage"]
+        meta = {"type": TYPE, "source": source, "page": e["page"], "legende": e["legende"],
+                "symptome": e["symptome"], "depannage": json.dumps(e, ensure_ascii=False)}
+        noeud = TextNode(text=texte, metadata=metadonnees(source, meta, texte))     # document, droits, element_id
+        noeud.relationships[NodeRelationship.SOURCE] = RelatedNodeInfo(node_id=noeud.metadata["document_id"])
+        noeud.excluded_embed_metadata_keys = ["legende", "depannage", "symptome", *CLES_HORS_EMBEDDING]
+        noeud.excluded_llm_metadata_keys = ["depannage", *CLES_HORS_EMBEDDING]
         noeuds.append(noeud)
     vecteurs = modeles.embeddings_texte().get_text_embedding_batch(
         [n.get_content(metadata_mode=MetadataMode.EMBED) for n in noeuds]) if noeuds else []
@@ -329,7 +332,7 @@ def indexer_depannage(source, progression=print):
 def ecrire_relecture(fichier):
     """docs/traductions_a_verifier.md : toutes les traductions de dépannage et de sécurité, avec l'original."""
     from rag.indexation import _moteur
-    from rag.recherche import nom_manuel
+    from rag.documents import libelle
     with _moteur().connect() as connexion:
         entrees = [json.loads(d) for (d,) in connexion.execute(text(
             f"SELECT metadata_->>'depannage' FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'type' = :t "
@@ -356,7 +359,7 @@ def ecrire_relecture(fichier):
               "main (rag/traductions_relues.json) ; leur traduction relue remplace celle du modèle.", ""]
     vues = set()
     for e in entrees:
-        lignes += [f"## {nom_manuel(e['source'])}, p. {e['page']} : {cellule(e['symptome'])}", "",
+        lignes += [f"## {libelle(e['source'])}, p. {e['page']} : {cellule(e['symptome'])}", "",
                    "| Texte du manuel | Traduction | À vérifier |", "|---|---|---|",
                    f"| {cellule(e['symptome'])} | {cellule(e['symptome_fr'])} | {note(e['symptome'])} |"]
         for l in e["lignes"]:
@@ -377,7 +380,7 @@ if __name__ == "__main__":
     import time
     from rag.indexation import manuels_indexes
     debut = time.time()
-    for source in manuels_indexes():
+    for source in manuels_indexes("responsable"):           # administration : tous les documents
         indexer_depannage(source)
     ecrire_relecture(config.RACINE / "docs" / "traductions_a_verifier.md")
     print(f"Dépannage indexé en {time.time() - debut:.1f} s")

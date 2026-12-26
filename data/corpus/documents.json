@@ -1,0 +1,419 @@
+{
+ "_note": "Source unique des métadonnées de chaque document : copiées sur chaque ligne de la base (texte, tableau, figure, dépannage, CLIP) par rag/documents.py. allowed_groups : groupes autorisés à voir le document ; liste vide = visible par le seul profil responsable. Un PDF absent de ce fichier est traité comme un document sans groupe.",
+ "documents": [
+  {
+   "document_id": "MN403",
+   "fichier": "MN403.pdf",
+   "reference": "MN403",
+   "version": "01/2023",
+   "titre": "AC Immersible Type Continuous In Air Motors, Frame 210-449",
+   "famille": "moteur",
+   "modele": "Moteur immergeable carcasse 210-449",
+   "origine": "réel (ABB Baldor-Reliance)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MN408",
+   "fichier": "MN408.pdf",
+   "reference": "MN408",
+   "version": "01/2021",
+   "titre": "Integral Horsepower AC Induction Motors",
+   "famille": "moteur",
+   "modele": "Moteur asynchrone triphasé (ODP, TEFC…)",
+   "origine": "réel (ABB Baldor-Reliance)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MN414",
+   "fichier": "MN414_0224.pdf",
+   "reference": "MN414",
+   "version": "02/2024",
+   "titre": "AC Submersible Pump Motors - Installation and Operating Manual",
+   "famille": "moteur",
+   "modele": "Moteur submersible de pompe",
+   "origine": "réel (ABB Baldor-Reliance)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "f00637",
+   "fichier": "f00637-frame-mounted-centrfugal-pump-iom.pdf",
+   "reference": "f00637",
+   "version": "07/2022",
+   "titre": "Berkeley Frame Mounted Centrifugal Pump - Installation & Operation Manual",
+   "famille": "pompe",
+   "modele": "Pompe centrifuge sur châssis Berkeley",
+   "origine": "réel (Pentair)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "attention",
+   "fichier": "attention_is_all_you_need.pdf",
+   "reference": "Attention",
+   "version": "2017",
+   "titre": "Attention Is All You Need",
+   "famille": null,
+   "modele": null,
+   "origine": "réel (article, hors maintenance)",
+   "allowed_groups": []
+  },
+  {
+   "document_id": "MTR201_v1",
+   "fichier": "MTR201_v1.pdf",
+   "reference": "MTR201",
+   "version": "1",
+   "titre": "MTR201 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR201",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR202_v1",
+   "fichier": "MTR202_v1.pdf",
+   "reference": "MTR202",
+   "version": "1",
+   "titre": "MTR202 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR202",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR203_v1",
+   "fichier": "MTR203_v1.pdf",
+   "reference": "MTR203",
+   "version": "1",
+   "titre": "MTR203 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR203",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR204_v1",
+   "fichier": "MTR204_v1.pdf",
+   "reference": "MTR204",
+   "version": "1",
+   "titre": "MTR204 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR204",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR205_v1",
+   "fichier": "MTR205_v1.pdf",
+   "reference": "MTR205",
+   "version": "1",
+   "titre": "MTR205 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR205",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR205_v2",
+   "fichier": "MTR205_v2.pdf",
+   "reference": "MTR205",
+   "version": "2",
+   "titre": "MTR205 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR205",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR206_v1",
+   "fichier": "MTR206_v1.pdf",
+   "reference": "MTR206",
+   "version": "1",
+   "titre": "MTR206 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR206",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR207_v1",
+   "fichier": "MTR207_v1.pdf",
+   "reference": "MTR207",
+   "version": "1",
+   "titre": "MTR207 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR207",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR208_v1",
+   "fichier": "MTR208_v1.pdf",
+   "reference": "MTR208",
+   "version": "1",
+   "titre": "MTR208 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR208",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR209_v1",
+   "fichier": "MTR209_v1.pdf",
+   "reference": "MTR209",
+   "version": "1",
+   "titre": "MTR209 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR209",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR210_v1",
+   "fichier": "MTR210_v1.pdf",
+   "reference": "MTR210",
+   "version": "1",
+   "titre": "MTR210 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR210",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR211_v1",
+   "fichier": "MTR211_v1.pdf",
+   "reference": "MTR211",
+   "version": "1",
+   "titre": "MTR211 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR211",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR212_v1",
+   "fichier": "MTR212_v1.pdf",
+   "reference": "MTR212",
+   "version": "1",
+   "titre": "MTR212 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR212",
+   "origine": "fictif (Tarvik Electric Machines)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "MTR213_v1",
+   "fichier": "MTR213_v1.pdf",
+   "reference": "MTR213",
+   "version": "1",
+   "titre": "MTR213 Three-Phase Induction Motor - Installation and Maintenance",
+   "famille": "moteur",
+   "modele": "MTR213",
+   "origine": "fictif (Velmora Drives)",
+   "allowed_groups": [
+    "moteurs"
+   ]
+  },
+  {
+   "document_id": "PMP301_v1",
+   "fichier": "PMP301_v1.pdf",
+   "reference": "PMP301",
+   "version": "1",
+   "titre": "PMP301 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP301",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP302_v1",
+   "fichier": "PMP302_v1.pdf",
+   "reference": "PMP302",
+   "version": "1",
+   "titre": "PMP302 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP302",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP303_v1",
+   "fichier": "PMP303_v1.pdf",
+   "reference": "PMP303",
+   "version": "1",
+   "titre": "PMP303 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP303",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP304_v1",
+   "fichier": "PMP304_v1.pdf",
+   "reference": "PMP304",
+   "version": "1",
+   "titre": "PMP304 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP304",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP305_v1",
+   "fichier": "PMP305_v1.pdf",
+   "reference": "PMP305",
+   "version": "1",
+   "titre": "PMP305 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP305",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP306_v1",
+   "fichier": "PMP306_v1.pdf",
+   "reference": "PMP306",
+   "version": "1",
+   "titre": "PMP306 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP306",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP307_v1",
+   "fichier": "PMP307_v1.pdf",
+   "reference": "PMP307",
+   "version": "1",
+   "titre": "PMP307 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP307",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP308_v1",
+   "fichier": "PMP308_v1.pdf",
+   "reference": "PMP308",
+   "version": "1",
+   "titre": "PMP308 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP308",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP309_v1",
+   "fichier": "PMP309_v1.pdf",
+   "reference": "PMP309",
+   "version": "1",
+   "titre": "PMP309 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP309",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP310_v1",
+   "fichier": "PMP310_v1.pdf",
+   "reference": "PMP310",
+   "version": "1",
+   "titre": "PMP310 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP310",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP311_v1",
+   "fichier": "PMP311_v1.pdf",
+   "reference": "PMP311",
+   "version": "1",
+   "titre": "PMP311 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP311",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP312_v1",
+   "fichier": "PMP312_v1.pdf",
+   "reference": "PMP312",
+   "version": "1",
+   "titre": "PMP312 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP312",
+   "origine": "fictif (Corvane Fluid Systems)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  },
+  {
+   "document_id": "PMP313_v1",
+   "fichier": "PMP313_v1.pdf",
+   "reference": "PMP313",
+   "version": "1",
+   "titre": "PMP313 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "famille": "pompe",
+   "modele": "PMP313",
+   "origine": "fictif (Hydronel Pump Works)",
+   "allowed_groups": [
+    "pompes"
+   ]
+  }
+ ]
+}

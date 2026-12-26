@@ -4,7 +4,10 @@ Table « chunks » (768 dimensions, nomic-embed-text) :
     passages de texte découpés, tableaux en Markdown, descriptions des images.
 Table « images_clip » (512 dimensions, CLIP) :
     une ligne par image, pour chercher une figure avec du texte ou avec une photo.
-Chaque ligne garde ses métadonnées : type, source (nom du PDF), page, légende, chemin de l'image.
+Chaque ligne garde ses métadonnées : type, source (nom du PDF), page, légende, chemin de l'image, et celles
+de son document (data/corpus/documents.json, rag/documents.py) : document_id, titre, version, famille, modele,
+allowed_groups, plus un element_id stable. Le texte indexé des passages et des tableaux commence par une ligne
+de contexte (référence, version, équipement, titre de section).
 
 Ajouter un PDF ne touche pas aux autres manuels : on ne remplace que les lignes de même « source ».
 Les descriptions d'images sont gardées dans data/descriptions.json pour ne jamais les refaire.
@@ -17,11 +20,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from llama_index.core.node_parser import SentenceSplitter
-from llama_index.core.schema import MetadataMode, TextNode
+from llama_index.core.schema import MetadataMode, NodeRelationship, RelatedNodeInfo, TextNode
 from llama_index.vector_stores.postgres import PGVectorStore
 from sqlalchemy import create_engine, text
 
 from rag import config, modeles
+from rag.documents import CLES_HORS_EMBEDDING, avec_contexte, fiche, metadonnees, section
 from rag.extraction import extraire_tout
 
 FICHIER_DESCRIPTIONS = config.RACINE / "data" / "descriptions.json"
@@ -187,10 +191,11 @@ def indexer_pdf(chemin_pdf, decrire=True, progression=print):
         progression(f"Image {i}/{len(images)} (p. {meta['page']}) : {etat}, OCR {etat_ocr}"
                     f"{f' ({len(texte_ocr.split())} mots gardés)' if texte_ocr else ''}, {duree} s")
 
-    # Les chemins et descriptions ne doivent pas entrer dans le calcul de l'embedding
+    # Métadonnées du document, contexte en tête des passages et des tableaux (rag/documents.py)
     for n in noeuds:
-        n.excluded_embed_metadata_keys = ["chemin_image", "description", "source", "ocr"]
-        n.excluded_llm_metadata_keys = ["chemin_image", "description", "ocr"]
+        preparer_noeud(n)
+    for n in noeuds_clip:
+        preparer_noeud(n, table="clip")
 
     # 4. Embeddings calculés AVANT de toucher à la base : en cas d'erreur, l'ancien index reste intact
     progression(f"Calcul des embeddings de {len(noeuds)} éléments…")
@@ -217,9 +222,33 @@ def indexer_pdf(chemin_pdf, decrire=True, progression=print):
     return compte
 
 
+def preparer_noeud(noeud, table="chunks"):
+    """Ajoute à un nœud les métadonnées de son document et son element_id ; met la ligne de contexte en tête
+    du texte d'un passage ou d'un tableau. Les nouvelles clés restent hors de l'embedding, qui voit le texte
+    (avec son contexte) et les mêmes métadonnées qu'avant (type, page, légende)."""
+    meta, source = noeud.metadata, noeud.metadata.get("source")
+    if table != "clip" and meta.get("type") in ("texte", "tableau"):
+        meta["section"] = section(source, meta.get("page"), noeud.text, meta["type"])
+        texte = avec_contexte(noeud.text, source, meta["section"])
+    else:
+        texte = noeud.text
+    noeud.metadata = metadonnees(source, meta, noeud.text, table)
+    noeud.text = texte
+    # LlamaIndex écrit « document_id » d'après le document parent : on le relie au document de documents.json
+    noeud.relationships[NodeRelationship.SOURCE] = RelatedNodeInfo(node_id=fiche(source)["document_id"])
+    noeud.excluded_embed_metadata_keys = list(CLES_HORS_EMBEDDING)
+    noeud.excluded_llm_metadata_keys = list(CLES_HORS_EMBEDDING)
+    return noeud
+
+
 # ---------- Statistiques ----------
-def manuels_indexes():
-    """{nom du PDF: {"texte": n, "tableau": n, "image": n, "ocr": n, "clip": n}} pour chaque manuel indexé."""
+def manuels_indexes(profil=None):
+    """{nom du PDF: {"texte": n, "tableau": n, "image": n, "ocr": n, "clip": n}} pour chaque manuel indexé que
+    le profil peut voir (condition d'accès dans la requête SQL). Sans profil : {}."""
+    from rag.acces import clause
+    condition, parametres = clause(profil)
+    if condition == "FALSE":
+        return {}
     try:
         with _moteur().connect() as connexion:
             existantes = _tables_existantes(connexion)
@@ -228,21 +257,22 @@ def manuels_indexes():
                 for source, type_, n in connexion.execute(text(
                         f"SELECT metadata_->>'source', CASE WHEN metadata_->>'ocr' = 'true' THEN 'ocr' "
                         f"ELSE metadata_->>'type' END, count(*) "
-                        f"FROM data_{config.TABLE_CHUNKS} GROUP BY 1, 2")):
+                        f"FROM data_{config.TABLE_CHUNKS} WHERE {condition} GROUP BY 1, 2"), parametres):
                     resultat.setdefault(source, {})[type_] = n
             if f"data_{config.TABLE_CLIP}" in existantes:
                 for source, n in connexion.execute(text(
-                        f"SELECT metadata_->>'source', count(*) FROM data_{config.TABLE_CLIP} GROUP BY 1")):
+                        f"SELECT metadata_->>'source', count(*) FROM data_{config.TABLE_CLIP} WHERE {condition} "
+                        f"GROUP BY 1"), parametres):
                     resultat.setdefault(source, {})["clip"] = n
         return dict(sorted(resultat.items()))
     except Exception:
         return {}
 
 
-def statistiques(source=None):
+def statistiques(source=None, profil=None):
     """Nombre d'éléments indexés par type, pour un manuel ou pour tous (pour l'interface)."""
     total = {}
-    for nom, compte in manuels_indexes().items():
+    for nom, compte in manuels_indexes(profil).items():
         if source in (None, nom):
             for type_, n in compte.items():
                 total[type_] = total.get(type_, 0) + n
