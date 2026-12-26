@@ -218,6 +218,19 @@ def manuels_avec_termes(termes, profil=None):
     return [source for source, _ in lignes]
 
 
+@lru_cache
+def version_index():
+    """Version de l'index tracée dans chaque réponse : empreinte md5 (12 caractères) des element_id des deux
+    tables. Elle change dès qu'un élément est ajouté, retiré ou modifié (l'element_id contient l'empreinte du
+    contenu). Mise en cache : vidée après chaque indexation (api/assistant.py)."""
+    with _moteur().connect() as connexion:
+        empreinte = connexion.execute(text(
+            f"SELECT md5(string_agg(e, ',' ORDER BY e)) FROM (SELECT metadata_->>'element_id' AS e "
+            f"FROM data_{config.TABLE_CHUNKS} UNION ALL SELECT metadata_->>'element_id' "
+            f"FROM data_{config.TABLE_CLIP}) AS elements")).scalar()
+    return (empreinte or "vide")[:12]
+
+
 def _requete_clip(vecteur, k, source=None, profil=None):
     return [{"score": round(float(s), 3), **_resultat("", meta)}
             for _, _, meta, s in _proches(config.TABLE_CLIP, vecteur, k, profil, source=source)]

@@ -20,10 +20,11 @@ def llm(temperature=0.0):
 
 
 @lru_cache
-def llm_vision(temperature=0.0):
-    """Modèle de vision Qwen3-VL (OLLAMA_LLM dans .env) : descriptions des images à l'indexation."""
+def llm_vision(temperature=0.0, num_predict=600):
+    """Modèle de vision Qwen3-VL (OLLAMA_LLM dans .env) : descriptions des images à l'indexation et des photos.
+    num_predict ne change pas le contexte : Ollama ne recharge pas le modèle quand seul ce réglage change."""
     return ChatOllama(model=config.LLM, base_url=config.OLLAMA_URL, temperature=temperature,
-                      num_ctx=8192, num_predict=600, repeat_penalty=1.15)
+                      num_ctx=8192, num_predict=num_predict, repeat_penalty=1.15)
 
 
 @lru_cache
@@ -87,6 +88,40 @@ def clip_texte(texte):
     modele, _, tokenizer = clip()
     vecteur = modele.encode_text(tokenizer([texte]))
     return (vecteur / vecteur.norm(dim=-1, keepdim=True))[0].tolist()
+
+
+CLIP_NOM = "ViT-B-32 laion2b_s34b_b79k"
+TRADUCTION_NOM = "Helsinki-NLP/opus-mt-en-fr"
+
+
+@lru_cache
+def _empreintes_ollama():
+    """{modèle: début de son empreinte (digest)} lus sur Ollama (/api/tags) ; {} si Ollama ne répond pas."""
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"{config.OLLAMA_URL}/api/tags", timeout=5) as reponse:
+            return {m["name"]: m.get("digest", "")[:12] for m in json.load(reponse).get("models", [])}
+    except (OSError, ValueError):
+        return {}
+
+
+def versions_modeles(*roles):
+    """Versions des modèles utilisés, tracées dans chaque réponse : nom Ollama et empreinte (le même nom peut
+    désigner un autre fichier après un « ollama pull »), version de RapidOCR, poids de CLIP."""
+    from importlib.metadata import PackageNotFoundError, version
+    empreintes = _empreintes_ollama() or {}
+
+    def ollama(nom):
+        empreinte = empreintes.get(nom) or empreintes.get(f"{nom}:latest")
+        return f"{nom}@{empreinte}" if empreinte else nom
+    try:
+        ocr_version = f"rapidocr-onnxruntime {version('rapidocr-onnxruntime')}"
+    except PackageNotFoundError:
+        ocr_version = "rapidocr-onnxruntime"
+    tous = {"redaction": ollama(config.LLM_TEXTE), "vision": ollama(config.LLM), "embeddings": ollama(config.EMBED),
+            "traduction": TRADUCTION_NOM, "ocr": ocr_version, "clip": CLIP_NOM}
+    return {r: tous[r] for r in roles} if roles else tous
 
 
 def decrire_image(chemin_image, legende=""):
