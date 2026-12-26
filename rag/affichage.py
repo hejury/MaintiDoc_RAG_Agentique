@@ -7,11 +7,11 @@ autres passages consultés, l'outil utilisé et les durées. Les réponses const
 import html
 import re
 
-from rag.recherche import citation, nom_manuel
+from rag.recherche import citation, resoudre_citation
 
 CITATION = re.compile(r"\[\s*([^\[\],]+?)\s*,\s*p\.\s*(\d+)\s*\]")
 NOMBRE = re.compile(r"\d+(?:[.,]\d+)?")
-TYPES_CONSTRUITS = {"panne", "figure", "ambigu", "hors sujet"}
+TYPES_CONSTRUITS = {"panne", "figure", "ambigu", "hors sujet", "versions", "sans profil"}
 NOMS_TYPES = {"texte": "texte", "tableau": "tableau", "image": "figure", "depannage": "tableau de dépannage"}
 LIGNES_MAX = 4          # lignes de tableau montrées dans l'extrait
 TAILLE_EXTRAIT = 420    # caractères montrés pour un extrait en texte
@@ -130,8 +130,8 @@ def _origine(reponse, sources):
         meilleur = max(sources, key=communes)
         if communes(meilleur) >= 2:
             return meilleur
-    citees = [(nom_manuel(m.group(1) + ".pdf").lower(), int(m.group(2))) for m in CITATION.finditer(reponse)]
-    candidats = [s for s in sources if (nom_manuel(s.get("source")).lower(), int(s.get("page") or 0)) in citees]
+    citees = {citation(t) for m in CITATION.finditer(reponse) if (t := resoudre_citation(m.group(1), m.group(2), sources))}
+    candidats = [s for s in sources if citation(s) in citees]
     nombres = _nombres(CITATION.sub(" ", reponse))
     if not candidats:                # aucune citation utilisable : l'extrait qui contient les nombres de la réponse
         candidats = [s for s in sources if nombres & _nombres(s["texte"])]
@@ -256,7 +256,7 @@ def reponse_html(echange):
     if not direct and "|" not in reponse:
         connues = {citation(s) for s in sources}
         citees += [c for m in CITATION.finditer(reponse)
-                   if (c := f"[{nom_manuel(m.group(1) + '.pdf')}, p. {m.group(2)}]") in connues]
+                   if (t := resoudre_citation(m.group(1), m.group(2), sources)) and (c := citation(t)) in connues]
     pastilles = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in dict.fromkeys(citees))
     ligne_source = f'<div class="meta"><span>Source</span>{pastilles}</div>' if pastilles else ""
     bloc = (f'<div class="extrait"><div class="titre-bloc">Extrait du manuel</div>{extrait}</div>'

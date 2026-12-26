@@ -30,7 +30,7 @@ def main():
     if inconnus:
         sys.exit(f"Introuvables dans {DOSSIER_PDF} : {', '.join(sorted(inconnus))}")
 
-    deja = manuels_indexes()
+    deja = manuels_indexes("responsable")              # script d'administration : tous les documents
     debut, bilan = time.time(), []
     for numero, pdf in enumerate(pdfs, start=1):
         print(f"\n[{numero}/{len(pdfs)}] {pdf.name}")

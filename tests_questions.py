@@ -296,6 +296,7 @@ def sauver(resultats, fichier=FICHIER):
 
 
 PHRASE_VIDE = "ne trouve pas cette information"
+PROFIL = "responsable"          # les séries de test portent sur tous les documents
 
 
 def verdict(q, reponse, sources, figures, douteuses=()):
@@ -329,7 +330,7 @@ def une_question(q):
     """Pose une question à l'agent (dans le processus enfant) et renvoie la ligne de résultat."""
     debut = time.time()
     try:
-        r = AgentMaintiDoc().demander(q["question"], thread_id=f"test-{q['id']}")
+        r = AgentMaintiDoc().demander(q["question"], thread_id=f"test-{q['id']}", profil=q.get("profil", PROFIL))
         reponse, sources, figures, outils = r["reponse"], r["sources"], r["figures"], r["outils"]
         douteuses, erreur = r.get("valeurs_non_verifiees", []), None
     except Exception as e:                           # noter l'erreur et passer à la question suivante
@@ -397,7 +398,7 @@ def tester_photos(resultats):
             chemin = DOSSIER_PHOTOS / "photo_reduite.jpg"
             image.save(chemin, quality=60)
         debut = time.time()
-        proches = figures_par_photo(chemin, k=3)
+        proches = figures_par_photo(chemin, k=3, profil=PROFIL)
         duree = round(time.time() - debut, 1)
         noms = [Path(f["chemin_image"]).name for f in proches]
         rang = noms.index(p["original"]) + 1 if p["original"] in noms else None

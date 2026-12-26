@@ -19,13 +19,17 @@
    « Je ne trouve pas… » est la réponse entière ou n'apparaît pas ; si une valeur chiffrée n'est pas dans les
    extraits (garde-fou), l'extrait du manuel qui correspond au manuel, à l'équipement et à la grandeur demandés
    est affiché à la place.
+5. Droits d'accès : chaque recherche reçoit le profil (rag/acces.py) ; sans profil, aucun résultat. La mémoire
+   d'une conversation et la question en attente de précision sont rangées sous (profil, conversation).
+6. Versions : si la question nomme une référence qui existe en plusieurs versions visibles, sans dire laquelle,
+   et que les versions ne donnent pas la même valeur, le code affiche les deux passages avec leur source et
+   demande l'édition applicable (sans appeler le modèle pour rédiger).
 Les durées du choix de l'outil, de la recherche et de la rédaction sont mesurées séparément.
 """
 import json
 import re
 import time
 from collections import Counter
-from functools import lru_cache
 
 import numpy as np
 from langchain.agents import create_agent
@@ -34,15 +38,19 @@ from langchain.messages import HumanMessage, RemoveMessage, ToolMessage
 from langchain.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
-from sqlalchemy import text
 
-from rag import config, modeles
+from rag import modeles
+from rag.acces import clause, visible
+from rag.documents import fiche, libelle
 from rag.garde_fou import verifier
 from rag.glossaire import consigne_traduction, enrichir, termes_anglais
 from rag.recherche import (citation, citations, figures_par_photo, figures_par_texte, manuels_avec_termes,
-                           mots_du_corpus, nom_manuel, rechercher, similarite_max)
+                           mots_du_corpus, nom_manuel, rechercher, resoudre_citation, similarite_max,
+                           vocabulaire)
 
 PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
+AUCUN_MANUEL = "(aucun manuel)"         # filtre « source » d'un manuel interdit : aucune ligne ne correspond
+SANS_PROFIL = "Choisissez un profil dans Paramètres : sans profil, aucun document n'est accessible."
 
 # Aucune conversion d'unité : un petit modèle ajoute des conversions fausses (« 2,0 quarts (7,6 litres) »).
 SANS_CONVERSION = ("N'écris aucune conversion d'unité, même entre parenthèses : pas de mètres pour des pieds, "
@@ -123,16 +131,16 @@ CITATION = re.compile(r"\[\s*([^\[\],]+?)\s*,\s*p\.\s*(\d+)\s*\]")
 
 def _citations_valides(reponse, sources):
     """Retire toute citation [manuel, p. N] qui ne correspond à aucun extrait fourni ; renvoie aussi le nombre
-    de citations gardées. Un nom long (« MN414_0224 ») est ramené au nom court."""
-    permises = {(nom_manuel(s.get("source")).lower(), int(s.get("page") or 0)) for s in sources}
+    de citations gardées. Un nom long (« MN414_0224 ») est ramené au nom court ; « MTR205 » sans version n'est
+    gardé que s'il ne désigne qu'une version parmi les extraits de cette page."""
     gardees = 0
 
     def remplacer(m):
         nonlocal gardees
-        nom = nom_manuel(m.group(1).strip() + ".pdf").lower()
-        if (nom, int(m.group(2))) in permises:
+        trouve = resoudre_citation(m.group(1), m.group(2), sources)
+        if trouve:
             gardees += 1
-            return f"[{nom_manuel(m.group(1).strip() + '.pdf')}, p. {m.group(2)}]"
+            return citation(trouve)
         return ""
     texte = CITATION.sub(remplacer, reponse)
     return re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", texte)).strip(), gardees
@@ -211,12 +219,13 @@ def extrait_de_repli(question, reponse, sources, mots, source_nommee=None):
     (un nombre avec une unité de cette grandeur)."""
     from rag.garde_fou import valeurs
     unites, equipement = grandeur(question), _termes_equipement(question)
-    citees = {(nom_manuel(m.group(1).strip() + ".pdf").lower()) for m in CITATION.finditer(reponse)}
+    citees = {libelle(t["source"]).lower() for m in CITATION.finditer(reponse)
+              if (t := resoudre_citation(m.group(1), m.group(2), sources))}
 
     def score(s):
         texte = s["texte"].lower()
         return (3 * (s.get("source") == source_nommee)
-                + 2 * (nom_manuel(s.get("source")).lower() in citees)
+                + 2 * (libelle(s.get("source")).lower() in citees)
                 + sum(e in texte for e in equipement)
                 + 3 * any(u in unites for _, _, u in valeurs(s["texte"]))
                 + 0.2 * sum(m in texte for m in mots))
@@ -241,8 +250,8 @@ def corriger_citations(reponse, sources):
         return reponse
 
     def remplacer(m):
-        cites = [s for s in sources if nom_manuel(s.get("source")).lower() == nom_manuel(m.group(1).strip() + ".pdf").lower()
-                 and int(s.get("page") or 0) == int(m.group(2))]
+        cites = [s for s in sources if libelle(s.get("source")) == libelle(t["source"])
+                 and int(s.get("page") or 0) == int(m.group(2))] if (t := resoudre_citation(m.group(1), m.group(2), sources)) else []
         return m.group(0) if any(communs(s) for s in cites) else citation(meilleur)
     return CITATION.sub(remplacer, reponse)
 
@@ -280,9 +289,9 @@ def _reclasser_symptomes(requete_en, resultats):
     return [r for _, r in sorted(zip(score, resultats), key=lambda x: -x[0])]
 
 
-def _depannage(requete_en, question, source):
+def _depannage(requete_en, question, source, profil=None):
     """Lignes de dépannage du symptôme le plus proche (et du même symptôme dans d'autres manuels ou pages)."""
-    resultats = rechercher(requete_en, k=40, type_="depannage", source=source, autres=(question,))
+    resultats = rechercher(requete_en, k=40, type_="depannage", source=source, autres=(question,), profil=profil)
     if not resultats:
         return None
     # Le nœud entier (toutes ses causes) est comparé à la question : des symptômes voisins ont des scores
@@ -307,24 +316,24 @@ def _depannage(requete_en, question, source):
              "Causes possibles et vérifications ou solutions indiquées par le manuel :\n" + "\n".join(lignes))
     securite = next((e["securite"] for _, e in entrees if e.get("securite")), None)
     if securite:
-        src = {"source": entrees[0][0]["source"], "page": securite["page"]}
+        src = {"source": next(r["source"] for r, e in entrees if e.get("securite") is securite), "page": securite["page"]}
         texte += f"\n\n⚠ **Consigne de sécurité** {citation(src)} : {securite.get('texte_fr') or securite['texte']}"
         if securite.get("texte_fr"):
             texte += f"\n  ↳ manuel : « {securite['texte']} »"
     return texte, [r for r, _ in entrees]
 
 
-def _figure(requete_en, question, source):
+def _figure(requete_en, question, source, profil=None):
     """(texte, figures, sources, incertain) : « Voici <titre court> [manuel, p. N] », ou les 2-3 figures
     candidates si le choix est incertain (rag/figures.py : légende, titre de section, manuel et équipement)."""
     from rag.figures import choisir, titre_court
     rangs = {}
-    for r in rechercher(requete_en, k=20, type_="image", source=source, autres=(question,)):
+    for r in rechercher(requete_en, k=20, type_="image", source=source, autres=(question,), profil=profil):
         if r.get("chemin_image") and r["chemin_image"] not in rangs:
             rangs[r["chemin_image"]] = len(rangs) + 1
-    figures, incertain = choisir(requete_en, question, source, rangs)
+    figures, incertain = choisir(requete_en, question, source, rangs, profil)
     if not figures:
-        figures = figures_par_texte(requete_en, k=3, source=source)
+        figures = figures_par_texte(requete_en, k=3, source=source, profil=profil)
         incertain = False
     if not figures:
         return None
@@ -340,23 +349,103 @@ def _figure(requete_en, question, source):
     return texte, figures[:4], figures[:4], incertain
 
 
-def manuel_nomme(question):
-    """Manuel indexé dont la question donne la référence (par ex. « MN403 »), sinon None. Seules les
-    références avec un chiffre comptent : un nom court comme « Attention » est aussi un mot courant."""
+VERSION_DEMANDEE = re.compile(r"\b(?:v|version|[ée]dition|rev(?:ision)?)\s*\.?\s*(\d+)\b", re.IGNORECASE)
+
+
+def version_demandee(question):
+    """Numéro de version donné par la question (« v2 », « version 2 », « édition 2 »), sinon None."""
+    m = VERSION_DEMANDEE.search(question)
+    return m.group(1) if m else None
+
+
+def manuels_nommes(question, profil=None):
+    """Manuels visibles par le profil dont la question donne la référence (par ex. « MN403 »). Seules les
+    références avec un chiffre comptent : un nom court comme « Attention » est aussi un mot courant. Un
+    document interdit n'est jamais reconnu : la question est traitée comme s'il n'existait pas."""
     from rag.indexation import manuels_indexes
-    for source in manuels_indexes():
-        court = nom_manuel(source)
-        if re.search(r"\d", court) and re.search(rf"\b{re.escape(court)}\b", question, flags=re.IGNORECASE):
-            return source
-    return None
+    return [source for source in manuels_indexes(profil)
+            if re.search(r"\d", court := nom_manuel(source))
+            and re.search(rf"\b{re.escape(court)}\b", question, flags=re.IGNORECASE)]
 
 
-def _ambigu(question, source):
-    """Manuels concernés si la réponse peut dépendre de l'équipement et qu'il n'est pas précisé, sinon []."""
+def manuel_nomme(question, profil=None):
+    """Le manuel nommé par la question, sinon None. Une référence en plusieurs versions n'est retenue que si
+    la question dit laquelle (« MTR205 v2 ») ; sinon les versions restent toutes interrogées."""
+    nommes = manuels_nommes(question, profil)
+    if len({nom_manuel(s) for s in nommes}) != 1:
+        return nommes[0] if nommes else None
+    if len(nommes) == 1:
+        return nommes[0]
+    numero = version_demandee(question)
+    choisis = [s for s in nommes if numero and str(fiche(s).get("version")) == numero]
+    return choisis[0] if choisis else None
+
+
+def _lignes_notees(texte, termes):
+    """[(ligne, score)] : lignes d'un extrait qui contiennent un nombre (lignes de tableau ou phrases), notées par
+    le nombre de termes de la question qu'elles contiennent. Une ligne de tableau est jugée avec l'en-tête de ses
+    colonnes (« Interval | Task »)."""
+    from rag.figures import lexemes
+    entete = next((l for l in texte.splitlines() if l.lstrip().startswith("|")), "")
+    lignes = [l.strip() for l in re.split(r"\n|(?<=[.;])\s+", texte)
+              if re.search(r"\d", l) and not re.fullmatch(r"[\s|:\-]+", l) and l.strip() != entete.strip()]
+    return [(l, len(termes & lexemes(f"{entete} {l}" if l.startswith("|") else l))) for l in lignes]
+
+
+NOMBRE = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def conflit_de_versions(question, requete_en, profil=None):
+    """Si la question nomme une référence présente en plusieurs versions visibles sans préciser la version, et
+    que les versions ne donnent pas la même valeur : [(extrait, ligne)] une par version ; sinon [].
+    Les versions donnent des valeurs différentes quand une même ligne (même texte, aux nombres près) porte des
+    nombres différents ; elle doit être parmi les lignes les plus proches de la question (sinon la différence
+    porte sur une autre valeur que celle demandée)."""
+    from rag.figures import lexemes
+    if version_demandee(question):
+        return []
+    nommes = manuels_nommes(question, profil)
+    references = {nom_manuel(s) for s in nommes}
+    if len(references) != 1 or len(nommes) < 2:
+        return []
+    termes = (lexemes(requete_en) | lexemes(question)) - set().union(*(lexemes(r) for r in references))
+    nommes = sorted(nommes, key=lambda s: str(fiche(s).get("version")))
+    lignes = {source: [(extrait, ligne, score)
+                       for extrait in rechercher(requete_en, k=5, source=source, autres=(question,), profil=profil)
+                       for ligne, score in _lignes_notees(extrait["texte"], termes)] for source in nommes}
+    meilleur = max((score for l in lignes.values() for *_, score in l), default=0)
+    if not meilleur:
+        return []
+    forme = lambda l: NOMBRE.sub("#", " ".join(l.split()).lower())
+    premiere, *autres = nommes
+    for extrait, ligne, score in sorted(lignes[premiere], key=lambda x: -x[2]):
+        if score < meilleur:
+            break
+        pareilles = [next(((e, l) for e, l, _ in lignes[s] if forme(l) == forme(ligne)), None) for s in autres]
+        if all(pareilles) and any(NOMBRE.findall(l) != NOMBRE.findall(ligne) for _, l in pareilles):
+            return [(extrait, ligne), *pareilles]
+    return []
+
+
+def reponse_versions(choix):
+    """Les valeurs des versions, chacune avec sa source, puis la question de l'édition applicable."""
+    reference = nom_manuel(choix[0][0]["source"])
+    lignes = [f"Le manuel {reference} existe en {len(choix)} versions qui ne donnent pas la même valeur :"]
+    for extrait, ligne in choix:
+        cellules = " · ".join(c.strip() for c in ligne.strip().strip("|").split("|") if c.strip())
+        lignes.append(f"- **{libelle(extrait['source'])}** {citation(extrait)} : « {cellules} »")
+    lignes.append("Quelle édition s'applique à votre équipement : "
+                  + " ou ".join(f"v{fiche(e['source']).get('version')}" for e, _ in choix) + " ?")
+    return "\n".join(lignes)
+
+
+def _ambigu(question, source, profil=None):
+    """Manuels concernés si la réponse peut dépendre de l'équipement et qu'il n'est pas précisé, sinon [].
+    Seuls les manuels visibles par le profil sont comptés et nommés."""
     if source or re.search(MOTS_EQUIPEMENT, question, flags=re.IGNORECASE):
         return []
-    termes = set(termes_anglais(question).split()) | mots_du_corpus(question)
-    manuels = manuels_avec_termes(termes) if len(termes) >= 2 else []
+    termes = set(termes_anglais(question).split()) | mots_du_corpus(question, profil)
+    manuels = manuels_avec_termes(termes, profil) if len(termes) >= 2 else []
     return manuels if len(manuels) >= 2 else []
 
 
@@ -372,35 +461,31 @@ MOTS_GENERAUX = {"use", "need", "show", "tell", "recommend", "possibl", "check",
                  "requir", "good", "correct", "proper", "right", "differ", "mean", "work", "happen", "explain"}
 
 
-@lru_cache
-def vocabulaire_des_manuels():
-    """Racines anglaises de tous les textes indexés (texte, tableaux, OCR, dépannage)."""
-    from rag.indexation import _moteur
-    with _moteur().connect() as connexion:
-        return frozenset(m for (m,) in connexion.execute(text(
-            f"SELECT word FROM ts_stat('SELECT to_tsvector(''english'', text) FROM data_{config.TABLE_CHUNKS}')")))
+def vocabulaire_des_manuels(profil=None):
+    """Racines anglaises de tous les textes visibles par le profil (texte, tableaux, OCR, dépannage)."""
+    return vocabulaire(profil)
 
 
-def terme_dans_les_manuels(racine):
-    """La racine existe-t-elle dans les manuels (« overh » vient de « Overheating » ; « car » n'y est pas) ?"""
-    return racine in vocabulaire_des_manuels()
+def terme_dans_les_manuels(racine, profil=None):
+    """La racine existe-t-elle dans les manuels visibles (« overh » vient de « Overheating » ; « car » n'y est pas) ?"""
+    return racine in vocabulaire_des_manuels(profil)
 
 
-def pertinence(requete_en, question, source=None):
+def pertinence(requete_en, question, source=None, profil=None):
     """(pertinente, détail) : la question porte-t-elle sur les manuels ? Deux conditions :
     - similarité : au moins un extrait proche (cosinus nomic ≥ SEUIL_SIMILARITE) ;
     - termes : au moins la moitié des termes importants de la question (racines anglaises de la traduction et
       du glossaire, sans les mots généraux) se trouvent dans les 5 premiers extraits de la recherche hybride ;
       à exactement la moitié, aucun terme absent ne doit être inconnu de tous les manuels."""
     from rag.figures import MOTS_GENERIQUES, lexemes
-    similarite = similarite_max((requete_en, question), source)
+    similarite = similarite_max((requete_en, question), source, profil=profil)
     # termes de la traduction et termes du glossaire trouvés dans la question française (une traduction
     # approximative, « immergable », ne doit pas faire refuser une question du domaine)
     termes = (lexemes(requete_en) | lexemes(termes_anglais(question))) - MOTS_GENERAUX - MOTS_GENERIQUES
-    extraits = rechercher(requete_en, k=5, source=source, autres=(question,))
+    extraits = rechercher(requete_en, k=5, source=source, autres=(question,), profil=profil)
     presents = termes & lexemes(" ".join(r["texte"] for r in extraits)[:20000])
     couverture = len(presents) / len(termes) if termes else 1.0
-    inconnus = [t for t in termes - presents if not terme_dans_les_manuels(t)]
+    inconnus = [t for t in termes - presents if not terme_dans_les_manuels(t, profil)]
     detail = {"similarite": round(similarite, 3), "couverture": round(couverture, 2),
               "termes_absents": sorted(termes - presents), "termes_inconnus": inconnus}
     # couverture limite et terme absent de tous les manuels (« lawnmower », « car ») : hors sujet
@@ -409,12 +494,17 @@ def pertinence(requete_en, question, source=None):
 
 
 # ---------- RAG classique (pour comparer) ----------
-def repondre_rag(question, k=5, prioritaires=None, source=None):
+def repondre_rag(question, k=5, prioritaires=None, source=None, profil=None):
     """Recherche puis rédaction, sans agent (avec les mêmes contrôles)."""
     debut = time.time()
+    if clause(profil)[0] == "FALSE":
+        return {"reponse": SANS_PROFIL, "sources": [], "citations": [], "figures": [], "type": "sans profil",
+                "extrait_direct": False, "valeurs_non_verifiees": [], "avertissement": "", "choix": "code : sans profil",
+                "duree_recherche": 0.0, "duree_redaction": 0.0, "duree": 0.0}
     requete = requete_anglaise(question)
     prioritaires = prioritaires or []
-    resultats = prioritaires + rechercher(requete, k=k - len(prioritaires), source=source, autres=(question,))
+    resultats = prioritaires + rechercher(requete, k=k - len(prioritaires), source=source, autres=(question,),
+                                          profil=profil)
     duree_recherche = time.time() - debut
     mots = mots_requete(requete, question)
     reponse, direct, douteuses = controler(_rediger(question, resultats, mots), resultats, mots, question, source)
@@ -479,7 +569,8 @@ class AgentMaintiDoc:
             return reponse
 
         def extraits(e, requete, consigne=""):
-            sources = rechercher(e["requete_en"], k=5, source=e["source"], autres=(e["question"], requete))
+            sources = rechercher(e["requete_en"], k=5, source=e["source"], autres=(e["question"], requete),
+                                 profil=e["profil"])
             e["sources"], e["fin_outil"] = sources, time.time()
             return (f"{CONSIGNE}{consigne}\n\nExtraits :\n{_contexte(sources, e['mots'])}\n\n"
                     f"Question : {e['question']}")
@@ -488,14 +579,14 @@ class AgentMaintiDoc:
         def chercher_panne(description: str) -> str:
             """Panne ou symptôme : causes possibles et solutions des tableaux de dépannage des manuels."""
             e = preparer("chercher_panne", description)
-            trouve = _depannage(e["requete_en"], e["question"], e["source"])
+            trouve = _depannage(e["requete_en"], e["question"], e["source"], e["profil"])
             return finir(e, *trouve) if trouve else finir(e, "", [])
 
         @tool("chercher_figure", return_direct=True)
         def chercher_figure(description: str) -> str:
             """Figure, schéma, vue ou plan demandé par le technicien."""
             e = preparer("chercher_figure", description)
-            trouve = _figure(e["requete_en"], e["question"], e["source"])
+            trouve = _figure(e["requete_en"], e["question"], e["source"], e["profil"])
             if not trouve:
                 return finir(e, "", [])
             texte, figures, sources, incertain = trouve
@@ -518,14 +609,14 @@ class AgentMaintiDoc:
 
     # ----- secours : routage par le code -----
     def _secours(self, e):
-        question, requete_en, source, mots = e["question"], e["requete_en"], e["source"], e["mots"]
+        question, requete_en, source, mots, profil = e["question"], e["requete_en"], e["source"], e["mots"], e["profil"]
         type_ = e["type_code"]
-        if type_ == "figure" and (trouve := _figure(requete_en, question, source)):
+        if type_ == "figure" and (trouve := _figure(requete_en, question, source, profil)):
             texte, figures, sources, incertain = trouve
             return dict(reponse=texte, sources=sources, figures=figures, incertain=incertain, type=type_)
-        if type_ == "panne" and (trouve := _depannage(requete_en, question, source)):
+        if type_ == "panne" and (trouve := _depannage(requete_en, question, source, profil)):
             return dict(reponse=trouve[0], sources=trouve[1], type=type_)
-        sources = rechercher(requete_en, k=5, source=source, autres=(question,))
+        sources = rechercher(requete_en, k=5, source=source, autres=(question,), profil=profil)
         e["debut_redaction"] = time.time()
         consigne = CONSIGNE_PROCEDURE if type_ == "procédure" else ""
         reponse, direct, douteuses = controler(_rediger(question, sources, mots, consigne), sources, mots,
@@ -533,37 +624,61 @@ class AgentMaintiDoc:
         return dict(reponse=reponse, sources=sources, direct=direct, douteuses=douteuses,
                     type="procédure" if type_ == "procédure" else "valeur")
 
-    def demander(self, question, thread_id="session", chemin_photo=None, source=None):
+    @staticmethod
+    def conversation(profil, thread_id):
+        """Clé de la mémoire d'une conversation : un profil ne reprend jamais la conversation d'un autre."""
+        return f"{profil or 'aucun'}::{thread_id}"
+
+    def reprendre(self, question, thread_id, profil):
+        """Question complétée par la précision attendue (« moteur ou pompe ? », « quelle édition ? ») dans la
+        même conversation du même profil ; sinon la question telle quelle."""
+        precedente = self.en_attente.pop(self.conversation(profil, thread_id), None)
+        if precedente and len(question.split()) <= 8:       # réponse à « moteur ou pompe, quel modèle ? »
+            return f"{precedente} ({question})"
+        return question
+
+    def demander(self, question, thread_id="session", chemin_photo=None, source=None, profil=None):
         """Renvoie réponse, sources, citations, figures, type, choix (agent ou secours) et durées."""
         debut = time.time()
-        precedente = self.en_attente.pop(thread_id, None)
-        if precedente and len(question.split()) <= 8:       # réponse à « moteur ou pompe, quel modèle ? »
-            question = f"{precedente} ({question})"
-        source = source or manuel_nomme(question)        # « MN403 » dans la question : ce manuel seulement
+        if clause(profil)[0] == "FALSE":                     # sans profil : aucun résultat, aucun appel au modèle
+            return {"reponse": SANS_PROFIL, "sources": [], "citations": [], "figures": [], "figures_incertaines": False,
+                    "type": "sans profil", "choix": "code : sans profil", "outils": ["code : sans profil"],
+                    "extrait_direct": False, "valeurs_non_verifiees": [], "avertissement": "", "pertinence": {},
+                    "duree_choix": 0.0, "duree_recherche": 0.0, "duree_redaction": 0.0, "duree": 0.0}
+        cle = self.conversation(profil, thread_id)
+        question = self.reprendre(question, thread_id, profil)
+        if source and not visible(profil, source):          # manuel interdit : comme un manuel qui n'existe pas
+            source = AUCUN_MANUEL
+        source = source or manuel_nomme(question, profil)   # « MN403 » dans la question : ce manuel seulement
         requete_en = requete_anglaise(question)
-        e = self.etat = {"question": question, "requete_en": requete_en, "source": source,
+        e = self.etat = {"question": question, "requete_en": requete_en, "source": source, "profil": profil,
                          "mots": mots_requete(requete_en, question), "type_code": type_demande(question)}
         r, choix, detail = None, "", {}
 
         if chemin_photo:                                     # photo jointe : figure reconnue par CLIP
-            proches = figures_par_photo(chemin_photo, k=1, source=source)
+            proches = figures_par_photo(chemin_photo, k=1, source=source, profil=profil)
             prioritaires = [f | {"type": "image", "texte": f"{f['legende']}\n{f.get('description', '')}"}
                             for f in proches]
-            sources = prioritaires + rechercher(requete_en, k=4, source=source, autres=(question,))
+            sources = prioritaires + rechercher(requete_en, k=4, source=source, autres=(question,), profil=profil)
             e["debut_redaction"] = time.time()
             reponse, direct, douteuses = controler(_rediger(question, sources, e["mots"]), sources, e["mots"],
                                                    question, source)
             r, choix = dict(reponse=reponse, sources=sources, figures=proches, direct=direct, douteuses=douteuses,
                             type="photo"), "code : photo (CLIP)"
-        elif manuels := _ambigu(question, source):
-            sources = [x for m in manuels[:3] for x in rechercher(requete_en, k=1, source=m, autres=(question,))]
+        elif manuels := _ambigu(question, source, profil):
+            sources = [x for m in manuels[:3] for x in rechercher(requete_en, k=1, source=m, autres=(question,),
+                                                                  profil=profil)]
             reponse = ("La réponse dépend de l'équipement : s'agit-il d'un moteur ou d'une pompe, et de quel "
                        "modèle ? Précisez-le, par exemple avec la référence du manuel. Les manuels qui traitent "
-                       "ce sujet : " + ", ".join(f"**{nom_manuel(m)}**" for m in manuels) + ".")
-            self.en_attente[thread_id] = question
+                       "ce sujet : " + ", ".join(f"**{libelle(m)}**" for m in manuels) + ".")
+            self.en_attente[cle] = question
             r, choix = dict(reponse=reponse, sources=sources, type="ambigu"), "code : équipement à préciser"
+        elif not source and (versions_choix := conflit_de_versions(question, requete_en, profil)):
+            self.en_attente[cle] = question
+            r, choix = (dict(reponse=reponse_versions(versions_choix), sources=[x for x, _ in versions_choix],
+                             type="versions"), "code : version à préciser")
         else:
-            pertinente, detail = pertinence(requete_en, question, source)
+            pertinente, detail = pertinence(requete_en, question, source, profil)
             if not pertinente:
                 r, choix = dict(reponse=PHRASE_VIDE, sources=[], type="hors sujet"), "code : hors sujet (pertinence)"
 
@@ -571,7 +686,7 @@ class AgentMaintiDoc:
             e["debut_agent"] = time.time()
             try:
                 sortie = self.agent.invoke({"messages": [HumanMessage(question)]},
-                                           {"configurable": {"thread_id": thread_id}})
+                                           {"configurable": {"thread_id": cle}})
                 nom = e.get("outil")
                 if not nom:
                     choix = "secours : aucun outil appelé"

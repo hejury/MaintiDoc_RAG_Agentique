@@ -73,7 +73,7 @@ def main(noms):
     prompts = {}
     for i in IDS:                                     # mêmes extraits pour tous les modèles
         q = questions[i]
-        sources = rechercher(enrichir(q["question"]), k=4, autres=(q["question"],))
+        sources = rechercher(enrichir(q["question"]), k=4, autres=(q["question"],), profil="responsable")
         sources = [s for s in sources if s["type"] != "depannage"]
         if i in PREUVES:                              # passage qui contient la réponse (relevé dans les PDF)
             source, pages, motif = PREUVES[i][0]

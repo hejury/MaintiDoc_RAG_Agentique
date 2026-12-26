@@ -90,14 +90,16 @@ def descripteur_manuel(source):
     return " ".join(dict.fromkeys(l[4] for l in lignes[:4]))
 
 
-def figures_indexees(source=None):
-    """Une entrée par image indexée (description et métadonnées), sans les extraits OCR."""
+def figures_indexees(source=None, profil=None):
+    """Une entrée par image indexée visible par le profil (description et métadonnées), sans les extraits OCR."""
+    from rag.acces import clause
     from rag.indexation import _moteur
+    condition, parametres = clause(profil)
     with _moteur().connect() as connexion:
         lignes = connexion.execute(text(
             f"SELECT text, metadata_ FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'type' = 'image' "
-            f"AND coalesce(metadata_->>'ocr', '') = '' AND (CAST(:s AS text) IS NULL OR metadata_->>'source' = :s)"),
-            {"s": source}).all()
+            f"AND coalesce(metadata_->>'ocr', '') = '' AND (CAST(:s AS text) IS NULL OR metadata_->>'source' = :s) "
+            f"AND {condition}"), {"s": source, **parametres}).all()
     figures = {}
     for texte, m in lignes:
         if m.get("chemin_image"):
@@ -138,13 +140,16 @@ def lexemes(texte):
     return frozenset(re.findall(r"'([^']+)'", vecteur))
 
 
-def textes_ocr():
-    """{chemin_image: texte lu par l'OCR} (étiquettes anglaises des figures)."""
+def textes_ocr(profil=None):
+    """{chemin_image: texte lu par l'OCR} (étiquettes anglaises des figures) des images visibles par le profil."""
+    from rag.acces import clause
     from rag.indexation import _moteur
+    condition, parametres = clause(profil)
     with _moteur().connect() as connexion:
         lignes = connexion.execute(text(
             f"SELECT metadata_->>'chemin_image', string_agg(text, ' ') FROM data_{config.TABLE_CHUNKS} "
-            f"WHERE metadata_->>'type' = 'image' AND metadata_->>'ocr' = 'true' GROUP BY 1")).all()
+            f"WHERE metadata_->>'type' = 'image' AND metadata_->>'ocr' = 'true' AND {condition} GROUP BY 1"),
+            parametres).all()
     return dict(lignes)
 
 
@@ -154,17 +159,17 @@ def _rangs(valeurs):
     return [ordre.index(v) + 1 for v in valeurs]
 
 
-def classer(requete_en, question, source=None, rangs_recherche=None):
+def classer(requete_en, question, source=None, rangs_recherche=None, profil=None):
     """[(score, figure)] triés. Score principal : termes de la question (racines anglaises, sans « show »,
     « diagram »…) présents dans la légende courte, le titre de section, le titre du manuel et le texte lu par
     l'OCR dans la figure, chacun pondéré par sa rareté parmi les figures (IDF : « foundation » compte plus que
     « pump », présent partout). Départage (40 %) : fusion RRF de la similarité question anglaise ↔ légende et
     section, de la similarité question française ↔ description de la figure et du rang dans la recherche
     hybride (rangs_recherche : {chemin_image: rang}), si fourni."""
-    figures = figures_indexees(source)
+    figures = figures_indexees(source, profil)
     if not figures:
         return []
-    ocr = textes_ocr()
+    ocr = textes_ocr(profil)
     termes = lexemes(requete_en) - MOTS_GENERIQUES
     for f in figures:
         f["titre_court"] = titre_court(f.get("legende", ""))
@@ -173,7 +178,7 @@ def classer(requete_en, question, source=None, rangs_recherche=None):
                                    ocr.get(f["chemin_image"], "")[:3000]])) for f in figures]
     tous = documents if source is None else [lexemes(" ".join([titre_court(g.get("legende", "")),
                                                                  descripteur_manuel(g["source"])]))
-                                              for g in figures_indexees()]
+                                              for g in figures_indexees(profil=profil)]
     idf = {t: math.log(len(tous) / (1 + sum(t in d for d in tous))) + 1 for t in termes}
     lexical = [sum(idf[t] for t in termes & d) for d in documents]
     q_en, q_fr = _vecteurs([requete_en, question], requete=True)
@@ -192,9 +197,9 @@ def classer(requete_en, question, source=None, rangs_recherche=None):
     return sorted(zip(scores, figures), key=lambda x: -x[0])
 
 
-def choisir(requete_en, question, source=None, rangs_recherche=None):
+def choisir(requete_en, question, source=None, rangs_recherche=None, profil=None):
     """(figures retenues, incertain) : la meilleure, ou 2 à 3 candidates si les scores sont trop proches."""
-    classees = classer(requete_en, question, source, rangs_recherche)
+    classees = classer(requete_en, question, source, rangs_recherche, profil)
     if not classees:
         return [], False
     meilleur = classees[0][0]

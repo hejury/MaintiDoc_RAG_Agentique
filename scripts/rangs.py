@@ -2,8 +2,8 @@
 
 Lancer :  uv run python scripts/rangs.py avant     (ou : apres)
 
-La requête est la question française telle quelle, passée à rag.recherche.rechercher (tous les manuels,
-sans filtre), comme le ferait l'application sans la traduction par le LLM. Le « bon extrait » est le
+La requête est la question française telle quelle, passée à rag.recherche.rechercher (tous les manuels :
+profil responsable, qui voit tout), comme le ferait l'application sans la traduction par le LLM. Le « bon extrait » est le
 premier résultat du bon manuel, à la bonne page, dont le texte contient la preuve relevée dans le PDF.
 Les résultats sont ajoutés à docs/rangs.json sous la clé donnée (avant / apres).
 """
@@ -20,6 +20,7 @@ from tests_questions import QUESTIONS, QUESTIONS_CONTROLE, QUESTIONS_CORPUS     
 
 FICHIER = RACINE / "docs" / "rangs.json"
 K = 50
+PROFIL = "responsable"          # voit tous les documents : le rang ne dépend pas des droits
 F00637 = "f00637-frame-mounted-centrfugal-pump-iom.pdf"
 
 # Preuve : (manuel, pages, motif cherché dans le texte de l'extrait), relevée dans les PDF
@@ -46,7 +47,7 @@ PREUVES.update({q["id"]: [(q["source"], q["pages"], q["preuve"])] for q in QUEST
 
 
 def rang(question, preuves):
-    resultats = rechercher(question, k=K)
+    resultats = rechercher(question, k=K, profil=PROFIL)
     for i, r in enumerate(resultats, start=1):
         for source, pages, motif in preuves:
             if r.get("source") == source and r.get("page") in pages and re.search(motif, r["texte"]):
