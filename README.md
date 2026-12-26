@@ -8,17 +8,33 @@ multimodal : il exploite le **texte**, les **tableaux** et les **images** de plu
 
 | Étape | Contenu | État |
 |---|---|---|
-| 1 | RAG agentique multimodal | terminé |
+| 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | 2 | Fine-tuning | à venir |
 | 3 | LangGraph et MCP | à venir |
 | 4 | Clients, sécurité, déploiement | à venir |
 
-L'étape 1 est terminée : l'ingestion des 5 PDF, la recherche, les réponses sourcées, la recherche par image et
-l'interface fonctionnent (voir [Résultats de l'étape 1](#résultats-de-létape-1)). Après les corrections de fiabilité
-(recherche hybride, glossaire, OCR, garde-fou), relu avec la même règle : 10 questions de test, 5 justes, 4 partielles,
-1 fausse (avant : 5, 2, 3) ; 6 questions de contrôle jamais utilisées pour le réglage, 4 justes, 2 partielles, 0 fausse.
-La recherche est nettement meilleure ; le nombre de réponses entièrement justes n'augmente pas, car le modèle de
-2 milliards de paramètres ajoute encore des erreurs autour de la bonne valeur (voir [Fiabilité](#fiabilité-des-réponses--avant--après)).
+**Étape 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et vérifiés dans le code, la
+base et l'application (tableau ci-dessous). La limite principale est la fiabilité des réponses rédigées par un
+modèle de 2 milliards de paramètres sur un PC sans GPU : sur les 24 questions de test, 16 justes, 4 partielles,
+4 fausses ; sur 8 questions inédites, 4 justes, 1 partielle, 3 fausses (voir [Résultats](#assistant-de-technicien--résultats)
+et la [note technique](NOTE_TECHNIQUE.md)).
+
+### Énoncé → réalisation → fichier
+
+| Énoncé | Réalisation | Fichier |
+|---|---|---|
+| Document avec texte, images et tableaux | 5 PDF (4 manuels de maintenance, l'article *Attention*) : texte par page, tableaux en Markdown, images et figures vectorielles extraites en PNG, OCR des images riches en texte, tableaux de dépannage. Base : 197 passages, 19 tableaux, 73 figures, 28 symptômes de dépannage | `rag/extraction.py`, `rag/depannage.py`, `indexer_tout.py` |
+| LlamaIndex, embeddings open source, PGVector | `PyMuPDFReader` et `SentenceSplitter` de LlamaIndex ; embeddings `nomic-embed-text` (Ollama) ; `PGVectorStore` dans PostgreSQL 16 (Docker), table `data_chunks` ; recherche hybride vecteurs + plein texte | `rag/indexation.py`, `rag/modeles.py`, `rag/recherche.py`, `docker-compose.yml` |
+| CLIP et descriptions d'images indexées | CLIP `ViT-B-32` (open_clip) : 44 images dans `data_images_clip`, recherche par photo ; chaque figure décrite en français par `qwen3-vl:2b-instruct` et indexée avec sa légende (73 nœuds `image`) | `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py` |
+| RAG avec Qwen via Ollama | `qwen3-vl:2b-instruct` via Ollama (`ChatOllama`) : rédaction à partir des extraits, citations `[manuel, p. N]`, garde-fou sur les valeurs ; mode « RAG classique » disponible | `rag/agent.py` (`repondre_rag`), `rag/garde_fou.py` |
+| Streamlit : chargement du PDF, questions et réponses | Paramètres : « Ajouter un document (PDF) » puis « Indexer ce document » ; conversation avec sources, figures et durées ; recherche par image | `app.py`, captures 04 à 08 |
+| Agent LangChain : choix d'outils, interrogation de l'index, contexte | `create_agent` : le modèle choisit 1 outil sur 4 (`chercher_panne`, `chercher_valeur`, `chercher_procedure`, `chercher_figure`), chacun interroge l'index PGVector ; mémoire par conversation (`InMemorySaver`), anciens appels d'outils retirés pour tenir dans 4 096 tokens ; secours par le code si le choix manque ou est incohérent | `rag/agent.py` (`AgentMaintiDoc`) |
+
+Dernières évolutions : l'agent LangChain choisit l'outil, le routage par le code sert de **secours** (sur
+32 questions : agent seul 20 fois, secours 6 fois, code avant l'agent 6 fois). Une question hors sujet est refusée
+sans appeler le modèle. Le dépannage est traduit par `opus-mt-en-fr` à l'indexation, le texte du manuel toujours
+affiché dessous ; les consignes de sécurité ont été relues à la main (`rag/traductions_relues.json`). Une figure
+douteuse est proposée parmi 2 ou 3 candidates.
 
 ## Architecture
 
@@ -31,11 +47,18 @@ PDF ──► Extraction (LlamaIndex + PyMuPDF)
                       └──► CLIP ViT-B-32 ───────────────────────────────────► PGVector « images_clip » (512)
           (chaque ligne porte le nom du PDF dans la métadonnée « source »)
 
-Question (+ photo) ──► traduction + glossaire FR→EN ──► Agent LangChain ──► outils : chercher_passages /
-                   (filtre facultatif sur un manuel)       chercher_tableaux / chercher_figures
-                   recherche hybride : vecteurs + plein texte PostgreSQL, fusion RRF
-                                     └──► qwen3-vl (Ollama) ──► réponse sourcée [manuel, p. N] + figures
-                                            └──► garde-fou : nombres + unités vérifiés dans les extraits
+          └─ tableaux de dépannage (Markdown + OCR) ──► nœuds « depannage » (lignes traduites, consigne)
+
+Question (+ photo) ──► traduction + glossaire FR→EN ──► code : photo (CLIP), équipement à préciser,
+                   (manuel nommé ou choisi : filtre)        hors sujet (pertinence) ──► « Je ne trouve pas… »
+                                     │
+                                     ▼
+                   agent LangChain (qwen3-vl:2b-instruct, 1 appel d'outil, mémoire)
+                     ├─ chercher_panne     (return_direct) : lignes de dépannage + texte du manuel + consigne
+                     ├─ chercher_figure    (return_direct) : « Voici <titre court> » ou 2-3 candidates
+                     └─ chercher_valeur / chercher_procedure : recherche hybride (plusieurs formulations, RRF)
+                                       └──► rédaction ──► contrôles : répétitions, citations, garde-fou
+                   secours (routage par mots-clés) : aucun outil, outil incohérent, résultat vide, erreur
 ```
 
 | Rôle | Outil |
@@ -43,11 +66,12 @@ Question (+ photo) ──► traduction + glossaire FR→EN ──► Agent Lang
 | Extraction PDF | LlamaIndex (`PyMuPDFReader`) + PyMuPDF (images, figures vectorielles, tableaux) |
 | Embeddings texte | `nomic-embed-text` via Ollama |
 | Embeddings image | CLIP `ViT-B-32` (open_clip, `laion2b_s34b_b79k`) |
-| Descriptions d'images | `qwen3-vl:2b-instruct` via Ollama |
+| Descriptions d'images | `qwen3-vl:2b-instruct` via Ollama (`OLLAMA_LLM`) |
 | Base vectorielle | PostgreSQL 16 + PGVector (Docker), recherche plein texte PostgreSQL |
 | OCR des images | RapidOCR (`rapidocr_onnxruntime`, ONNX sur CPU) |
-| LLM | `qwen3-vl:2b-instruct` via Ollama, température 0 |
-| Agent | LangChain `create_agent` + mémoire (`InMemorySaver`) |
+| LLM de rédaction | `qwen3-vl:2b-instruct` via Ollama (`OLLAMA_LLM_TEXTE`), température 0 ; comparé à `qwen2.5:3b` et `qwen3:4b-instruct` |
+| Agent | LangChain `create_agent` (4 outils, un appel, mémoire `InMemorySaver`) ; secours : routage par le code |
+| Traduction du dépannage | `Helsinki-NLP/opus-mt-en-fr` (transformers, CPU), une fois à l'indexation, avec le glossaire |
 | Interface | Streamlit |
 
 ## Installation
@@ -85,13 +109,14 @@ elles sont recréées à l'extraction.
 | `03_rag_agent.ipynb` | RAG classique et agent LangChain |
 | `test_extraction.py` | Contrôle de l'extraction sur tous les PDF de `data/pdf/` |
 | `indexer_tout.py` | Indexation de tous les PDF de `data/pdf/` (ou de ceux donnés en argument) |
-| `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image (`docs/resultats_tests.json`) ; `--controle` : 6 questions de contrôle (`docs/resultats_controle.json`) |
+| `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image (`docs/resultats_tests.json`) ; `--controle` : 6 questions de contrôle ; `--nouvelles` : 8 questions N ; `--inedites` : 8 questions I (`docs/resultats_*.json`) |
 | `scripts/rangs.py` | Rang du bon extrait pour chaque question, sans LLM (`docs/rangs.json`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
 | `app.py` | Interface : `uv run streamlit run app.py --server.port 8502` |
 
 Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`,
-`rag/glossaire.py` (termes de maintenance français-anglais), `rag/garde_fou.py` (vérification des valeurs).
+`rag/glossaire.py` (termes de maintenance français-anglais), `rag/garde_fou.py` (vérification des valeurs),
+`rag/depannage.py` (tableaux de dépannage), `rag/traduction.py` (opus-mt-en-fr), `rag/figures.py` (choix des figures).
 
 ## Extraction des figures
 
@@ -386,19 +411,80 @@ donné un avertissement à tort (question 4). Un modèle plus grand ou fine-tun�
 Recherche par image avec 2 figures modifiées (pas les PNG de l'index) : la figure d'origine arrive en premier dans
 les deux cas (MN408 Figure 2-2 recadrée ; f00637 Figure 12 réduite à 50 % en JPEG).
 
+### Assistant de technicien : résultats
+
+Détail dans la [note technique, section 8](NOTE_TECHNIQUE.md#8-assistant-de-technicien--agent-langchain-secours-dépannage-figures).
+
+**Qui répond** (champ `choix`, 32 questions) : l'agent seul 20 fois (`chercher_valeur` 11, `chercher_panne` 4,
+`chercher_figure` 4, `chercher_procedure` 1) ; le secours 6 fois (aucun outil appelé 3, outil incohérent remplacé 3,
+dont 1 à tort : I3) ; le code avant l'agent 6 fois (hors sujet 5, équipement à préciser 1).
+
+**Scores relus** (juste = bonne valeur et bonne page ; partiel = bonne valeur avec une erreur ; faux = valeur absente
+ou fausse, ou refus à tort) :
+
+| Série | Justes | Partiels | Faux | Avant |
+|---|---|---|---|---|
+| 10 anciennes questions | 7 | 1 | 2 (5, 9) | 8 / 0 / 2 |
+| 6 questions de contrôle | 3 | 1 | 2 (C1, C6) | 4 / 1 / 1 |
+| 8 nouvelles (N) | 6 | 2 | 0 | 3 / 3 / 2 |
+| 8 inédites (I), jamais vues avant le passage | 4 | 1 | 3 (I2, I3, I7) | – |
+
+**Inédites** (écrites avant le code, réponses lues dans les PDF, un seul passage) :
+
+| # | Question | Relu | Qui | Durée |
+|---|---|---|---|---|
+| I1 | Ma pompe électrique s'arrête toute seule… | partiel (causes du moteur thermique mêlées) | agent : panne | 11,4 s |
+| I2 | Le moteur bourdonne fortement… | faux (refus à tort) | code : hors sujet | 6,9 s |
+| I3 | Température de la surface du support de pompe | faux (tableau « Pump stops ») | secours | 10,6 s |
+| I4 | Altitude limite, moteur Baldor zone dangereuse | juste (3300 ft / 1000 m, extrait non rédigé) | secours | 52,1 s |
+| I5 | Schéma de raccordement du moteur immergeable | juste (3 candidates, la bonne en premier) | agent : figure | 13,9 s |
+| I6 | Courbes couple / vitesse du moteur Baldor | juste | secours | 13,9 s |
+| I7 | Stockage de longue durée (ambiguë) | faux (refus à tort) | code : hors sujet | 6,0 s |
+| I8 | Purger un radiateur (hors sujet) | juste (refus) | code : hors sujet | 6,0 s |
+
+**Échecs** : valeur fausse (5 : « 180 à 210 T »), tableau recopié (9), réponse générale (C1, C6), mauvaise citation
+(1, C2), refus à tort par le contrôle de pertinence (I2, I7), bon choix du modèle remplacé par le secours (I3). Les
+réponses fausses des 24 anciennes viennent toutes de la rédaction par le modèle 2B. **Biais** : N1 à N4, 7 et N7 ont
+servi d'essais pendant le développement, l'échec de N5 a motivé deux entrées du glossaire, et les seuils de
+pertinence ont été réglés sur les 24 anciennes questions ; seules les inédites sont vraiment nouvelles.
+
+**Durée** : choix de l'outil 1,5 à 22,5 s ; panne, figure, refus 6 à 28 s ; réponses rédigées 50 à 116 s (médiane
+60 s), plus lentes qu'avant à cause de l'appel de choix.
+
+**Traductions** : toutes les traductions de dépannage et de sécurité sont dans
+[`docs/traductions_a_verifier.md`](docs/traductions_a_verifier.md) ; le texte du manuel est toujours affiché
+dessous.
+
+**Modèle** : comparaison sur les mêmes extraits (`scripts/comparer_modeles.py`) :
+
+| Modèle | Justes / 6 | Partiels | Durée moyenne | RAM du modèle |
+|---|---|---|---|---|
+| `qwen3-vl:2b-instruct` (gardé) | 2 | 2 | 17,6 s | 2,0 Go |
+| `qwen2.5:3b` | 2 | 1 | 29,4 s | 2,2 Go |
+| `qwen3:4b-instruct` (sans « thinking ») | 1 | 4 | 47,3 s | 3,2 Go |
+
 ### Captures
 
 Captures de l'application réelle avec `uv run python scripts/captures.py` (réponses réelles de l'agent).
 
 ![Question de maintenance](docs/captures/04_question_reponse.png)
 
-*Question 6 (huile, carcasse 210TY) : 2,0 à 2,5 quarts [MN414_0224, p. 11], sans conversion, en 130 s ; la Table 2-1
-est affichée dans les sources. Les astérisques du gras produit par le modèle restent visibles.*
+*Question 6 (huile, carcasse 210TY), « agent : chercher_valeur », réponse affichée en 95 s : « … la quantité d'huile
+requise est entre 2.0 et 2.5 quarts » [MN414, p. 11], sources dépliées avec la Table 2-1. Les pastilles listent
+toutes les sources transmises au modèle, pas seulement celle qui contient la réponse. D'un passage à l'autre, la même
+question peut recevoir l'extrait brut du manuel à la place (garde-fou) : le modèle n'est pas déterministe à 100 %.*
+
+![Question de panne](docs/captures/08_panne.png)
+
+*« Le moteur ne démarre pas, que dois-je vérifier ? » : « agent : chercher_panne », ligne « Motor will not start »
+[MN403, p. 14] [MN408, p. 25] traduite par opus-mt-en-fr, texte du manuel dessous, consigne de sécurité relue à la
+main (« AVERTISSEMENT : ne touchez pas les connexions électriques… ») ; 42 s.*
 
 ![Réponse avec figure](docs/captures/05_figure.png)
 
-*« Montre-moi le schéma de la fondation de la pompe » : la Figure 2 Foundation [f00637, p. 6] est affichée en premier ;
-la réponse se termine à tort par « Je ne trouve pas cette information dans les manuels » (limite du modèle 2B).*
+*« Montre-moi le schéma de la fondation de la pompe » : « agent : chercher_figure » ; le choix est incertain, les deux
+candidates sont proposées côte à côte, FIGURE 2: FOUNDATION [f00637, p. 6] en premier, FIGURE 8 [f00637, p. 12] à
+droite ; 18 s.*
 
 ![Recherche par image](docs/captures/06_recherche_image.png)
 
@@ -406,8 +492,10 @@ la réponse se termine à tort par « Je ne trouve pas cette information dans le
 
 ![Paramètres](docs/captures/07_parametres.png)
 
-*Paramètres : les 5 manuels indexés et leurs chiffres, choix du manuel interrogé et du mode de réponse. Les
-suggestions de l'accueil ne proposent que des questions dont la réponse a été relue juste.*
+*Paramètres : les 5 manuels indexés et leurs chiffres, choix du manuel interrogé et du mode de réponse (agent
+LangChain ou RAG classique), modèles utilisés, et **chargement d'un PDF** : le fichier est choisi (« Ajouter un
+document (PDF) »), l'application signale qu'il est déjà indexé et propose « Indexer ce document » (bouton non cliqué
+pour la capture). Les suggestions de l'accueil ne proposent que des questions dont la réponse a été relue juste.*
 
 ## Livrer la base vectorielle
 

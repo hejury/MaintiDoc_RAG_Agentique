@@ -8,7 +8,8 @@ Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), 
   docs/captures/04_question_reponse.png   question de maintenance, réponse et sources
   docs/captures/05_figure.png             réponse qui affiche une figure
   docs/captures/06_recherche_image.png    recherche par image et ses résultats
-  docs/captures/07_parametres.png         liste des manuels indexés
+  docs/captures/07_parametres.png         manuels indexés et chargement d'un PDF (fichier choisi, non réindexé)
+  docs/captures/08_panne.png              question de panne : lignes du tableau de dépannage et consigne
 Il arrête à la fin l'application qu'il a démarrée.
 """
 import subprocess
@@ -26,7 +27,9 @@ PORT = 8502
 URL = f"http://127.0.0.1:{PORT}"
 ATTENTE_REPONSE = 10 * 60 * 1000          # 10 minutes, en millisecondes
 QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?"
+QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
 QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
+PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
 FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
 PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
 
@@ -103,6 +106,13 @@ def main():
             montrer(page, ".st-key-chat .q")
             page.screenshot(path=DOSSIER / "04_question_reponse.png")
 
+            print("08 : question de panne")
+            page.get_by_role("button", name="Nouvelle conversation").click()
+            attendre_application(page)
+            poser(page, QUESTION_PANNE, 1)
+            montrer(page, ".st-key-chat .q")
+            page.screenshot(path=DOSSIER / "08_panne.png", full_page=True)
+
             print("05 : réponse avec figure")
             page.get_by_role("button", name="Nouvelle conversation").click()
             attendre_application(page)
@@ -123,11 +133,15 @@ def main():
             page.screenshot(path=DOSSIER / "06_recherche_image.png")
 
             print("07 : paramètres")
-            page.set_viewport_size({"width": 1440, "height": 1100})
+            page.set_viewport_size({"width": 1440, "height": 1450})
             page.get_by_role("button", name="Nouvelle conversation").click()
             attendre_application(page)
             page.get_by_role("button", name="Paramètres").click()
             page.wait_for_selector(".manuels", timeout=30_000)
+            page.wait_for_timeout(1000)
+            # chargement d'un PDF : le fichier est choisi, mais « Indexer ce document » n'est pas cliqué
+            page.locator("[data-testid='stPopoverBody'] input[type='file']").set_input_files(PDF_CHARGE)
+            page.get_by_role("button", name="Indexer ce document").wait_for(timeout=30_000)
             page.wait_for_timeout(1000)
             page.screenshot(path=DOSSIER / "07_parametres.png")
             navigateur.close()

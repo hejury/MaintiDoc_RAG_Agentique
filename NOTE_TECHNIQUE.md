@@ -23,7 +23,8 @@ Corpus : 5 PDF, 115 pages.
 | Extraction | `rag/extraction.py` | Texte par page (`PyMuPDFReader`) ; tableaux (`find_tables`) en Markdown ; images intégrées et figures vectorielles découpées à 150 dpi avec leur légende |
 | Indexation | `rag/indexation.py`, `indexer_tout.py` | Texte découpé (`SentenceSplitter`, 512 tokens, chevauchement 64) ; description de chaque image par `qwen3-vl` (mise en cache) ; OCR RapidOCR des images d'au moins 40 mots ; embeddings `nomic-embed-text` avec le préfixe `search_document:` (768 dim.) ; index plein texte GIN ; vecteurs CLIP ViT-B-32 (512 dim.) ; stockage PGVector |
 | Recherche | `rag/recherche.py`, `rag/glossaire.py` | Recherche hybride : similarité cosinus (préfixe `search_query:`) et plein texte PostgreSQL, fusionnées par RRF ; glossaire français-anglais ; filtres par type et par manuel ; CLIP pour chercher une figure par texte ou par photo |
-| Réponse | `rag/agent.py`, `rag/garde_fou.py` | Agent LangChain (3 outils, mémoire par conversation) et RAG classique en repli ; citations `[manuel, p. N]` construites à partir des métadonnées ; garde-fou sur les nombres et leurs unités |
+| Réponse | `rag/agent.py`, `rag/depannage.py`, `rag/figures.py`, `rag/garde_fou.py` | Agent LangChain `create_agent` (4 outils, un appel, mémoire par conversation) avec secours par le code ; contrôle de pertinence avant toute rédaction ; lignes de dépannage affichées par le code ; choix des figures ; citations `[manuel, p. N]` construites à partir des métadonnées ; garde-fou sur les nombres et leurs unités ; RAG classique en option |
+| Traduction | `rag/traduction.py`, `rag/traductions_relues.json` | Dépannage traduit à l'indexation par `Helsinki-NLP/opus-mt-en-fr` avec le glossaire ; consignes de sécurité relues à la main |
 | Interface | `app.py` | Conversations, suggestions, photo jointe, réponses avec citations, sources et figures ; recherche par image ; paramètres (manuels indexés, choix du manuel, ajout de document) |
 
 Base vectorielle (PostgreSQL + PGVector) : table `data_chunks` (texte, tableaux, descriptions d'images) et table
@@ -223,28 +224,266 @@ entièrement justes ne change pas (5) : les réponses sont plus longues et le mo
 bonne valeur. Biais à connaître : le glossaire a été écrit après les questions de contrôle et contient quelques-uns
 de leurs mots, qui sont aussi des termes courants de maintenance.
 
-## 8. Limites observées
+## 8. Assistant de technicien : agent LangChain, secours, dépannage, figures
 
-- **Modèle de 2 milliards de paramètres** : c'est la limite principale après les corrections. Avec le bon extrait
-  sous les yeux, il ajoute des conversions inventées (question 3, même après régénération), mélange des valeurs
-  d'un autre élément (question 2), invente ou décale des citations (C1, question 5), ignore un tableau de dépannage
-  (question 7), conclut parfois par « Je ne trouve pas… » après une bonne réponse et répète des paragraphes.
+Objectif : un technicien décrit un problème en français ; l'application cherche dans les manuels et donne une solution
+avec la page. Méthode : questions écrites **avant** le code (réponse et page lues dans les PDF), passage unique à la
+fin, sans réglage ensuite. Deux séries ont été écrites ainsi : 8 « nouvelles » (N1 à N8) à l'étape précédente, puis
+8 « inédites » (I1 à I8) avant cette version (copie horodatée gardée avant le premier changement de code).
+
+### Modèles : rédaction et vision séparées
+
+`OLLAMA_LLM` (vision, descriptions d'images à l'indexation) et `OLLAMA_LLM_TEXTE` (rédaction et choix de l'outil)
+sont deux réglages du `.env`. Comparaison (`scripts/comparer_modeles.py`, résultat dans
+`docs/comparaison_modeles.json`) : mêmes extraits pour les trois modèles, 6 questions, contexte 4 096 tokens.
+
+| Modèle | Justes | Partiels | Durée moyenne | Chargement | RAM du modèle | RAM libre minimale |
+|---|---|---|---|---|---|---|
+| `qwen3-vl:2b-instruct` (gardé) | 2 | 2 | 17,6 s | 10,1 s | 2,02 Go | 0,19 Go |
+| `qwen2.5:3b` | 2 | 1 | 29,4 s | 7,1 s | 2,17 Go | 0,30 Go |
+| `qwen3:4b-instruct` | 1 | 4 | 47,3 s | 14,4 s | 3,19 Go | 0,12 Go |
+
+Aucun modèle plus grand ne fait mieux sur ce PC (8 Go, sans GPU). Le modèle actuel est gardé ; un seul modèle en
+mémoire évite les rechargements. `repeat_penalty` est remis à 1,15 (1,1 provoquait une boucle à la question 1).
+
+### Agent LangChain et secours par le code (`rag/agent.py`)
+
+L'agent est un vrai agent LangChain : `create_agent` avec une mémoire par conversation (`InMemorySaver`), un seul
+appel d'outil par question (`ToolCallLimitMiddleware(run_limit=1)`) et un intergiciel qui retire les anciens appels
+d'outils de la mémoire (seuls les 4 derniers messages des tours précédents sont gardés, pour tenir dans 4 096 tokens).
+Le modèle choisit parmi 4 outils :
+
+- `chercher_panne` (`return_direct=True`) : lignes du tableau de dépannage, construites par le code, rien n'est rédigé ;
+- `chercher_figure` (`return_direct=True`) : « Voici <titre court> [manuel, p. N] », ou 2 à 3 figures candidates ;
+- `chercher_valeur` et `chercher_procedure` : recherche hybride à plusieurs formulations (question traduite,
+  question française, argument donné par le modèle), puis rédaction par le modèle.
+
+Avec une longue consigne système, le modèle 2B écrivait l'appel d'outil en texte au lieu de l'appeler : la consigne
+système est courte (une phrase par outil) et les règles de rédaction voyagent dans le résultat des outils de valeur
+et de procédure.
+
+**Secours** : le routage par mots-clés de l'étape précédente (`type_demande()`) sert quand le modèle n'appelle aucun
+outil, quand l'outil choisi est d'une autre catégorie que la demande reconnue par le code (panne, figure, texte ;
+valeur et procédure sont compatibles), quand l'outil ne trouve rien ou quand l'agent lève une erreur. Avant l'agent,
+le code traite seul : la photo (CLIP), l'équipement à préciser (« moteur ou pompe, quel modèle ? ») et le hors sujet.
+Le champ `choix` de chaque réponse (affiché dans l'interface et enregistré dans les résultats) dit qui a répondu.
+
+Usage mesuré sur les 32 questions du passage final :
+
+| Qui a répondu | Nombre | Questions |
+|---|---|---|
+| agent : `chercher_valeur` | 11 | 1-6, 9, C2-C4, C6 |
+| agent : `chercher_panne` | 4 | N1, N2, N4, I1 |
+| agent : `chercher_figure` | 4 | 8, N5, N6, I5 |
+| agent : `chercher_procedure` | 1 | C1 |
+| secours : aucun outil appelé | 3 | 7, N3, I4 |
+| secours : outil incohérent remplacé | 3 | C5 (panne → procédure), I3 (valeur → panne), I6 (valeur → figure) |
+| code avant l'agent : hors sujet | 5 | 10, N8, I2, I7, I8 |
+| code avant l'agent : équipement à préciser | 1 | N7 |
+
+L'agent a donc choisi et répondu seul 20 fois sur 32, le secours 6 fois, le code avant l'agent 6 fois. Sur les
+3 remplacements d'outil, le secours a eu raison 2 fois (C5, I6) et tort 1 fois : pour I3 (« jusqu'à quelle
+température la surface du support peut-elle chauffer »), le modèle avait choisi `chercher_valeur`, le mot
+« chauffer » a fait classer la demande en panne par le code, et la réponse est le tableau « Pump stops ».
+
+### Hors sujet : pertinence avant toute rédaction
+
+Avant l'agent, `pertinence()` vérifie deux choses sans appeler le modèle :
+
+- similarité : au moins un extrait à un cosinus ≥ 0,60 de la question (meilleur score sur les formulations) ;
+- couverture : part des termes importants de la question (lexèmes de la question traduite et des termes du
+  glossaire, sans les mots généraux) présents dans les 5 premiers extraits ≥ 0,5 ; si la couverture est juste à 0,5
+  et qu'un terme absent n'existe nulle part dans les manuels (vocabulaire `ts_stat` de tous les extraits), la
+  question est refusée.
+
+Sinon la réponse est seulement « Je ne trouve pas cette information dans les manuels. ». **Biais** : les seuils ont
+été réglés sur les 24 anciennes questions et sur 7 questions hors sujet inventées pour l'occasion (crêpes, Windows,
+roue de voiture, tondeuse, moto, météo), pas sur les inédites. Le passage final montre que la règle est trop
+stricte : I2 (« bourdonne » → « hum », absent des 5 premiers extraits) et I7 (« appareil », « longue durée ») sont
+refusées à tort.
+
+### Tableaux de dépannage et traduction (`rag/depannage.py`, `rag/traduction.py`)
+
+À l'indexation, chaque tableau de dépannage devient un nœud `type = depannage` par symptôme : lignes « cause →
+vérification ou solution », page, et consigne de sécurité du manuel. Markdown pour MN403 et MN408 ; OCR de la matrice
+de croix pour f00637 p. 30-31. Résultat : MN403 7 symptômes (24 lignes), MN408 7 (23), f00637 14 (82).
+
+La traduction n'est plus faite par le modèle 2B mais par un modèle de traduction local dédié,
+`Helsinki-NLP/opus-mt-en-fr` (MarianMT, 300 Mo, sur CPU), une seule fois à l'indexation (32 s pour tout le
+dépannage), avec cache dans `.cache/traductions_opus_mt.json`. Le glossaire est imposé : phrases traduites une à une,
+casse normalisée (« Over Heating » → « overheating ») ; si un terme du glossaire manque dans la traduction, la phrase
+est retraduite avec le terme français placé dans la phrase anglaise, et la version qui contient le plus de termes
+imposés est gardée. Une traduction est rejetée (seul le texte du manuel est affiché) si ses nombres diffèrent ou si
+un terme imposé manque encore : 4 sur 112 (« Dirt in bearing », « Excessive humming »…). **Le texte original est
+toujours affiché sous la traduction.** Toutes les traductions de dépannage et de sécurité sont listées dans
+[`docs/traductions_a_verifier.md`](docs/traductions_a_verifier.md) pour relecture.
+
+**Consignes de sécurité relues à la main** : deux traductions automatiques étaient fausses ou trompeuses
+(« Disconnect power to pump before servicing » → « Débranchez l'alimentation pour pomper avant l'entretien » ;
+« WARNING » → « ATTENTION », qui est le niveau d'alerte inférieur). Elles sont remplacées par une traduction relue,
+dans `rag/traductions_relues.json` : « Coupez l'alimentation électrique de la pompe avant toute intervention »,
+« AVERTISSEMENT : ne touchez pas les connexions électriques… ». Une entrée `null` dans ce fichier afficherait le
+texte du manuel seul (traduction douteuse). Les lignes de dépannage elles-mêmes ne sont pas relues.
+
+Erreurs restantes vues à la relecture : « amps » → « amplis » (N1), « Pump runs, but no water delivered » →
+« Pompes, mais pas d'eau livrée » (N2), « running voltage across each leg » → « tension de course sur chaque
+jambe » (I1). Elles sont moins graves que celles du modèle 2B (« nameplate » → « nombril », « belt » → « câble »).
+
+### Figures (`rag/figures.py`)
+
+La figure n'est plus prise au premier résultat de la recherche. Chaque figure indexée reçoit :
+
+- un **titre court** (« Figure 2-2 AC Motor Connection Diagram »), seul affiché ;
+- le **titre de section** de sa page, lu dans la mise en page du PDF (aucun PDF n'a de table des matières : dernière
+  ligne en gras au moins 1,15 fois plus grande que le texte courant, ou en-tête « 2-4 Installation ») ;
+- le **descripteur du manuel** (plus grandes lignes de la page 1).
+
+Score = 0,6 × recouvrement lexical pondéré par IDF (légende, section, descripteur, texte OCR) + 0,4 × fusion de
+trois classements (cosinus anglais légende/section, cosinus de la description française, rang de la recherche
+hybride). Un manuel nommé dans la question restreint les candidates. **En cas de doute** (deuxième score ≥ 95 % du
+premier, ou aucun terme spécifique de la question dans la première), l'application propose 2 ou 3 figures candidates,
+côte à côte, au lieu d'en affirmer une. Pour la relecture, une figure est juste seulement si la bonne est la première.
+
+**Biais** : l'échec de N5 à l'étape précédente a motivé l'ajout au glossaire de « immergeable » → « immersible » et
+« vue en coupe » → « cross section ».
+
+### Valeurs : répétitions et extrait de remplacement
+
+- Recherche à plusieurs formulations (question traduite, question française, argument de l'outil).
+- Phrases répétées coupées : bloc de 40 caractères ou plus répété à la suite, phrase de 25 caractères ou plus déjà
+  écrite ; les lignes de tableau sont gardées.
+- Citation corrigée si l'extrait cité ne contient aucun nombre de la réponse.
+- Si le garde-fou échoue (valeur absente des extraits), l'extrait affiché à la place est choisi d'après le manuel
+  nommé, le manuel cité, les termes de l'équipement et l'unité de la grandeur demandée (température, pression,
+  profondeur…). Question 3 : l'extrait MN403 p. 9 (« Maximum depth is 30 ft ») est maintenant choisi, au lieu de
+  MN414.
+
+### Résultats (passage unique, 32 questions)
+
+Ordre imposé : les 24 anciennes questions, puis les 8 inédites une seule fois ; aucun réglage ensuite. Règle de
+relecture (la même pour toutes) : juste = bonne valeur et bonne page, sans erreur ajoutée ; partiel = bonne valeur
+avec une erreur (page ou citation fausse, traduction fausse, contradiction, élément d'un autre équipement) ; faux =
+valeur absente ou fausse, ou refus à tort. Le verdict automatique (`verdict`) et le verdict relu (`verdict_relu`,
+avec `remarque`) sont tous deux enregistrés dans `docs/resultats_*.json`.
+
+| # | Avant | Après | Qui a répondu | Choix | Recherche | Rédaction | Total |
+|---|---|---|---|---|---|---|---|
+| 1 | faux | partiel | agent : chercher_valeur | 11,5 s | 28,8 s | 36,0 s | 76,4 s |
+| 2 | juste | juste | agent : chercher_valeur | 14,0 s | 18,5 s | 30,1 s | 62,7 s |
+| 3 | faux | juste | agent : chercher_valeur | 10,7 s | 10,4 s | 28,6 s | 49,7 s |
+| 4 | juste | juste | agent : chercher_valeur | 14,1 s | 11,2 s | 31,3 s | 56,7 s |
+| 5 | juste | **faux** | agent : chercher_valeur | 10,8 s | 13,7 s | 35,9 s | 60,5 s |
+| 6 | juste | juste | agent : chercher_valeur | 10,6 s | 11,3 s | 30,6 s | 52,6 s |
+| 7 | juste | juste | secours : aucun outil | 0 s | 56,7 s | 0 s | 56,8 s |
+| 8 | juste | juste | agent : chercher_figure | 2,5 s | 11,5 s | 0 s | 14,2 s |
+| 9 | juste | **faux** | agent : chercher_valeur | 5,9 s | 8,5 s | 101,8 s | 116,3 s |
+| 10 | juste | juste | code : hors sujet | 0 s | 8,4 s | 0 s | 8,5 s |
+| C1 | faux | faux | agent : chercher_procedure | 17,1 s | 8,6 s | 88,1 s | 113,9 s |
+| C2 | juste | **partiel** | agent : chercher_valeur | 15,8 s | 10,1 s | 44,0 s | 70,0 s |
+| C3 | juste | juste | agent : chercher_valeur | 11,7 s | 15,1 s | 32,6 s | 59,4 s |
+| C4 | partiel | juste | agent : chercher_valeur | 12,7 s | 11,0 s | 36,2 s | 60,0 s |
+| C5 | juste | juste | secours : panne → procédure | 12,0 s | 15,1 s | 29,8 s | 57,0 s |
+| C6 | juste | **faux** | agent : chercher_valeur | 22,5 s | 11,7 s | 53,7 s | 88,0 s |
+| N1 | partiel | partiel | agent : chercher_panne | 9,5 s | 17,9 s | 0 s | 27,5 s |
+| N2 | partiel | partiel | agent : chercher_panne | 2,9 s | 8,2 s | 0 s | 11,2 s |
+| N3 | juste | juste | secours : aucun outil | 0 s | 51,5 s | 0 s | 51,6 s |
+| N4 | partiel | juste | agent : chercher_panne | 1,5 s | 8,4 s | 0 s | 9,9 s |
+| N5 | faux | juste | agent : chercher_figure | 1,9 s | 11,1 s | 0 s | 13,1 s |
+| N6 | juste | juste | agent : chercher_figure | 2,8 s | 11,3 s | 0 s | 14,2 s |
+| N7 | juste | juste | code : équipement à préciser | 0 s | 10,5 s | 0 s | 10,6 s |
+| N8 | faux | juste | code : hors sujet | 0 s | 6,4 s | 0 s | 6,5 s |
+| I1 | – | partiel | agent : chercher_panne | 3,1 s | 8,2 s | 0 s | 11,4 s |
+| I2 | – | **faux** | code : hors sujet (à tort) | 0 s | 6,9 s | 0 s | 6,9 s |
+| I3 | – | **faux** | secours : valeur → panne | 3,6 s | 6,9 s | 0 s | 10,6 s |
+| I4 | – | juste | secours : aucun outil | 0 s | 34,5 s | 17,6 s | 52,1 s |
+| I5 | – | juste | agent : chercher_figure (3 candidates) | 2,0 s | 11,8 s | 0 s | 13,9 s |
+| I6 | – | juste | secours : valeur → figure | 2,5 s | 11,4 s | 0 s | 13,9 s |
+| I7 | – | **faux** | code : hors sujet (à tort) | 0 s | 6,0 s | 0 s | 6,0 s |
+| I8 | – | juste | code : hors sujet | 0 s | 5,8 s | 0 s | 6,0 s |
+
+Scores relus, par série :
+
+| Série | Justes | Partiels | Faux | Avant (relu) |
+|---|---|---|---|---|
+| 10 anciennes questions | 7 | 1 | 2 | 8 / 0 / 2 |
+| 6 questions de contrôle | 3 | 1 | 2 | 4 / 1 / 1 |
+| 8 nouvelles (N) | 6 | 2 | 0 | 3 / 3 / 2 |
+| **24 anciennes en tout** | **16** | **4** | **4** | 15 / 4 / 5 |
+| 8 inédites (I), passage unique | 4 | 1 | 3 | – |
+
+Le verdict automatique comptait 1 faux sur les 24 anciennes ; la relecture en trouve 4 (5, 9, C1, C6).
+
+Causes des échecs :
+
+- **Question 5** : valeur fausse « 180 à 210 T (en millimètres) » prise dans les tailles de carcasse du tableau ;
+  le garde-fou ne réagit pas, car « 180 » est dans l'extrait et l'unité inventée est éloignée du nombre.
+- **Question 9** : le modèle recopie le tableau 3 de la page 9 (variantes du Transformer) ; N = 6 n'y apparaît
+  qu'en cellule ; 102 s de rédaction.
+- **C1** : réponse générale tirée de MN408 p. 26 ; Chevron Black Pearl n'apparaît que dans une liste de graisses
+  compatibles, pas comme réponse.
+- **C6** : « plusieurs têtes », puis « le nombre exact dépend de la configuration » ; h = 8 était dans l'extrait.
+- **Question 1, C2** : bonne valeur, mauvaise citation (tableau de MN403 cité MN408 p. 24 ; p. 23 au lieu de p. 21).
+  La correction des citations ne réagit que si l'extrait cité ne contient aucun nombre de la réponse.
+- **I2, I7** : refus à tort par le contrôle de pertinence (couverture 0,33). I7 aurait dû déclencher « moteur ou
+  pompe, quel modèle ? ».
+- **I3** : le secours a remplacé le bon choix du modèle (`chercher_valeur`) par le tableau de dépannage.
+- **I1** (partiel) : le tableau « Pump stops » de f00637 mêle les causes électriques et celles du moteur thermique
+  (carburant, allumage), affichées pour une pompe électrique ; deux traductions fausses.
+
+Les trois réponses refusées à juste titre (10, N8, I8) l'ont été sans appel au modèle. Les questions où l'agent seul
+a répondu sont justes 11 fois sur 20 ; les 3 valeurs fausses (5, 9, C6) et C1 viennent toutes de la rédaction par
+le modèle 2B, pas du choix de l'outil.
+
+**Biais à connaître** : N1 à N4, la question 7 et N7 ont servi d'essais pendant le développement de l'étape
+précédente ; l'échec de N5 a motivé deux entrées du glossaire ; les seuils de pertinence ont été réglés sur les
+24 anciennes questions. Seules les 8 inédites n'ont jamais été vues avant le passage final ; leur score (4 justes
+sur 8) est le plus représentatif.
+
+### Exemples de réponses réelles (passage final)
+
+- **Panne** (N3, « Le moteur ne démarre pas, que dois-je vérifier ? », 51,6 s, secours) : « Problème : Le moteur ne
+  démarre pas [MN403, p. 14] [MN408, p. 25] — Habituellement causé par des problèmes de ligne, comme, marche en
+  monophasé au démarreur. → Vérifiez la source d'énergie. Vérifier les surcharges, les fusibles, les commandes,
+  etc. », avec le texte du manuel dessous et la consigne de sécurité.
+- **Valeur** (C3, « Entre quelles températures faut-il stocker un moteur électrique… », 59,4 s, agent) : « Les
+  températures de stockage d'un moteur électrique doivent être maintenues entre 10°C (50°F) et 49°C (120°F).
+  [MN408, p. 5] ».
+- **Figure** (I6, courbes couple / vitesse, 13,9 s) : « Voici Figure 1-2 Typical Speed vs Torque Curves [MN408, p. 8]. »,
+  figure affichée en grand.
+- **Doute sur la figure** (I5, schéma de raccordement du moteur immergeable) : 3 candidates proposées, la bonne
+  (Figure 2-2 AC Motor Connection Diagram [MN403, p. 10]) en premier.
+- **Hors sujet** (I8, purger un radiateur, 6,0 s) : « Je ne trouve pas cette information dans les manuels. »
+- **Erreur** (question 5, dégagement devant l'entrée d'air, 60,5 s) : « … doit être de **180 à 210 T** (en
+  millimètres) … » au lieu de 4" (100 mm) [MN408, p. 9].
+
+### Durée
+
+Choix de l'outil par le modèle : 1,5 à 22,5 s (médiane 11,7 s pour les valeurs, 2 à 3 s pour panne et figure).
+Recherche : 6 à 18 s, jusqu'à 57 s au premier appel ou après un secours (chargement des modèles). Réponses sans
+rédaction (panne, figure, hors sujet, équipement) : 6 à 28 s, 52 à 57 s quand le secours relance la recherche (7, N3). Réponses rédigées : 50 à 116 s (médiane 60 s), plus
+lentes qu'à l'étape précédente (23 à 38 s de rédaction) à cause de l'appel de choix et de `repeat_penalty` 1,15.
+
+## 9. Limites observées
+
+- **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
+  remplacé par le code), mais la rédaction reste peu fiable : valeur fausse (5), tableau recopié (9), réponse générale (C1, C6),
+  mauvaise page (1, C2). Il n'appelle aucun outil 3 fois sur 26.
+- **Pertinence** : trop stricte sur un verbe ou un nom général (« bourdonne », « appareil ») ; 2 refus à tort sur
+  8 inédites.
+- **Secours par mots-clés** : il peut remplacer un bon choix du modèle (I3).
+- **Traductions** : opus-mt-en-fr fait moins d'erreurs que le modèle 2B, mais il en reste ; le texte du manuel est
+  toujours affiché dessous, et 4 traductions sur 112 sont rejetées.
 - **Garde-fou** : il vérifie qu'un nombre et son unité existent dans les extraits, pas qu'ils s'appliquent à
-  l'élément demandé (question 2) ; il donne aussi des avertissements à tort quand le nombre et l'unité sont éloignés
-  dans l'extrait (« 1200 RPM », question 4). Il ne vérifie pas les numéros de page cités.
-- **Traduction et glossaire** : le glossaire couvre environ 90 termes ; un terme absent peut encore être mal traduit.
-- **OCR** : seules les images d'au moins 40 mots sont lues ; la mise en page des tableaux est perdue (lignes de texte).
-- **Vitesse** : sans GPU, 92 à 136 s pour décrire une image, 59 à 222 s par réponse (une régénération ajoute environ
-  une minute).
-- **Mémoire** : sur cette machine (7,7 Go de RAM, souvent moins de 1 Go libre), les modèles Ollama doivent être
-  déchargés avant CLIP ou l'OCR ; un passage de test a été bloqué par une mise en veille du PC, d'où les délais
-  maximaux ajoutés.
+  l'élément demandé (question 5) ; il ne vérifie les citations que si l'extrait cité ne contient aucun nombre.
+- **OCR** : seules les images d'au moins 40 mots sont lues ; la mise en page des tableaux est perdue.
+- **Mémoire et vitesse** : 8 Go de RAM sans GPU ; les modèles Ollama doivent être déchargés avant CLIP ou l'OCR.
 
-## 9. Améliorations possibles
+## 10. Améliorations possibles
 
-- Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet) pour la fidélité aux chiffres,
-  aux unités et aux citations.
-- Reranking des extraits fusionnés par un modèle de reranking (cross-encoder).
-- Vérifier aussi les citations : page citée présente parmi les sources, valeur trouvée dans l'extrait de cette page.
+- Pertinence : compter un terme absent comme bloquant seulement s'il est absent de tout le corpus ; ne pas refuser
+  une question qui déclenche la demande d'équipement.
+- Secours : ne remplacer le choix du modèle que si le code reconnaît la demande avec certitude (plusieurs mots-clés).
 - Réponse en deux temps pour un petit modèle : extraire d'abord la valeur et sa ligne de tableau, puis rédiger.
+- Vérifier chaque citation : la page citée contient la valeur de la phrase.
+- Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet).
 - GPU pour l'indexation et les réponses.
