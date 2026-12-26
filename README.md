@@ -28,6 +28,7 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L1.5 | Interface Streamlit | `app.py` (client de l'API) | terminé |
 | L1.6 | Rapport de tests documentaires et d'accès | [docs/tests_etape1.md](docs/tests_etape1.md), `tests/` | terminé |
 | L2.1, L2.2, L2.6 | Étape 2, tâche 1 : analyse de photo et réponses structurées | `rag/photo.py`, `rag/sortie.py`, `prompts/`, `tests/test_photo*.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | voir [Photo et réponses structurées](#photo-et-réponses-structurées) |
+| L2.3 | Étape 2, tâche 2 : jeu de données du reranker (1 101 exemples, rien d'entraîné) | `data/reranker/`, `scripts/jeu_reranker.py`, `tests/test_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) | voir [Jeu de données du reranker](#jeu-de-données-du-reranker) |
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -154,7 +155,7 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 125 tests, environ 3 min, aucun appel au modèle de rédaction
+uv run pytest -m "not modele"              # tests rapides : 138 tests, environ 3 min, aucun appel au modèle de rédaction
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -588,6 +589,35 @@ avec un numéro de version.
 4 clarifications, document interdit bloqué, texte piégé non suivi). Depuis la tâche 2, le sens affiché est la
 traduction relue de la ligne du manuel : les photos 01 et 12, comptées réussies alors que la phrase rédigée par le
 modèle était fausse, sont justes ([rapport](docs/tests_etape2.md)). Environ 100 à 170 s par photo sur CPU.
+
+## Jeu de données du reranker
+
+Étape 2, tâche 2 (livrable L2.3). Méthode, chiffres et limites : [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md).
+**Rien n'est entraîné.**
+
+`data/reranker/` : 1 101 questions en français, chacune avec un passage pertinent et un passage négatif difficile,
+tirés des 27 manuels **fictifs** de la base (aucun texte d'ABB ou de Pentair). 7 types (valeur, voyant, alarme,
+panne, entretien, procédure, sécurité), 140 à 210 exemples chacun.
+
+- **Séparation par équipement** : entraînement 783 (18 références, dont MTR205 v1 et v2), validation 158 et test 160
+  (4 références chacune) ; modèles de phrases différents dans chaque partie ; les questions de contrôle, inédites et
+  des photos ne sont jamais dans l'entraînement.
+- **Négatif difficile** : même tableau dans un autre modèle, autre édition, ou passage bien classé par la recherche
+  actuelle ; le code vérifie qu'il ne contient pas la réponse.
+- **Classement actuel** (20 premiers candidats enregistrés) : nDCG@5 0,821 en validation et 0,743 en test, MRR@10
+  0,906 et 0,902 ; bon passage absent des 20 : 0 et 1 fois.
+- **Contrôles** : `uv run pytest tests/test_reranker.py` (doublons, fuites, éléments inexistants, négatifs faux,
+  équilibre). Vérification humaine : `data/reranker/a_verifier.csv` (100 exemples, colonne `ok` à remplir, s'ouvre
+  dans Excel).
+- Régénérer : `uv run python scripts/jeu_reranker.py` (7 min, base et Ollama démarrés).
+
+Trois exemples (passages raccourcis) :
+
+| Question | Passage pertinent | Négatif difficile |
+|---|---|---|
+| En arrivant sur site, je vois le témoin lumineux orange clignotant sur le tableau de commande de la pompe PMP310 ; que dois-je comprendre ? (test, voyant) | PMP310, tableau 4-1 : « Orange · Flashing · Service interval reached: inspect seal and bearings » | PMP313, tableau 4-1 (autre modèle) : l'orange clignotant y a un autre sens |
+| A10 sur l'afficheur, c'est quoi ? (entraînement, alarme, sans équipement) | MTR201, tableau 4-2 : « A10 · Winding temperature high (PTC sensor) · Reduce load… » ; 10 passages de 5 manuels sont pertinents | MTR201, description de la figure 4-1 (bien classée par la recherche, affiche « STATUS A10 » sans en donner le sens) |
+| Je cherche l'intervalle de regraissage du moteur MTR205 v2, c'est combien ? (entraînement, valeur) | MTR205 v2, tableau 2-1 : « Regreasing interval · 2000 operating hours » | MTR205 v1, tableau 2-1 (autre édition) : « 3000 operating hours » |
 
 ## Utilisation
 
