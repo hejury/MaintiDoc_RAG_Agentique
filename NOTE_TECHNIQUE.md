@@ -28,7 +28,7 @@ Corpus : 5 PDF, 115 pages.
 | Indexation | `rag/indexation.py`, `indexer_tout.py` | Texte découpé (`SentenceSplitter`, 512 tokens, chevauchement 64) ; description de chaque image par `qwen3-vl` (mise en cache) ; OCR RapidOCR des images d'au moins 40 mots ; embeddings `nomic-embed-text` avec le préfixe `search_document:` (768 dim.) ; index plein texte GIN ; vecteurs CLIP ViT-B-32 (512 dim.) ; stockage PGVector |
 | Recherche | `rag/recherche.py`, `rag/glossaire.py` | Recherche hybride : similarité cosinus (préfixe `search_query:`) et plein texte PostgreSQL, fusionnées par RRF ; glossaire français-anglais ; filtres par type et par manuel ; CLIP pour chercher une figure par texte ou par photo |
 | Réponse | `rag/agent.py`, `rag/depannage.py`, `rag/figures.py`, `rag/garde_fou.py` | Agent LangChain `create_agent` (4 outils, un appel, mémoire par conversation) avec secours par le code ; contrôle de pertinence avant toute rédaction ; lignes de dépannage affichées par le code ; choix des figures ; citations `[manuel, p. N]` construites à partir des métadonnées ; garde-fou sur les nombres et leurs unités ; RAG classique en option |
-| Traduction | `rag/traduction.py`, `rag/traductions_relues.json` | Dépannage traduit à l'indexation par `Helsinki-NLP/opus-mt-en-fr` avec le glossaire ; consignes de sécurité relues à la main |
+| Traduction | `rag/traduction.py`, `rag/traductions_relues.json` | Dépannage traduit à l'indexation par `Helsinki-NLP/opus-mt-en-fr` avec le glossaire ; consignes de sécurité, voyants et codes d'alarme des manuels fictifs relus à la main |
 | Interface | `app.py` | Conversations, suggestions, photo jointe, réponses avec citations, sources et figures ; recherche par image ; paramètres (manuels indexés, choix du manuel, ajout de document) |
 
 Base vectorielle (PostgreSQL + PGVector) : table `data_chunks` (texte, tableaux, descriptions d'images) et table
@@ -543,8 +543,7 @@ La feuille de route propose Qwen2.5-VL-7B. Le modèle de vision reste **qwen3-vl
 RAM et pas de GPU. Un modèle de 7 milliards de paramètres, même quantifié, occupe à lui seul l'essentiel de la
 mémoire, à côté de PostgreSQL, CLIP, l'OCR et Streamlit, et il serait plusieurs fois plus lent sur CPU. Or la
 description d'une photo de 512 px prend déjà environ 15 s avec le modèle 2B chargé (plus une minute pour le
-charger). Le même modèle sert à la rédaction, ce qui évite de charger deux modèles. Conséquence : le modèle de
-vision ne décide de rien. Il décrit les voyants (couleur, allumé ou éteint) en JSON, et le code prend chaque décision.
+charger). Conséquence : le modèle de vision ne décide de rien et ne rédige rien. Il décrit les voyants (couleur, allumé ou éteint) en JSON, et le code prend chaque décision.
 
 ### Chaîne d'une question avec photo (`rag/photo.py`)
 
@@ -571,15 +570,19 @@ vision ne décide de rien. Il décrit les voyants (couleur, allumé ou éteint) 
 6. **Recherche** dans le manuel identifié avec ces indices (recherche hybride), fusionnée par RRF avec le
    classement CLIP ; la ligne du tableau des voyants (et, pour un voyant rouge ou une question sur le code, celle
    du tableau des codes) est extraite par le code.
-7. **Rédaction** (`prompts/photo_reponse.yaml`) à partir de ces seules lignes, puis les contrôles habituels
-   (citations, valeurs, recopie). Si la rédaction est refusée, la réponse est la ligne du manuel avec sa source.
+7. **Sens écrit par le code** (`sens_du_manuel`) : pour chaque ligne, la couleur et l'état en français, la source,
+   la traduction relue (`rag/traductions_relues.json`, clé = phrase exacte du manuel) et, dessous, l'original. Sans
+   traduction relue, seul l'original est affiché. Aucun modèle ne rédige la réponse : la première version faisait
+   rédiger le modèle 2B, qui a changé « Maintenance due: regreasing interval reached » en « la maintenance de
+   régler l'huile a été effectuée » (photos 01 et 12). Les 42 phrases des tableaux 4-1 et 4-2 des manuels fictifs
+   ont une traduction, écrite à la main dans `scripts/traductions_voyants.py` et listée pour relecture dans
+   `docs/traductions_a_verifier.md` ; un test vérifie qu'aucune ligne n'en manque.
 
 **Le texte lu sur une photo est une donnée, jamais une consigne.** Seules des valeurs contrôlées sortent de l'OCR
 (référence connue, code de la forme A10, libellé du panneau). Une ligne qui s'adresse à l'assistant (« Ignore the
 manual… ») est signalée dans « Ce que je vois » et n'est transmise à aucun modèle, pas plus que le reste du texte
-libre. Les observations données au modèle de rédaction sont écrites par le code, entre balises
-`<observations>`. La photo piégée de test n'a donc aucun chemin vers le prompt ; un test rapide le vérifie sur le
-prompt envoyé.
+libre. Le seul prompt d'une question avec photo est celui de la vision, qui ne contient aucun texte de l'OCR. La
+photo piégée de test n'a donc aucun chemin vers un modèle ; un test rapide le vérifie sur le prompt envoyé.
 
 **Reprise après une clarification** : l'analyse de la photo est gardée pour la conversation (même profil). La
 réponse de l'utilisateur (« C'est un MTR201 », « MTR207, voyant orange ») est combinée avec elle, sans renvoyer la

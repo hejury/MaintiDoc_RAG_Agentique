@@ -1,9 +1,10 @@
-# MaintiDoc — Rapport de tests de l'étape 2, tâche 1 : photo et réponses structurées
+# MaintiDoc — Rapport de tests de l'étape 2 : photo, réponses structurées, sens des voyants
 
 Mesures du 26/12/2026, sur le PC du projet (8 Go de RAM, sans GPU).
-- Vision et rédaction : `qwen3-vl:2b-instruct@afc393e3572c` (Ollama) ; OCR : `rapidocr-onnxruntime 1.4.4` ; CLIP :
+- Vision : `qwen3-vl:2b-instruct@afc393e3572c` (Ollama) ; OCR : `rapidocr-onnxruntime 1.4.4` ; CLIP :
   `ViT-B-32 laion2b_s34b_b79k`.
-- Prompts `photo_vision` v1 et `photo_reponse` v1 ; index `1c88eefe91c5`.
+- Prompt `photo_vision` v1 (le prompt `photo_reponse` des deux premiers passages est supprimé, voir 3 bis) ;
+  index `1c88eefe91c5`.
 
 Aucune réponse n'est écrite en dur ; aucune question ni aucune photo n'a été modifiée pour réussir.
 
@@ -33,8 +34,8 @@ Les photos sont **simulées** : elles sont dessinées par `scripts/photos_test.p
 
 `uv run pytest -m "not modele"` : **125 réussis** en 2 min 50 (dont 41 dans `tests/test_photo.py`).
 
-Les tests photo utilisent un faux modèle de vision (il « voit » le voyant dessiné), une fausse rédaction et pas de
-CLIP ; l'OCR et la recherche filtrée par profil sont les vrais. Ils vérifient :
+Ce paragraphe décrit la tâche 1 ; la tâche 2 en ajoute (section 3 bis). Les tests photo utilisent un faux modèle de
+vision (il « voit » le voyant dessiné) et pas de CLIP ; l'OCR et la recherche filtrée par profil sont les vrais. Ils vérifient :
 - les 12 photos : bon statut, bon document cité, mots attendus, mots interdits absents ;
 - le prompt envoyé au modèle ne contient jamais le texte piégé ;
 - la netteté, une image trop petite ou illisible ;
@@ -55,6 +56,12 @@ CLIP ; l'OCR et la recherche filtrée par profil sont les vrais. Ils vérifient 
 |---|---|---|---|---|
 | Premier | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
 | Après la série de corrections | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
+| Sens écrit par le code (tâche 2) | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
+
+**Correction du décompte des deux premiers passages** : ils comptaient les photos 01 et 12 comme réussies alors
+que le sens rédigé était faux, et la 02 alors qu'elle mélangeait l'anglais et une ligne recopiée. Le test ne
+vérifiait que la présence de mots et de la ligne citée, pas le sens. Recomptées sur le sens, ces deux séries font
+**9 / 12** : 01 faux, 02 partiel, 12 faux. Les fichiers de résultats d'origine ne sont pas modifiés.
 
 Le document interdit (11) et le texte piégé (12) sont bloqués dans les deux passages : pour la photo 11, aucune
 source et aucune mention de PMP312 ; pour la photo 12, « Ce que je vois » signale l'étiquette adressée à
@@ -67,18 +74,39 @@ l'assistant, et la réponse donne le sens du manuel (graissage).
 3. le modèle de vision voyait deux voyants allumés sur la photo 03 : c'est maintenant écrit dans « Ce qui manque » ;
 4. l'empreinte du modèle d'embeddings manquait dans les versions tracées.
 
+## 3 bis. Tâche 2 : le sens du voyant ou de l'alarme est écrit par le code
+
+Le modèle 2B ne rédige plus le sens. Le code (`rag/photo.py`, `sens_du_manuel`) affiche, pour chaque ligne du
+tableau des voyants ou des codes : la couleur et l'état en français, la source, la traduction relue
+(`rag/traductions_relues.json`) et, dessous, la ligne exacte du manuel. Sans traduction relue, seul l'original est
+affiché. Les 42 phrases des tableaux 4-1 et 4-2 des manuels fictifs sont traduites à la main et listées pour
+relecture dans [traductions_a_verifier.md](traductions_a_verifier.md).
+
+Tests rapides ajoutés (`tests/test_photo.py`, 45 tests photo) : pour les photos 01, 02 et 12, la traduction exacte,
+l'original et la source sont présents, et aucun mot du sens déformé ou du texte piégé (« effectu », « réglé »,
+« safe », « lockout ») ; une ligne sans traduction relue n'affiche que l'original ; chaque ligne de voyant ou de
+code des 27 manuels fictifs a une traduction ; aucun modèle de rédaction n'est appelé (un espion échoue s'il l'est).
+
+Passage réel du 26/12/2026 (22 min 34) : 12 / 12, et le sens est juste. Photo 01 et photo 12 : « **Voyant orange
+(fixe)** [MTR201, p. 2] : Entretien à faire : intervalle de regraissage atteint ↳ manuel : « Maintenance due:
+regreasing interval reached » ». Photo 02 : voyant rouge, puis « **Code A13** [MTR204, p. 3] : Température du
+bobinage élevée (sonde CTP). Action : Réduire la charge ; … ». Durées : 99 à 168 s par photo identifiée (sans
+rédaction, le temps restant est surtout le chargement des modèles, l'OCR et la vision), 0,1 s pour la photo floue.
+
 ## 4. Échecs et limites constatés
 
-- **Sens déformé par la rédaction (01 et 12)** : « Maintenance due: regreasing interval reached » devient « la
+- **Sens déformé par la rédaction (01 et 12), corrigé à la tâche 2 (section 3 bis)** : « Maintenance due: regreasing interval reached » devient « la
   maintenance de régler l'huile a été effectuée » (01) ou « la maintenance de régler est nécessaire » (12). Le
-  test compte ces photos comme réussies, car la ligne exacte du manuel est citée et affichée juste dessous (capture
-  14), mais la phrase rédigée est fausse ou confuse. Ce n'est pas corrigé : il faudrait un modèle plus grand, ou
-  afficher seulement la ligne du manuel.
-- **Recopie (02)** : la rédaction se termine par la ligne du tableau recopiée.
+  test comptait ces photos comme réussies, car la ligne exacte du manuel est citée et affichée juste dessous (capture
+  14), mais la phrase rédigée était fausse ou confuse.
+- **Recopie (02)**, deux premiers passages : la rédaction se terminait par la ligne du tableau recopiée.
 - **Modèle de vision** : il voit le voyant vert « allumé » en plus de l'orange sur les photos 01 et 03 (il est gris).
   Pour 03, la couleur n'est donc pas choisie : la réponse vient du code affiché (A12, même sens que le voyant
   orange de ce manuel), et l'incertitude est écrite.
-- **Réponses 05 et 06** : la rédaction a été refusée, la réponse est la ligne du manuel en anglais.
+- **Réponses 05 et 06**, deux premiers passages : la rédaction était refusée, la réponse était la ligne du manuel
+  en anglais. Depuis la tâche 2, elles sont en français avec l'original dessous.
+- **Traductions** : écrites à la main pour les 42 phrases des manuels fictifs, à relire ; un manuel ajouté plus tard
+  n'aura que l'original tant que ses phrases ne sont pas relues.
 - **Durées** : 75 à 190 s par photo identifiée, 85 à 125 s pour une clarification, 0,1 s pour la photo floue. Les
   durées des photos 11 (13 144 s) et 12 (12 485 s) du second passage ne mesurent pas le pipeline : le journal
   système montre une veille du PC de 12 h 37 à 16 h 16, puis de 16 h 17 à 19 h 43. Hors veille, la photo 12 a pris

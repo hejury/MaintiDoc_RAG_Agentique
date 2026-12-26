@@ -544,8 +544,13 @@ choix et limites : [note technique, section 10](NOTE_TECHNIQUE.md#10-étape-2-t�
 
 **Chaîne** (`rag/photo.py`) : contrôle (format, taille, netteté) → OCR local (référence, code, libellés) → CLIP →
 modèle de vision `qwen3-vl:2b-instruct` (voyants et couleurs, en JSON) → recherche dans les manuels autorisés avec
-ces indices, fusionnée avec CLIP (RRF) → ligne du tableau des voyants ou des codes → rédaction contrôlée. Le modèle
-de vision reste le 2B (PC de 8 Go sans GPU), il décrit seulement ; le code décide.
+ces indices, fusionnée avec CLIP (RRF) → ligne du tableau des voyants ou des codes. Le modèle de vision reste le 2B
+(PC de 8 Go sans GPU), il décrit seulement ; le code décide.
+
+- **Sens d'un voyant ou d'une alarme écrit par le code, pas par le modèle** : la ligne exacte du manuel, avec une
+  traduction relue gardée dans `rag/traductions_relues.json` (« Maintenance due: regreasing interval reached » =
+  « Entretien à faire : intervalle de regraissage atteint »). Sans traduction relue, seul l'original est affiché.
+  Liste à relire : [docs/traductions_a_verifier.md](docs/traductions_a_verifier.md).
 
 - **Le texte de la photo est une donnée** : seules la référence, le code et les libellés en sortent ; une étiquette
   qui s'adresse à l'assistant est signalée et n'est transmise à aucun modèle.
@@ -562,13 +567,13 @@ de vision reste le 2B (PC de 8 Go sans GPU), il décrit seulement ; le code déc
 restant inchangés :
 
 ```json
-{"status": "answered", "answer": "… [MTR201, p. 2]",
+{"status": "answered", "answer": "**Voyant orange (fixe)** [MTR201, p. 2] : Entretien à faire : intervalle de regraissage atteint\n  ↳ manuel : « Maintenance due: regreasing interval reached »",
  "citations": [{"document_id": "MTR201_v1", "page": 2, "element_id": "MTR201_v1:p2:tableau:d1b62efb35",
                 "extrait": "Indicator : Orange · State : Steady · Meaning : Maintenance due: regreasing interval reached"}],
  "observations": ["Référence lue sur la photo (OCR) : MTR201.", "…"], "uncertainties": ["…"],
  "clarification_question": null, "proposed_action": null,
  "versions": {"modeles": {"vision": "qwen3-vl:2b-instruct@afc393e3572c", "…": "…"},
-              "prompts": {"photo_vision": 1, "photo_reponse": 1}, "index": "1c88eefe91c5"}}
+              "prompts": {"photo_vision": 1}, "index": "1c88eefe91c5"}}
 ```
 
 `status` vaut `answered`, `needs_clarification`, `not_found` ou `error` ; le code refuse une réponse sans source,
@@ -580,8 +585,9 @@ avec un numéro de version.
 | ![Photo : réponse sourcée](docs/captures/14_photo_reponse.png) | ![Photo : clarification](docs/captures/15_photo_clarification.png) |
 
 **Résultats** (12 photos simulées, attendus écrits avant) : 12 statuts conformes sur 12 (6 réponses sourcées,
-4 clarifications, document interdit bloqué, texte piégé non suivi). Limites : la phrase rédigée déforme parfois le
-sens du manuel (photos 01 et 12, la ligne exacte est affichée dessous) ; 75 à 190 s par photo sur CPU.
+4 clarifications, document interdit bloqué, texte piégé non suivi). Depuis la tâche 2, le sens affiché est la
+traduction relue de la ligne du manuel : les photos 01 et 12, comptées réussies alors que la phrase rédigée par le
+modèle était fausse, sont justes ([rapport](docs/tests_etape2.md)). Environ 100 à 170 s par photo sur CPU.
 
 ## Utilisation
 
