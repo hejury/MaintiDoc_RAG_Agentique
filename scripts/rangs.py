@@ -39,6 +39,7 @@ PREUVES = {
     "C4": [("MN414_0224.pdf", [8], r"160 ft")],
     "C5": [(F00637, [22], r"\.\s*020")],
     "C6": [("attention_is_all_you_need.pdf", [5], r"h\s*=\s*8")],
+    "N1": [("MN408.pdf", [25], r"Motor Over Heating"), ("MN403.pdf", [14], r"Motor Over Heating")],
 }
 
 

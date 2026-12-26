@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25 17:11",
+  "date": "2026-12-26 00:01",
   "termine": true,
   "questions": [
     {
@@ -10,25 +10,37 @@
       "page_attendue": [
         "[MN403, p. 13]"
       ],
-      "obtenu": "Lorsque la plaque signalétique ne spécifie aucun lubrifiant pour les roulements, il est recommandé d'utiliser le lubrifiant indiqué sur le nom de plat du moteur. Si ce lubrifiant n'est pas mentionné, l'information suivante peut être consultée dans un manuel technique :\n\nPour les roulements fonctionnant à température ambiante entre –25°C et +65°C, il est recommandé d'utiliser **Chevron Black Pearl EP N-2**.\n\n[MN403, p. 13]  \nLubrification des roulements : Le lubrifiant doit être choisi selon le nom de plat du moteur. Si aucun lubrifiant n'est spécifié sur la plaque signalétique, il est recommandé d'utiliser **Chevron Black Pearl EP N-2** pour les roulements fonctionnant à température ambiante entre –25°C et +65°C.\n\n[MN408, p. 26]  \nLubrification des roulements : Le lubrifiant doit être choisi selon le nom de plat du moteur. Si aucun lubrifiant n'est spécifié sur la plaque signalétique, il est recommandé d'utiliser **Chevron Black Pearl EP N-2** pour les roulements fonctionnant à température ambiante entre –25°C et +65°C.\n\n[MN408, p. 5]  \nLubrification des roulements : Le lubrifiant doit être choisi selon le nom de plat du moteur. Si aucun lubrifiant n'est spécifié sur la plaque signalétique, il est recommandé d'utiliser **Chevron Black Pearl EP N-2** pour les roulements fonctionnant à température ambiante entre –25°C et +65°C.\n\n[MN408, p. 13]  \nLubrification des roulements : Le lubrifiant doit être choisi selon le nom de plat du moteur. Si aucun lubrifiant n'est spécifié sur la plaque signalétique, il est recommandé d'utiliser **Chevron Black Pearl EP N-2** pour les roulements fonctionnant à température ambiante entre –25°C et +65°C.\n\n[MN408, p. 13]  \nLubrification des roulements : Le lubrifiant doit être choisi selon le nom de plat du moteur. Si aucun lubrifiant n'est spécifié sur la plaque signalétique, il est recommandé d'utiliser **Chevron Black Pearl EP N-2** pour les roulements fonctionnant à température ambiante entre –25°C et +65°C.\n\n[MN408, p. 13]  \nLubrification des roulements : Le",
+      "obtenu": "[MN408, p. 26] La plaque signalétique ne spécifie pas le lubrifiant à utiliser. Pour les roulements, il est recommandé d'utiliser un lubrifiant qui correspond au type de roulement et aux conditions de fonctionnement du moteur.\n\n[MN408, p. 26] Le lubrifiant pour les roulements doit être choisi selon le type de roulement et la température de service. Si aucune indication n'est fournie sur la plaque signalétique, il est conseillé d'utiliser un lubrifiant recommandé par l'entreprise ou spécifié dans le manuel.\n\n[MN408, p. 26] Pour les roulements anti-friction et pour les séparateurs de coulisse, utiliser des lubrifiants compatibles avec Polyrex EM (comme Texaco Polystar, Rykon Premium #2, Chevron SRI #2, Mobilith SHC-100, Pennzoil Pennzlube EM-2, Chevron Black Pearl, Darmex 707 et Darmex 711, Petro-Canada Peerless LLG). Pour les roulements anti-friction de type Sleeve, utiliser des lubrifiants spécifiques comme Texaco Polystar ou Rykon Premium #2.\n\n[MN408, p. 26] Le lubrifiant doit être compatible avec le lubrifiant déjà présent dans le moteur et ne pas provoquer une dégradation du système de lubrification.\n\n[MN408, p. 26] Pour les roulements anti-friction, il est recommandé d'utiliser un lubrifiant qui correspond à la température de service et au type de roulement. Si aucune indication n'est fournie sur la plaque signalétique, le technicien doit consulter l'entreprise ou son distributeur pour obtenir une liste des lubrifiants autorisés.\n\n[MN408, p. 26] Pour les roulements anti-friction et séparateurs de coulisse, il est recommandé d'utiliser un lubrifiant qui correspond à la température de service et au type de roulement. Si aucune indication n'est fournie sur la plaque signalétique, le technicien doit consulter l'entreprise ou son distributeur pour obtenir",
       "sources": [
         "[MN403, p. 13] (texte)",
-        "[MN408, p. 22] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 27] (texte)",
         "[MN408, p. 26] (texte)",
+        "[MN408, p. 22] (texte)",
         "[MN408, p. 5] (texte)",
-        "[MN403, p. 14] (texte)"
+        "[MN408, p. 23] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(lubrifiant pour roulements sans indication sur la plaque signalétique)"
+        "type : procédure",
+        "agent : chercher_procedure"
       ],
-      "duree_s": 146.2,
-      "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "partiel",
-      "remarque": "Chevron Black Pearl EP N-2 [MN403, p. 13] juste, mais le même paragraphe est répété avec des citations inventées [MN408, p. 26], [MN408, p. 5], [MN408, p. 13]."
+      "duree_s": 113.9,
+      "verdict": "partiel",
+      "type": "procédure",
+      "extrait_direct": false,
+      "choix": "agent : chercher_procedure",
+      "duree_choix_s": 17.1,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.74,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 8.6,
+      "duree_redaction_s": 88.1,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Black Pearl EP N-2 non donné comme réponse : texte général de MN408 p. 26 et liste de graisses compatibles où figure « Chevron Black Pearl » ; phrases répétées."
     },
     {
       "id": "C2",
@@ -38,25 +50,39 @@
       "page_attendue": [
         "[MN408, p. 21]"
       ],
-      "obtenu": "Les moteurs Baldor sont prégraissés en usine avec une graisse de type Polyrex EM (Exxon Mobil) ou comme indiqué sur le nomplaque. Pour la lubrification des roues à billes, il est recommandé d'utiliser un produit compatible.\n\nLa graisse utilisée pour les moteurs Baldor lors de leur fabrication est **Polyrex EM** [MN408, p. 21]. Cette information concerne le type de graisse utilisé en usine et ne fait pas référence à une autre graisse spécifique comme celle mentionnée dans la description du manuel.\n\nIl n'y a aucune indication que les moteurs Baldor soient prégraissés avec un produit différent de Polyrex EM [MN408, p. 21]. La recherche indique également qu'il est recommandé d'utiliser des lubrifiants compatibles comme Mobil PolyrexEM ou Texaco Premium RB pour les conditions ambiantes entre −15 °F et 120 °F.\n\nIl n'y a pas de mention spécifique à la graisse utilisée en usine dans le manuel [MN408, p. 21] qui indique que Polyrex EM est l'unique lubrifiant recommandé pour les moteurs Baldor lors de leur fabrication. La recherche ne fournit aucune information sur une autre graisse spécifique.\n\nJe ne trouve pas cette information dans les manuels.",
+      "obtenu": "Les moteurs Baldor sont prégraissés en usine avec des lubrifiants spécifiques, tels que Polyrex EM (Exxon Mobil) ou ceux indiqués sur le nom de l'appareil. Les autres options mentionnées dans les manuels ne doivent pas être utilisées sans vérification d'compatibilité.\n\nPour la graissage en usine:\n- La graisse recommandée est **Polyrex EM**.\n- Pour des moteurs avec une indication spécifique sur le nom de l'appareil, il faut consulter le produit mentionné. [MN408, p. 23]",
       "sources": [
         "[MN408, p. 23] (texte)",
         "[MN408, p. 24] (texte)",
         "[MN408, p. 21] (texte)",
         "[MN408, p. 21] (texte)",
-        "[MN403, p. 14] (texte)",
-        "[MN403, p. 7] (texte)"
+        "[MN403, p. 14] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur Baldor graissage en usine)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 111.0,
-      "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "juste",
-      "remarque": "Polyrex EM (Exxon Mobil) [MN408, p. 21] ; réponse longue et dernière phrase « Je ne trouve pas… » contradictoire."
+      "duree_s": 70.0,
+      "verdict": "partiel",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 15.8,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.844,
+        "couverture": 0.8,
+        "termes_absents": [
+          "factori"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 10.1,
+      "duree_redaction_s": 44.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "partiel",
+      "remarque": "Polyrex EM juste, mais citée [MN408, p. 23] au lieu de p. 21."
     },
     {
       "id": "C3",
@@ -67,23 +93,37 @@
         "[MN408, p. 5]",
         "[MN403, p. 7]"
       ],
-      "obtenu": "La température de stockage d'un moteur électrique doit être maintenue entre 10 °C (50 ºF) et 49 °C (120 ºF).  \n[MN408, p. 5]",
+      "obtenu": "Les températures de stockage d'un moteur électrique doivent être maintenues entre 10°C (50°F) et 49°C (120°F). [MN408, p. 5]",
       "sources": [
         "[MN408, p. 5] (texte)",
         "[MN408, p. 5] (texte)",
         "[MN403, p. 7] (texte)",
         "[MN408, p. 18] (texte)",
-        "[MN408, p. 4] (texte)",
-        "[MN408, p. 16] (texte)"
+        "[MN408, p. 4] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur électrique, temperature de stockage avant mise en service)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 78.3,
+      "duree_s": 59.4,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 11.7,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.828,
+        "couverture": 0.86,
+        "termes_absents": [
+          "put"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 15.1,
+      "duree_redaction_s": 32.6,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
       "remarque": "10 °C (50 °F) à 49 °C (120 °F) [MN408, p. 5]."
     },
@@ -95,25 +135,37 @@
       "page_attendue": [
         "[MN414_0224, p. 8]"
       ],
-      "obtenu": "La profondeur d'immersion maximale pour le moteur de pompe submersible à garniture tandem doit ne pas dépasser 160 ft (49 m) en profondeur ou 100 PSI (690 kpas) au niveau du couvercle extérieur du moteur. Pour les modèles avec système de séparation des joints, la pression maximale est de 15 PSI (103 kpa). Cette information est mentionnée dans le manuel [MN414_0224, p. 8].",
+      "obtenu": "La profondeur d'immersion maximale qui ne doit pas être dépassée est de 160 pieds (49 mètres) ou 100 PSI (690 kPa) pour les moteurs submersibles avec système de garniture tandem. Cette limite concerne la sous-marine et l’installation du moteur, selon le manuel MN414, p. 8. [MN414, p. 7] [MN414, p. 8]",
       "sources": [
-        "[MN414_0224, p. 8] (texte)",
-        "[MN414_0224, p. 7] (texte)",
+        "[MN414, p. 7] (texte)",
+        "[MN414, p. 8] (texte)",
         "[MN403, p. 11] (texte)",
-        "[MN414_0224, p. 1] (texte)",
-        "[MN414_0224, p. 10] (texte)",
-        "[MN414_0224, p. 7] (texte)"
+        "[MN414, p. 1] (texte)",
+        "[MN414, p. 10] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur de pompe submersible à garniture tandem)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 80.8,
+      "duree_s": 60.0,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 12.7,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.721,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.0,
+      "duree_redaction_s": 36.2,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
-      "remarque": "160 ft (49 m) ou 100 PSI (690 kPa) [MN414_0224, p. 8] ; toutes les valeurs sont dans l'extrait."
+      "remarque": "160 ft (49 m) et 100 PSI (690 kPa), p. 8 citée (avec p. 7)."
     },
     {
       "id": "C5",
@@ -123,28 +175,37 @@
       "page_attendue": [
         "[f00637-frame-mounted-centrfugal-pump-iom, p. 22]"
       ],
-      "obtenu": "À partir du jeu entre le moyeu de la roue et la bague d'usure de la volute, il faut remplacer la bague d'usure si l’espacement est plus que 0,020” sur un côté.",
+      "obtenu": "1. [f00637, p. 22] Si la clearance entre le moyeu de l’impeller et la bague d’usure de la volute est plus que.020”, il faut remplacer la bague d'usure.",
       "sources": [
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 22] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 29] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 28] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 23] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 21] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 23] (texte)"
+        "[f00637, p. 22] (texte)",
+        "[f00637, p. 29] (image)",
+        "[f00637, p. 28] (image)",
+        "[f00637, p. 23] (texte)",
+        "[f00637, p. 21] (texte)"
       ],
-      "figures": [
-        "f00637-frame-mounted-centrfugal-pump-iom_p29_fig1.png",
-        "f00637-frame-mounted-centrfugal-pump-iom_p28_fig1.png"
-      ],
+      "figures": [],
       "outils": [
-        "repli : RAG classique"
+        "type : procédure",
+        "secours : chercher_panne incohérent avec « procédure »"
       ],
-      "duree_s": 108.1,
-      "verdict": "partiel",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "partiel",
-      "remarque": "Plus de 0,020\" de chaque côté : juste, mais aucune page citée."
+      "duree_s": 57.0,
+      "verdict": "juste",
+      "type": "procédure",
+      "extrait_direct": false,
+      "choix": "secours : chercher_panne incohérent avec « procédure »",
+      "duree_choix_s": 12.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.777,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 15.1,
+      "duree_redaction_s": 29.8,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Plus de .020\" [f00637, p. 22] ; termes anglais laissés (clearance)."
     },
     {
       "id": "C6",
@@ -154,26 +215,45 @@
       "page_attendue": [
         "[attention_is_all_you_need, p. 5]"
       ],
-      "obtenu": "Le Transformer utilise h = 8 têtes d'attention en parallèle [attention_is_all_you_need, p. 5]. Pour chaque tête, la dimension de sortie est dk = dv = dmodel/h = 64. Le total des calculs est similaire à celui d'une attention simple avec une dimension complète [attention_is_all_you_need, p. 5].",
+      "obtenu": "Le Transformer utilise plusieurs têtes d’attention en parallèle.\nLa figure 2 (à gauche) montre la méthode du produit scalaire normalisé, et la figure 2 (à droite) illustre l’architecture de l'attention multi-têtes qui fonctionne en parallèle pour traiter différentes séquences ou éléments distincts.\nLa description de la figure indique que les couches linéaires suivantes traitent ce résultat final.\nLa structure du modèle est composée d'une série de transformations et d'attribution, avec des opérations MatMul qui sont multipliées par une valeur V pour produire le résultat final.\nLe Transformer utilise donc plusieurs têtes d’attention en parallèle dans son architecture.\nLe nombre exact dépend de la configuration du modèle spécifique (comme GPT ou T5), mais il est généralement indiqué comme un paramètre technique dans les manuels, et l'information n'est pas directement fournie ici. [Attention, p. 9] [Attention, p. 4]",
       "sources": [
-        "[attention_is_all_you_need, p. 4] (image)",
-        "[attention_is_all_you_need, p. 9] (texte)",
-        "[attention_is_all_you_need, p. 2] (texte)",
-        "[attention_is_all_you_need, p. 3] (image)",
-        "[attention_is_all_you_need, p. 4] (image)",
-        "[attention_is_all_you_need, p. 5] (texte)"
+        "[Attention, p. 9] (texte)",
+        "[Attention, p. 4] (image)",
+        "[Attention, p. 3] (image)",
+        "[Attention, p. 2] (texte)",
+        "[Attention, p. 4] (image)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(le Transformer et les têtes d'attention)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 60.9,
-      "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "juste",
-      "remarque": "h = 8 [attention_is_all_you_need, p. 5]."
+      "duree_s": 88.0,
+      "verdict": "faux",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 22.5,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.788,
+        "couverture": 0.6,
+        "termes_absents": [
+          "mani",
+          "simultan"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.7,
+      "duree_redaction_s": 53.7,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "h = 8 absent : « plusieurs têtes », puis « le nombre exact dépend de la configuration »."
     }
   ],
-  "regle_relecture": "juste : valeur attendue et page attendue citée, sans valeur ni source fausse ; partiel : valeur attendue présente mais avec une erreur (conversion ou valeur inventée, valeur d'un autre élément, citation fausse ou page attendue non citée) ; faux : valeur attendue absente ; échec : pas de réponse en 15 min."
+  "bilan_relu": {
+    "faux": 2,
+    "partiel": 1,
+    "juste": 3
+  }
 }

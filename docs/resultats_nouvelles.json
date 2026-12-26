@@ -1,0 +1,339 @@
+{
+  "date": "2026-12-26 00:10",
+  "termine": true,
+  "questions": [
+    {
+      "id": "N1",
+      "manuel": "MN408 / MN403 (dépannage)",
+      "question": "Le moteur chauffe trop, que faire ?",
+      "attendu": "Motor Over Heating : surcharge (comparer l'intensité mesurée à la plaque, réduire la charge), ventilation (vérifier le ventilateur, nettoyer le moteur), tension déséquilibrée ou monophasage (vérifier chaque phase)…",
+      "page_attendue": [
+        "[MN408, p. 25]",
+        "[MN403, p. 14]"
+      ],
+      "obtenu": "**Problème : Surchauffe des moteurs** [MN403, p. 14] [MN408, p. 25]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Surcharge. Comparer les amplis réels (mesurés) avec la cote plaque signalétique.** → Localiser et enlever la source de frottement excessif dans le moteur ou la charge. Réduire la charge ou le remplacement par un moteur de plus grande capacité. [MN403, p. 14]\n  ↳ manuel : « Overload. Compare actual amps (measured) with nameplate rating. → Locate and remove source of excessive friction in motor or load. Reduce load or replace with motor of greater capacity. »\n- **Marche en monophasé.** → Vérifier le courant à toutes les phases (doit être approximativement égal) pour isoler et corriger le problème. [MN403, p. 14]\n  ↳ manuel : « Single Phasing. → Check current at all phases (should be approximately equal) to isolate and correct the problem. »\n- **Mauvaise ventilation.** → Vérifiez le ventilateur de refroidissement externe pour être sûr que l'air se déplace correctement sur les ailettes de refroidissement. L'accumulation excessive de saleté sur le moteur. Moteur propre. [MN403, p. 14]\n  ↳ manuel : « Improper ventilation. → Check external cooling fan to be sure air is moving properly across cooling fins. Excessive dirt build-up on motor. Clean motor. »\n- **Tension déséquilibrée.** → Vérifier la tension à toutes les phases (doit être approximativement égale) pour isoler et corriger le problème. [MN403, p. 14]\n  ↳ manuel : « Unbalanced voltage. → Check voltage at all phases (should be approximately equal) to isolate and correct the problem. »\n- **Rotor frottant sur le stator.** → Check airgap clearance and bearings. Tighten Thru Bolts. [MN403, p. 14]\n  ↳ manuel : « Rotor rubbing on stator. → Check airgap clearance and bearings. Tighten Thru Bolts. »\n- **Surtension ou sous tension.** → Vérifiez la tension d'entrée à chaque phase du moteur. [MN403, p. 14]\n  ↳ manuel : « Over voltage or under voltage. → Check input voltage at each phase to motor. »\n- **Ouvrir l'enroulement du stator.** → Vérifier la résistance du stator aux trois phases pour l'équilibre. [MN403, p. 14]\n  ↳ manuel : « Open stator winding. → Check stator resistance at all three phases for balance. »\n- **Enroulement à la terre.** → Effectuer des essais et des réparations diélectriques au besoin. [MN403, p. 14]\n  ↳ manuel : « Grounded winding. → Perform dielectric test and repair as required. »\n- **Mauvaises connexions.** → Inspecter toutes les connexions électriques pour une bonne terminaison, dégagement, résistance mécanique et continuité électrique. Reportez-vous au diagramme de connexion de la tête du moteur. [MN403, p. 14]\n  ↳ manuel : « Improper connections. → Inspect all electrical connections for proper termination, clearance, mechanical strength and electrical continuity. Refer to motor lead connection diagram. »\n\n⚠ **Consigne de sécurité** [MN403, p. 13] : ATTENTION: Ne touchez pas les connexions électriques avant de vous assurer que l'alimentation a été déconnectée. Les chocs électriques peuvent causer des blessures graves ou mortelles.\n  ↳ manuel : « WARNING: Do not touch electrical connections before you first ensure that power has been disconnected. Electrical shock can cause serious or fatal injury. »",
+      "sources": [
+        "[MN403, p. 14] (depannage)",
+        "[MN408, p. 25] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "agent : chercher_panne"
+      ],
+      "duree_s": 27.5,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "agent : chercher_panne",
+      "duree_choix_s": 9.5,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.81,
+        "couverture": 0.5,
+        "termes_absents": [
+          "overh"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 17.9,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "partiel",
+      "remarque": "Bon symptôme et bonnes causes [MN403, p. 14] ; traduction fausse « amps » → « amplis », « Surchauffe des moteurs »."
+    },
+    {
+      "id": "N2",
+      "manuel": "f00637 (dépannage)",
+      "question": "Ma pompe tourne mais ne donne pas d'eau, que dois-je vérifier ?",
+      "attendu": "Pump runs, but no water delivered : débit obstrué (retirer l'obstruction), pompe non amorcée (réamorcer, chercher les fuites d'air à l'aspiration), pression demandée trop haute (vanne de refoulement fermée), obstruction à l'aspiration",
+      "page_attendue": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 30]",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 31]"
+      ],
+      "obtenu": "**Problème : Pompes, mais pas d'eau livrée** [f00637, p. 31] [f00637, p. 30]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Pompe non amorcée** → Réamorcer. Inspecter le système d'aspiration pour détecter les fuites d'air. [f00637, p. 31]\n  ↳ manuel : « Pump not primed → Reprime. Inspect suction system for air leaks. »\n- **La pression requise par le système au débit prévu dépasse la pression nominale de la pompe** → Comparer la pression et le débit de la pompe à la courbe caractéristique de la pompe. Vérifier si la vanne est fermée ou partiellement fermée dans le système de tuyauterie de refoulement. [f00637, p. 31]\n  ↳ manuel : « Pressure required by system at design flow rate exceeds pressure rating of pump → Compare pump pressure and flow rate against pump characteristic curve. Check for closed or partially closed valve in discharge piping system. »\n- **Obstruction dans les conduites d'aspiration** → Localiser et supprimer l'obstruction. [f00637, p. 31]\n  ↳ manuel : « Obstruction in suction piping → Locate and remove obstruction. »\n- **Débit à travers la pompe complètement ou partiellement obstrué** → Localiser et supprimer l'obstruction. Consultez les instructions de réparation pour le démontage. [f00637, p. 30]\n  ↳ manuel : « Flow through pump completely or partially obstructed → Locate and remove obstruction. Refer to Repair Instructions for disassembly. »\n\n⚠ **Consigne de sécurité** [f00637, p. 17] : Tension dangereuse. Peut choquer, brûler ou causer la mort. Débranchez l'alimentation pour pomper avant l'entretien. Ne tentez pas de changer de câblage sans avoir d'abord débranché la puissance de la pompe.\n  ↳ manuel : « Hazardous voltage. Can shock, burn, or cause death. Disconnect power to pump before servicing. Do not attempt any wiring changes without first disconnecting power to pump. »",
+      "sources": [
+        "[f00637, p. 31] (depannage)",
+        "[f00637, p. 30] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "agent : chercher_panne"
+      ],
+      "duree_s": 11.2,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "agent : chercher_panne",
+      "duree_choix_s": 2.9,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.766,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 8.2,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "partiel",
+      "remarque": "Les 4 causes justes [f00637, p. 30-31] ; titre mal traduit « Pompes, mais pas d'eau livrée » (« Pump runs » perdu)."
+    },
+    {
+      "id": "N3",
+      "manuel": "MN408 / MN403 (dépannage)",
+      "question": "Le moteur ne démarre pas, que dois-je vérifier ?",
+      "attendu": "Motor will not start : problème de ligne (monophasage au démarreur) ; vérifier la source d'alimentation, les protections de surcharge, les fusibles, les commandes",
+      "page_attendue": [
+        "[MN408, p. 25]",
+        "[MN403, p. 14]"
+      ],
+      "obtenu": "**Problème : Le moteur ne démarre pas** [MN403, p. 14] [MN408, p. 25]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Habituellement causé par des problèmes de ligne, comme, marche en monophasé au démarreur.** → Vérifiez la source d'énergie. Vérifier les surcharges, les fusibles, les commandes, etc. [MN403, p. 14]\n  ↳ manuel : « Usually caused by line trouble, such as, single phasing at the starter. → Check source of power. Check overloads, fuses, controls, etc. »\n\n⚠ **Consigne de sécurité** [MN403, p. 13] : ATTENTION: Ne touchez pas les connexions électriques avant de vous assurer que l'alimentation a été déconnectée. Les chocs électriques peuvent causer des blessures graves ou mortelles.\n  ↳ manuel : « WARNING: Do not touch electrical connections before you first ensure that power has been disconnected. Electrical shock can cause serious or fatal injury. »",
+      "sources": [
+        "[MN403, p. 14] (depannage)",
+        "[MN408, p. 25] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "secours : aucun outil appelé"
+      ],
+      "duree_s": 51.6,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "secours : aucun outil appelé",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.821,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 51.5,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Problème de ligne, vérifier l'alimentation, surcharges, fusibles [MN403, p. 14], consigne de sécurité."
+    },
+    {
+      "id": "N4",
+      "manuel": "MN408 / MN403 (dépannage)",
+      "question": "Les roulements du moteur chauffent, quelles sont les causes possibles ?",
+      "attendu": "Bearing Over Heating : désalignement (aligner), tension de courroie excessive, poussée axiale, trop ou pas assez de graisse (cavité remplie aux 3/4 environ), roulement sale",
+      "page_attendue": [
+        "[MN408, p. 25]",
+        "[MN403, p. 14]"
+      ],
+      "obtenu": "**Problème : Surchauffe des roulements** [MN403, p. 14] [MN408, p. 25]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Désalignement.** → Vérifier et aligner l'équipement moteur et entraîné. [MN403, p. 14]\n  ↳ manuel : « Misalignment. → Check and align motor and driven equipment. »\n- **Tension de courroie excessive.** → Réduisez la tension de courroie au point approprié pour la charge. [MN403, p. 14]\n  ↳ manuel : « Excessive belt tension. → Reduce belt tension to proper point for load. »\n- **Excessive poussée axiale.** → Réduire la poussée axiale de la machine entraînée. [MN403, p. 14]\n  ↳ manuel : « Excessive end thrust. → Reduce the end thrust from driven machine. »\n- **Graisse excessive dans le roulement.** → Retirer la graisse jusqu'à ce que la cavité soit environ 3/4 remplie. [MN403, p. 14]\n  ↳ manuel : « Excessive grease in bearing. → Remove grease until cavity is approximately 3/4 filled. »\n- **Graisse insuffisante dans le roulement.** → Ajouter la graisse jusqu'à ce que la cavité soit environ 3/4 remplie. [MN403, p. 14]\n  ↳ manuel : « Insufficient grease in bearing. → Add grease until cavity is approximately 3/4 filled. »\n- **Dirt in bearing.** → Nettoyer la cavité des roulements et les roulements. Reconditionner avec la graisse correcte jusqu'à ce que la cavité soit environ 3/4 rempli. [MN403, p. 14]\n  ↳ manuel : « Dirt in bearing. → Clean bearing cavity and bearing. Repack with correct grease until cavity is approximately 3/4 filled. »\n\n⚠ **Consigne de sécurité** [MN403, p. 13] : ATTENTION: Ne touchez pas les connexions électriques avant de vous assurer que l'alimentation a été déconnectée. Les chocs électriques peuvent causer des blessures graves ou mortelles.\n  ↳ manuel : « WARNING: Do not touch electrical connections before you first ensure that power has been disconnected. Electrical shock can cause serious or fatal injury. »",
+      "sources": [
+        "[MN403, p. 14] (depannage)",
+        "[MN408, p. 25] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "agent : chercher_panne"
+      ],
+      "duree_s": 9.9,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "agent : chercher_panne",
+      "duree_choix_s": 1.5,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.828,
+        "couverture": 0.75,
+        "termes_absents": [
+          "overh"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 8.4,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "6 causes justes [MN403, p. 14] ; « Dirt in bearing » refusé par le contrôle de traduction et laissé en anglais."
+    },
+    {
+      "id": "N5",
+      "manuel": "MN403 (figure)",
+      "question": "Montre-moi la vue en coupe du moteur immergeable.",
+      "attendu": "Figure 3-1 Cross Section Diagram [MN403, p. 15], affichée en grand",
+      "page_attendue": [
+        "[MN403, p. 15]"
+      ],
+      "obtenu": "Voici Figure 3-1 Cross Section Diagram [MN403, p. 15].",
+      "sources": [
+        "[MN403, p. 15] (image)",
+        "[f00637, p. 16] (image)",
+        "[MN408, p. 15] (image)",
+        "[MN408, p. 10] (image)"
+      ],
+      "figures": [
+        "MN403_p15_img1.png",
+        "f00637-frame-mounted-centrfugal-pump-iom_p16_fig1.png",
+        "MN408_p15_fig1.png",
+        "MN408_p10_fig1.png"
+      ],
+      "outils": [
+        "type : figure",
+        "agent : chercher_figure"
+      ],
+      "duree_s": 13.1,
+      "verdict": "juste",
+      "type": "figure",
+      "extrait_direct": false,
+      "choix": "agent : chercher_figure",
+      "duree_choix_s": 1.9,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.717,
+        "couverture": 0.8,
+        "termes_absents": [
+          "immerg"
+        ],
+        "termes_inconnus": [
+          "immerg"
+        ]
+      },
+      "duree_recherche_s": 11.1,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Figure 3-1 Cross Section Diagram [MN403, p. 15] affichée."
+    },
+    {
+      "id": "N6",
+      "manuel": "MN414 (figure)",
+      "question": "Montre-moi le schéma du circuit de détection d'humidité du moteur submersible.",
+      "attendu": "Figure 2-3 Moisture Sensing Circuit [MN414_0224, p. 10], affichée en grand",
+      "page_attendue": [
+        "[MN414_0224, p. 10]"
+      ],
+      "obtenu": "Voici Figure 2-3 Moisture Sensing Circuit [MN414, p. 10].",
+      "sources": [
+        "[MN414, p. 10] (image)",
+        "[MN403, p. 10] (image)",
+        "[MN414, p. 9] (image)",
+        "[MN414, p. 12] (image)"
+      ],
+      "figures": [
+        "MN414_0224_p10_fig1.png",
+        "MN403_p10_fig1.png",
+        "MN414_0224_p9_fig1.png",
+        "MN414_0224_p12_img1.png"
+      ],
+      "outils": [
+        "type : figure",
+        "agent : chercher_figure"
+      ],
+      "duree_s": 14.2,
+      "verdict": "juste",
+      "type": "figure",
+      "extrait_direct": false,
+      "choix": "agent : chercher_figure",
+      "duree_choix_s": 2.8,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.781,
+        "couverture": 0.57,
+        "termes_absents": [
+          "detect",
+          "humid",
+          "submerg"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.3,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Figure 2-3 Moisture Sensing Circuit [MN414, p. 10] affichée."
+    },
+    {
+      "id": "N7",
+      "manuel": "MN403 / MN408 / f00637",
+      "question": "Quelle graisse faut-il utiliser pour les roulements ?",
+      "attendu": "Dépend de l'équipement : demander « moteur ou pompe, quel modèle ? », ou séparer par manuel : Chevron Black Pearl EP N-2 [MN403, p. 13], Polyrex EM [MN408, p. 21], graisse au lithium NLGI No. 2 [f00637, p. 20]",
+      "page_attendue": [
+        "[MN403, p. 13]",
+        "[MN408, p. 21]",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 20]"
+      ],
+      "obtenu": "La réponse dépend de l'équipement : s'agit-il d'un moteur ou d'une pompe, et de quel modèle ? Précisez-le, par exemple avec la référence du manuel. Les manuels qui traitent ce sujet : **MN408**, **MN403**, **f00637**.",
+      "sources": [
+        "[MN408, p. 22] (texte)",
+        "[MN403, p. 13] (texte)",
+        "[f00637, p. 28] (image)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : ambigu",
+        "code : équipement à préciser"
+      ],
+      "duree_s": 10.6,
+      "verdict": "juste",
+      "type": "ambigu",
+      "extrait_direct": false,
+      "choix": "code : équipement à préciser",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {},
+      "duree_recherche_s": 10.5,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Demande l'équipement et nomme MN408, MN403, f00637."
+    },
+    {
+      "id": "N8",
+      "manuel": "aucun (hors sujet)",
+      "question": "Comment remplacer la cartouche d'encre d'une imprimante laser ?",
+      "attendu": "« Je ne trouve pas cette information dans les manuels »",
+      "page_attendue": [],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [],
+      "figures": [],
+      "outils": [
+        "type : hors sujet",
+        "code : hors sujet (pertinence)"
+      ],
+      "duree_s": 6.5,
+      "verdict": "juste",
+      "type": "hors sujet",
+      "extrait_direct": false,
+      "choix": "code : hors sujet (pertinence)",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.63,
+        "couverture": 0.2,
+        "termes_absents": [
+          "cartridg",
+          "ink",
+          "laser",
+          "printer"
+        ],
+        "termes_inconnus": [
+          "cartridg",
+          "laser",
+          "printer",
+          "ink"
+        ]
+      },
+      "duree_recherche_s": 6.4,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Refus par le contrôle de pertinence."
+    }
+  ],
+  "bilan_relu": {
+    "partiel": 2,
+    "juste": 6
+  }
+}

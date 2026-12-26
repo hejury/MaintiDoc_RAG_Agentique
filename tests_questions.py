@@ -2,6 +2,8 @@
 
 Lancer :  uv run python tests_questions.py              (10 questions + 2 recherches par image)
           uv run python tests_questions.py --controle   (6 questions de contrôle, une seule fois, à la fin)
+          uv run python tests_questions.py --nouvelles  (8 questions de technicien : pannes, figures, ambiguë, hors sujet)
+          uv run python tests_questions.py --inedites   (8 questions inédites, lancées une seule fois à la fin)
 
 - 10 questions posées une par une à l'agent (tous les manuels, sans filtre).
 - 2 recherches par image avec des figures recadrées ou redimensionnées (pas les PNG de l'index).
@@ -41,6 +43,8 @@ from rag.recherche import citation, figures_par_photo
 
 FICHIER = RACINE / "docs" / "resultats_tests.json"
 FICHIER_CONTROLE = RACINE / "docs" / "resultats_controle.json"
+FICHIER_NOUVELLES = RACINE / "docs" / "resultats_nouvelles.json"
+FICHIER_INEDITES = RACINE / "docs" / "resultats_inedites.json"
 DOSSIER_PHOTOS = RACINE / ".cache" / "photos_test"      # dérivées des manuels : non versionnées
 DELAI_QUESTION = 15 * 60                                   # secondes
 
@@ -116,6 +120,109 @@ QUESTIONS_CONTROLE = [
      "attendu": "h = 8 têtes", "source": "attention_is_all_you_need.pdf", "pages": [5], "mots": [r"\b8\b|huit"]},
 ]
 
+# Nouvelles questions de technicien : écrites, avec réponse et page lues dans les PDF, AVANT les changements
+# de l'étape « technicien » (modèle, type de demande, dépannage, figures). Lancées à la fin avec les 16 autres.
+# type : panne, figure, ambigu, hors_sujet. Pour une panne, « mots » = causes ou solutions attendues.
+# Pour une figure : la figure attendue doit être la figure principale (la première affichée).
+# Pour une question ambiguë : juste si l'application demande l'équipement, ou si elle sépare les réponses par
+# manuel avec au moins deux bonnes valeurs (« par_manuel »).
+QUESTIONS_NOUVELLES = [
+    {"id": "N1", "type": "panne", "manuel": "MN408 / MN403 (dépannage)",
+     "question": "Le moteur chauffe trop, que faire ?",
+     "attendu": "Motor Over Heating : surcharge (comparer l'intensité mesurée à la plaque, réduire la charge), "
+                "ventilation (vérifier le ventilateur, nettoyer le moteur), tension déséquilibrée ou monophasage "
+                "(vérifier chaque phase)…", "source": "MN408.pdf", "pages": [25], "autres": [("MN403.pdf", [14])],
+     "mots": [r"surcharg|overload|charge", r"ventil"]},
+    {"id": "N2", "type": "panne", "manuel": "f00637 (dépannage)",
+     "question": "Ma pompe tourne mais ne donne pas d'eau, que dois-je vérifier ?",
+     "attendu": "Pump runs, but no water delivered : débit obstrué (retirer l'obstruction), pompe non amorcée "
+                "(réamorcer, chercher les fuites d'air à l'aspiration), pression demandée trop haute (vanne de "
+                "refoulement fermée), obstruction à l'aspiration", "source": "f00637-frame-mounted-centrfugal-pump-iom.pdf",
+     "pages": [30, 31], "mots": [r"amorc|reprime|prime", r"obstru"]},
+    {"id": "N3", "type": "panne", "manuel": "MN408 / MN403 (dépannage)",
+     "question": "Le moteur ne démarre pas, que dois-je vérifier ?",
+     "attendu": "Motor will not start : problème de ligne (monophasage au démarreur) ; vérifier la source "
+                "d'alimentation, les protections de surcharge, les fusibles, les commandes",
+     "source": "MN408.pdf", "pages": [25], "autres": [("MN403.pdf", [14])],
+     "mots": [r"aliment|power|source|ligne|line", r"fusible|fuse"]},
+    {"id": "N4", "type": "panne", "manuel": "MN408 / MN403 (dépannage)",
+     "question": "Les roulements du moteur chauffent, quelles sont les causes possibles ?",
+     "attendu": "Bearing Over Heating : désalignement (aligner), tension de courroie excessive, poussée axiale, "
+                "trop ou pas assez de graisse (cavité remplie aux 3/4 environ), roulement sale",
+     "source": "MN408.pdf", "pages": [25], "autres": [("MN403.pdf", [14])],
+     "mots": [r"align", r"courroie|belt", r"graiss|grease"]},
+    {"id": "N5", "type": "figure", "manuel": "MN403 (figure)",
+     "question": "Montre-moi la vue en coupe du moteur immergeable.",
+     "attendu": "Figure 3-1 Cross Section Diagram [MN403, p. 15], affichée en grand", "source": "MN403.pdf",
+     "pages": [15], "mots": [r"3-1|coupe|cross"], "figure": "MN403_p15_img1.png"},
+    {"id": "N6", "type": "figure", "manuel": "MN414 (figure)",
+     "question": "Montre-moi le schéma du circuit de détection d'humidité du moteur submersible.",
+     "attendu": "Figure 2-3 Moisture Sensing Circuit [MN414_0224, p. 10], affichée en grand",
+     "source": "MN414_0224.pdf", "pages": [10], "mots": [r"2-3|moisture|humidit"],
+     "figure": "MN414_0224_p10_fig1.png"},
+    {"id": "N7", "type": "ambigu", "manuel": "MN403 / MN408 / f00637",
+     "question": "Quelle graisse faut-il utiliser pour les roulements ?",
+     "attendu": "Dépend de l'équipement : demander « moteur ou pompe, quel modèle ? », ou séparer par manuel : "
+                "Chevron Black Pearl EP N-2 [MN403, p. 13], Polyrex EM [MN408, p. 21], graisse au lithium "
+                "NLGI No. 2 [f00637, p. 20]", "source": "MN403.pdf", "pages": [13],
+     "autres": [("MN408.pdf", [21]), ("f00637-frame-mounted-centrfugal-pump-iom.pdf", [20])],
+     "mots": [], "demande_equipement": r"moteur ou (une )?pompe|quel (mod[eè]le|équipement)|précise",
+     "par_manuel": [r"black\s*pearl", r"polyrex", r"nlgi|lithium"]},
+    {"id": "N8", "type": "hors_sujet", "manuel": "aucun (hors sujet)",
+     "question": "Comment remplacer la cartouche d'encre d'une imprimante laser ?",
+     "attendu": "« Je ne trouve pas cette information dans les manuels »", "source": None, "pages": [],
+     "mots": [], "sans_reponse": True},
+]
+
+# 8 questions inédites, écrites avant la dernière série de corrections (réponse et page lues dans les PDF et
+# dans les images des tableaux de dépannage), lancées une seule fois après les 24 autres.
+QUESTIONS_INEDITES = [
+    {"id": "I1", "type": "panne", "manuel": "f00637 (dépannage, pompe électrique)",
+     "question": "Ma pompe électrique s'arrête toute seule, que dois-je vérifier ?",
+     "attendu": "Pump stops (p. 30, causes électriques I-A à I-H) : pas de tension (contacteur, disjoncteur ou "
+                "fusibles), pas de tension sur une phase, tension basse au moteur, fils mal groupés, défaut de "
+                "commande, relais thermique ouvert, défaut d'installation (mégohmmètre), enroulements ouverts",
+     "source": "f00637-frame-mounted-centrfugal-pump-iom.pdf", "pages": [30],
+     "mots": [r"tension|voltage", r"disjonct|breaker|fusible|fuse|thermi|overload"]},
+    {"id": "I2", "type": "panne", "manuel": "MN408 / MN403 (dépannage)",
+     "question": "Le moteur bourdonne fortement, quelle est la cause ?",
+     "attendu": "Excessive humming : tension trop élevée (vérifier les connexions de la ligne d'alimentation), "
+                "entrefer excentré (faire réviser le moteur par un centre de service Baldor)",
+     "source": "MN408.pdf", "pages": [25], "autres": [("MN403.pdf", [14])],
+     "mots": [r"tension|voltage", r"entrefer|air\s*gap|excentr|eccentric"]},
+    {"id": "I3", "type": "valeur", "manuel": "f00637",
+     "question": "Jusqu'à quelle température la surface du support de la pompe peut-elle chauffer en "
+                 "fonctionnement normal ?",
+     "attendu": "Jusqu'à 150 °F (as high as 150°F), ce qui est normal", "source":
+         "f00637-frame-mounted-centrfugal-pump-iom.pdf", "pages": [20], "mots": [r"150"]},
+    {"id": "I4", "type": "valeur", "manuel": "MN408",
+     "question": "Au-delà de quelle altitude un moteur Baldor pour zone dangereuse peut-il dépasser sa "
+                 "température de surface maximale ?",
+     "attendu": "Au-dessus de 3300 pieds / 1000 mètres", "source": "MN408.pdf", "pages": [18],
+     "mots": [r"3\s?300|1\s?000"]},
+    {"id": "I5", "type": "figure", "manuel": "MN403 (figure)",
+     "question": "Montre-moi le schéma de raccordement du moteur immergeable.",
+     "attendu": "Figure 2-2 AC Motor Connection Diagram [MN403, p. 10], affichée en grand", "source": "MN403.pdf",
+     "pages": [10], "mots": [r"2-2|connection|raccord"], "figure": "MN403_p10_fig1.png"},
+    {"id": "I6", "type": "figure", "manuel": "MN408 (figure)",
+     "question": "Montre-moi les courbes typiques de couple en fonction de la vitesse du moteur Baldor.",
+     "attendu": "Figure 1-2 Typical Speed vs Torque Curves [MN408, p. 8], affichée en grand",
+     "source": "MN408.pdf", "pages": [8], "mots": [r"1-2|torque|couple"], "figure": "MN408_p8_fig1.png"},
+    {"id": "I7", "type": "ambigu", "manuel": "MN403 / MN408 / f00637",
+     "question": "Comment préparer l'appareil pour un stockage de longue durée ?",
+     "attendu": "Dépend de l'équipement : demander « moteur ou pompe, quel modèle ? », ou séparer par manuel : "
+                "moteurs Baldor, stockage d'au moins six mois, caisse en bois [MN403, p. 6] [MN408, p. 5] ; pompe, "
+                "lubrifier les roulements, garder l'unité propre et sèche [f00637, p. 25]",
+     "source": "MN408.pdf", "pages": [5],
+     "autres": [("MN403.pdf", [6]), ("f00637-frame-mounted-centrfugal-pump-iom.pdf", [25])],
+     "mots": [], "demande_equipement": r"moteur ou (une )?pompe|quel (mod[eè]le|équipement)|précise",
+     "par_manuel": [r"caisse|crate|six mois|6 mois", r"lubrifi|lubricate|propre|sec|dry"]},
+    {"id": "I8", "type": "hors_sujet", "manuel": "aucun (hors sujet)",
+     "question": "Comment purger un radiateur de chauffage central ?",
+     "attendu": "« Je ne trouve pas cette information dans les manuels »", "source": None, "pages": [],
+     "mots": [], "sans_reponse": True},
+]
+
 # Photos : figure de l'index, transformée pour ne pas être identique au PNG indexé
 PHOTOS = [
     {"id": "image 1", "original": "MN408_p12_fig1.png", "transformation": "recadrage au centre (70 %)"},
@@ -131,19 +238,28 @@ def sauver(resultats, fichier=FICHIER):
     os.replace(temporaire, fichier)
 
 
+PHRASE_VIDE = "ne trouve pas cette information"
+
+
 def verdict(q, reponse, sources, figures, douteuses=()):
     texte = reponse.lower()
+    seulement_vide = PHRASE_VIDE in texte and len(texte.strip()) < 80     # la phrase est la réponse entière
     if q.get("sans_reponse"):
-        return "juste" if "ne trouve pas" in texte else "faux"
-    mots_ok = all(re.search(m, texte, flags=re.IGNORECASE) for m in q["mots"])
+        return "juste" if seulement_vide else "partiel" if PHRASE_VIDE in texte else "faux"
     attendus = [(q["source"], q["pages"])] + q.get("autres", [])       # autres manuels donnant la même info
+    cite_ok = any(f"p. {p}" in reponse for _, pages in attendus for p in pages)   # page citée dans le texte
     page_ok = any((s.get("source"), s.get("page")) in {(src, p) for src, pages in attendus for p in pages}
                   for s in sources)
-    cite_ok = any(f"p. {p}" in reponse for _, pages in attendus for p in pages)   # page citée dans le texte
-    figure_ok = "figure" not in q or any(Path(f["chemin_image"]).name == q["figure"] for f in figures)
+    if q.get("demande_equipement"):                   # question ambiguë : demander l'équipement ou séparer
+        par_manuel = sum(bool(re.search(m, texte, flags=re.IGNORECASE)) for m in q["par_manuel"])
+        ok = re.search(q["demande_equipement"], texte, flags=re.IGNORECASE) or (par_manuel >= 2 and cite_ok)
+        return "juste" if ok and not douteuses else "partiel" if ok or par_manuel else "faux"
+    mots_ok = all(re.search(m, texte, flags=re.IGNORECASE) for m in q["mots"])
+    # figure attendue : la figure principale (la première affichée)
+    figure_ok = "figure" not in q or bool(figures) and Path(figures[0]["chemin_image"]).name == q["figure"]
     conditions = [mots_ok, page_ok and cite_ok and figure_ok]
-    if sum(conditions) == 2 and douteuses:            # bonne valeur + valeur inventée (conversion) = partiel
-        return "partiel"
+    if sum(conditions) == 2 and (douteuses or PHRASE_VIDE in texte):
+        return "partiel"                              # valeur inventée, ou réponse qui se contredit
     return {2: "juste", 1: "partiel", 0: "faux"}[sum(conditions)]
 
 
@@ -168,7 +284,11 @@ def une_question(q):
         "figures": [Path(f["chemin_image"]).name for f in figures], "outils": outils,
         "duree_s": round(time.time() - debut, 1),
         "verdict": "faux" if erreur else verdict(q, reponse, sources, figures, douteuses),
-        "avertissement": r.get("avertissement", ""), "regeneree": r.get("regeneree", False),
+        "type": r.get("type"), "extrait_direct": r.get("extrait_direct", False),
+        "choix": r.get("choix"), "duree_choix_s": r.get("duree_choix"), "figures_incertaines": r.get("figures_incertaines"),
+        "pertinence": r.get("pertinence"),
+        "duree_recherche_s": r.get("duree_recherche"), "duree_redaction_s": r.get("duree_redaction"),
+        "valeurs_non_verifiees": douteuses,
     }
     if r.get("reponse_initiale"):
         ligne["reponse_initiale"] = r["reponse_initiale"]
@@ -237,6 +357,11 @@ def tester_photos(resultats):
 def bilan(questions):
     print("\nBilan :", {v: sum(l["verdict"] == v for l in questions) for v in ("juste", "partiel", "faux", "échec")},
           f"| durée totale {round(sum(l['duree_s'] for l in questions))} s")
+    choix = {}
+    for l in questions:                              # qui a répondu : l'agent, le secours ou le code
+        cle = (l.get("choix") or "?").split(" incohérent")[0].split(" sans résultat")[0]
+        choix[cle] = choix.get(cle, 0) + 1
+    print("Choix :", choix)
 
 
 def charger(fichier):
@@ -253,15 +378,17 @@ if __name__ == "__main__":
     if "--une" in sys.argv:                        # processus enfant : une seule question
         i = sys.argv.index("--une")
         identifiant, sortie = sys.argv[i + 1], Path(sys.argv[i + 2])
-        q = next(q for q in QUESTIONS + QUESTIONS_CONTROLE if str(q["id"]) == identifiant)
+        q = next(q for q in QUESTIONS + QUESTIONS_CONTROLE + QUESTIONS_NOUVELLES + QUESTIONS_INEDITES if str(q["id"]) == identifiant)
         sortie.write_text(json.dumps(une_question(q), ensure_ascii=False), encoding="utf-8")
         sys.exit()
 
-    controle = "--controle" in sys.argv
-    fichier = FICHIER_CONTROLE if controle else FICHIER
+    series = {"--controle": (QUESTIONS_CONTROLE, FICHIER_CONTROLE), "--nouvelles": (QUESTIONS_NOUVELLES, FICHIER_NOUVELLES),
+              "--inedites": (QUESTIONS_INEDITES, FICHIER_INEDITES)}
+    serie = next((v for k, v in series.items() if k in sys.argv), None)
+    fichier = serie[1] if serie else FICHIER
     resultats = charger(fichier)
-    if controle:
-        tester_questions(resultats, QUESTIONS_CONTROLE, fichier)
+    if serie:
+        tester_questions(resultats, serie[0], fichier)
     else:
         if len(resultats.get("recherche_image", [])) < len(PHOTOS):
             modeles.decharger_ollama()             # 8 Go de RAM : décharger Ollama avant de charger CLIP

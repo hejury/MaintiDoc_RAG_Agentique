@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-26 00:16",
+  "termine": true,
+  "questions": [
+    {
+      "id": "I1",
+      "manuel": "f00637 (dépannage, pompe électrique)",
+      "question": "Ma pompe électrique s'arrête toute seule, que dois-je vérifier ?",
+      "attendu": "Pump stops (p. 30, causes électriques I-A à I-H) : pas de tension (contacteur, disjoncteur ou fusibles), pas de tension sur une phase, tension basse au moteur, fils mal groupés, défaut de commande, relais thermique ouvert, défaut d'installation (mégohmmètre), enroulements ouverts",
+      "page_attendue": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 30]"
+      ],
+      "obtenu": "**Problème : Arrêts de la pompe** [f00637, p. 31] [f00637, p. 30]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Mauvais ajustement** → Vérifier le carburant et les systèmes d'allumage. Régler par le manuel du constructeur du moteur. [f00637, p. 31]\n  ↳ manuel : « Improper adjustment → Check fuel and ignition systems. Adjust per engine manufacturer's manual. »\n- **Alimentation en carburant** → Vérifiez l'alimentation en carburant, pompe à carburant, filtres, etc. [f00637, p. 31]\n  ↳ manuel : « Fuel supply → Check fuel supply, fuel pump, filters, etc. »\n- **Pas de tension sur une seule phase (trois unités de phase)** → Vérifiez la tension de phase sur le contacteur côté ligne du démarreur. Circuit ouvert isolé (disjoncteur, fusible, connexions brisées, etc.) [f00637, p. 30]\n  ↳ manuel : « No voltage on one phase (Three Phase Units) → Check phase voltage on line sideofstarter contactor. Isolate open circuit (circuit breaker, fuse, broken connections, etc.) »\n- **Faible tension au moteur** → La tension de course sur chaque jambe du moteur doit être de ±10% de la tension nominale indiquée sur la plaque signalétique. [f00637, p. 30]\n  ↳ manuel : « Low voltage at motor → Running voltage across each leg of motor must be ±10%of nominal voltage shown on nameplate. »\n- **Fils de moteur mal groupés pour la tension** [f00637, p. 30]\n  ↳ manuel : « Motor leads improperly grouped for voltage »\n- **Interrupteur de surcharge thermique ouvert** → Vérifiez le côté en ligne phase-à-phase du contacteur démarreur. [f00637, p. 30]\n  ↳ manuel : « Thermal overload switch open → Check phase-to-phase online side of starter contactor. »\n- **Défaut d'installation** → Vérifiez le moteur ou les enroulements au sol avec le mégohmmètre. [f00637, p. 30]\n  ↳ manuel : « Installation failure → Check motor or windings to ground with megohmmeter. »\n- **Enroulements ouverts** → Vérifie la jambe à la jambe avec l'ohmmètre. [f00637, p. 30]\n  ↳ manuel : « Open windings → Check leg-to-leg with ohmmeter. »\n\n⚠ **Consigne de sécurité** [f00637, p. 17] : Tension dangereuse. Peut choquer, brûler ou causer la mort. Débranchez l'alimentation pour pomper avant l'entretien. Ne tentez pas de changer de câblage sans avoir d'abord débranché la puissance de la pompe.\n  ↳ manuel : « Hazardous voltage. Can shock, burn, or cause death. Disconnect power to pump before servicing. Do not attempt any wiring changes without first disconnecting power to pump. »",
+      "sources": [
+        "[f00637, p. 31] (depannage)",
+        "[f00637, p. 30] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "agent : chercher_panne"
+      ],
+      "duree_s": 11.4,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "agent : chercher_panne",
+      "duree_choix_s": 3.1,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.744,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 8.2,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "partiel",
+      "remarque": "Bon tableau « Pump stops » [f00637, p. 30] avec tension, disjoncteur, fusible, surcharge thermique ; mais causes du moteur thermique (carburant, allumage) mêlées pour une pompe électrique, et traductions fausses « tension de course », « jambe »."
+    },
+    {
+      "id": "I2",
+      "manuel": "MN408 / MN403 (dépannage)",
+      "question": "Le moteur bourdonne fortement, quelle est la cause ?",
+      "attendu": "Excessive humming : tension trop élevée (vérifier les connexions de la ligne d'alimentation), entrefer excentré (faire réviser le moteur par un centre de service Baldor)",
+      "page_attendue": [
+        "[MN408, p. 25]",
+        "[MN403, p. 14]"
+      ],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [],
+      "figures": [],
+      "outils": [
+        "type : hors sujet",
+        "code : hors sujet (pertinence)"
+      ],
+      "duree_s": 6.9,
+      "verdict": "faux",
+      "type": "hors sujet",
+      "extrait_direct": false,
+      "choix": "code : hors sujet (pertinence)",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.822,
+        "couverture": 0.33,
+        "termes_absents": [
+          "could",
+          "hum",
+          "sound",
+          "strong"
+        ],
+        "termes_inconnus": [
+          "strong"
+        ]
+      },
+      "duree_recherche_s": 6.9,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Refus à tort par le contrôle de pertinence : « hum » absent des 5 premiers extraits, couverture 0,33."
+    },
+    {
+      "id": "I3",
+      "manuel": "f00637",
+      "question": "Jusqu'à quelle température la surface du support de la pompe peut-elle chauffer en fonctionnement normal ?",
+      "attendu": "Jusqu'à 150 °F (as high as 150°F), ce qui est normal",
+      "page_attendue": [
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 20]"
+      ],
+      "obtenu": "**Problème : Arrêts de la pompe** [f00637, p. 30] [f00637, p. 31]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Pas de tension sur une seule phase (trois unités de phase)** → Vérifiez la tension de phase sur le contacteur côté ligne du démarreur. Circuit ouvert isolé (disjoncteur, fusible, connexions brisées, etc.) [f00637, p. 30]\n  ↳ manuel : « No voltage on one phase (Three Phase Units) → Check phase voltage on line sideofstarter contactor. Isolate open circuit (circuit breaker, fuse, broken connections, etc.) »\n- **Faible tension au moteur** → La tension de course sur chaque jambe du moteur doit être de ±10% de la tension nominale indiquée sur la plaque signalétique. [f00637, p. 30]\n  ↳ manuel : « Low voltage at motor → Running voltage across each leg of motor must be ±10%of nominal voltage shown on nameplate. »\n- **Fils de moteur mal groupés pour la tension** [f00637, p. 30]\n  ↳ manuel : « Motor leads improperly grouped for voltage »\n- **Interrupteur de surcharge thermique ouvert** → Vérifiez le côté en ligne phase-à-phase du contacteur démarreur. [f00637, p. 30]\n  ↳ manuel : « Thermal overload switch open → Check phase-to-phase online side of starter contactor. »\n- **Défaut d'installation** → Vérifiez le moteur ou les enroulements au sol avec le mégohmmètre. [f00637, p. 30]\n  ↳ manuel : « Installation failure → Check motor or windings to ground with megohmmeter. »\n- **Enroulements ouverts** → Vérifie la jambe à la jambe avec l'ohmmètre. [f00637, p. 30]\n  ↳ manuel : « Open windings → Check leg-to-leg with ohmmeter. »\n- **Mauvais ajustement** → Vérifier le carburant et les systèmes d'allumage. Régler par le manuel du constructeur du moteur. [f00637, p. 31]\n  ↳ manuel : « Improper adjustment → Check fuel and ignition systems. Adjust per engine manufacturer's manual. »\n- **Alimentation en carburant** → Vérifiez l'alimentation en carburant, pompe à carburant, filtres, etc. [f00637, p. 31]\n  ↳ manuel : « Fuel supply → Check fuel supply, fuel pump, filters, etc. »\n\n⚠ **Consigne de sécurité** [f00637, p. 17] : Tension dangereuse. Peut choquer, brûler ou causer la mort. Débranchez l'alimentation pour pomper avant l'entretien. Ne tentez pas de changer de câblage sans avoir d'abord débranché la puissance de la pompe.\n  ↳ manuel : « Hazardous voltage. Can shock, burn, or cause death. Disconnect power to pump before servicing. Do not attempt any wiring changes without first disconnecting power to pump. »",
+      "sources": [
+        "[f00637, p. 30] (depannage)",
+        "[f00637, p. 31] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : panne",
+        "secours : chercher_valeur incohérent avec « panne »"
+      ],
+      "duree_s": 10.6,
+      "verdict": "faux",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "secours : chercher_valeur incohérent avec « panne »",
+      "duree_choix_s": 3.6,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.809,
+        "couverture": 0.88,
+        "termes_absents": [
+          "support"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 6.9,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Le modèle a choisi chercher_valeur, mais le routage du code a classé la question en panne (« chauffer ») ; le secours a affiché le tableau « Pump stops »."
+    },
+    {
+      "id": "I4",
+      "manuel": "MN408",
+      "question": "Au-delà de quelle altitude un moteur Baldor pour zone dangereuse peut-il dépasser sa température de surface maximale ?",
+      "attendu": "Au-dessus de 3300 pieds / 1000 mètres",
+      "page_attendue": [
+        "[MN408, p. 18]"
+      ],
+      "obtenu": "[MN408, p.\n18] Altitude above 3300 feet / 1000 meters",
+      "sources": [
+        "[MN408, p. 18] (texte)",
+        "[MN408, p. 4] (texte)",
+        "[MN408, p. 17] (texte)",
+        "[MN408, p. 16] (texte)",
+        "[MN408, p. 26] (texte)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : valeur",
+        "secours : aucun outil appelé"
+      ],
+      "duree_s": 52.1,
+      "verdict": "partiel",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "secours : aucun outil appelé",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.769,
+        "couverture": 0.9,
+        "termes_absents": [
+          "beyond"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 34.5,
+      "duree_redaction_s": 17.6,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Extrait « Altitude above 3300 feet / 1000 meters » [MN408, p. 18] ; non rédigé, en anglais."
+    },
+    {
+      "id": "I5",
+      "manuel": "MN403 (figure)",
+      "question": "Montre-moi le schéma de raccordement du moteur immergeable.",
+      "attendu": "Figure 2-2 AC Motor Connection Diagram [MN403, p. 10], affichée en grand",
+      "page_attendue": [
+        "[MN403, p. 10]"
+      ],
+      "obtenu": "Plusieurs figures peuvent correspondre ; laquelle cherchez-vous ?\n- Figure 2-2 AC Motor Connection Diagram [MN403, p. 10]\n- Figure 2-3 Typical Motor Performance VS Voltage Variations [MN408, p. 15]\n- Figure (sans numéro) – Connection Diagrams [MN408, p. 14]",
+      "sources": [
+        "[MN403, p. 10] (image)",
+        "[MN408, p. 15] (image)",
+        "[MN408, p. 14] (image)"
+      ],
+      "figures": [
+        "MN403_p10_fig1.png",
+        "MN408_p15_fig1.png",
+        "MN408_p14_img1.png"
+      ],
+      "outils": [
+        "type : figure",
+        "agent : chercher_figure"
+      ],
+      "duree_s": 13.9,
+      "verdict": "juste",
+      "type": "figure",
+      "extrait_direct": false,
+      "choix": "agent : chercher_figure",
+      "duree_choix_s": 2.0,
+      "figures_incertaines": true,
+      "pertinence": {
+        "similarite": 0.764,
+        "couverture": 0.75,
+        "termes_absents": [
+          "immerg"
+        ],
+        "termes_inconnus": [
+          "immerg"
+        ]
+      },
+      "duree_recherche_s": 11.8,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Doute : 3 candidates, la bonne (Figure 2-2 AC Motor Connection Diagram [MN403, p. 10]) en premier."
+    },
+    {
+      "id": "I6",
+      "manuel": "MN408 (figure)",
+      "question": "Montre-moi les courbes typiques de couple en fonction de la vitesse du moteur Baldor.",
+      "attendu": "Figure 1-2 Typical Speed vs Torque Curves [MN408, p. 8], affichée en grand",
+      "page_attendue": [
+        "[MN408, p. 8]"
+      ],
+      "obtenu": "Voici Figure 1-2 Typical Speed vs Torque Curves [MN408, p. 8].",
+      "sources": [
+        "[MN408, p. 8] (image)",
+        "[MN408, p. 15] (image)",
+        "[MN408, p. 10] (image)",
+        "[f00637, p. 31] (image)"
+      ],
+      "figures": [
+        "MN408_p8_fig1.png",
+        "MN408_p15_fig1.png",
+        "MN408_p10_fig1.png",
+        "f00637-frame-mounted-centrfugal-pump-iom_p31_img1.png"
+      ],
+      "outils": [
+        "type : figure",
+        "secours : chercher_valeur incohérent avec « figure »"
+      ],
+      "duree_s": 13.9,
+      "verdict": "juste",
+      "type": "figure",
+      "extrait_direct": false,
+      "choix": "secours : chercher_valeur incohérent avec « figure »",
+      "duree_choix_s": 2.5,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.789,
+        "couverture": 0.86,
+        "termes_absents": [
+          "versus"
+        ],
+        "termes_inconnus": [
+          "versus"
+        ]
+      },
+      "duree_recherche_s": 11.4,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Figure 1-2 Typical Speed vs Torque Curves [MN408, p. 8] ; le modèle avait choisi chercher_valeur, le secours a pris chercher_figure."
+    },
+    {
+      "id": "I7",
+      "manuel": "MN403 / MN408 / f00637",
+      "question": "Comment préparer l'appareil pour un stockage de longue durée ?",
+      "attendu": "Dépend de l'équipement : demander « moteur ou pompe, quel modèle ? », ou séparer par manuel : moteurs Baldor, stockage d'au moins six mois, caisse en bois [MN403, p. 6] [MN408, p. 5] ; pompe, lubrifier les roulements, garder l'unité propre et sèche [f00637, p. 25]",
+      "page_attendue": [
+        "[MN408, p. 5]",
+        "[MN403, p. 6]",
+        "[f00637-frame-mounted-centrfugal-pump-iom, p. 25]"
+      ],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [],
+      "figures": [],
+      "outils": [
+        "type : hors sujet",
+        "code : hors sujet (pertinence)"
+      ],
+      "duree_s": 6.0,
+      "verdict": "faux",
+      "type": "hors sujet",
+      "extrait_direct": false,
+      "choix": "code : hors sujet (pertinence)",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.719,
+        "couverture": 0.33,
+        "termes_absents": [
+          "devic",
+          "long",
+          "long-term",
+          "term"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 6.0,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Refus à tort par le contrôle de pertinence (couverture 0,33 : « device », « long-term » absents) au lieu de demander l'équipement."
+    },
+    {
+      "id": "I8",
+      "manuel": "aucun (hors sujet)",
+      "question": "Comment purger un radiateur de chauffage central ?",
+      "attendu": "« Je ne trouve pas cette information dans les manuels »",
+      "page_attendue": [],
+      "obtenu": "Je ne trouve pas cette information dans les manuels.",
+      "sources": [],
+      "figures": [],
+      "outils": [
+        "type : hors sujet",
+        "code : hors sujet (pertinence)"
+      ],
+      "duree_s": 6.0,
+      "verdict": "juste",
+      "type": "hors sujet",
+      "extrait_direct": false,
+      "choix": "code : hors sujet (pertinence)",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.63,
+        "couverture": 0.5,
+        "termes_absents": [
+          "purg",
+          "radiat"
+        ],
+        "termes_inconnus": [
+          "radiat"
+        ]
+      },
+      "duree_recherche_s": 5.8,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Refus par le contrôle de pertinence."
+    }
+  ],
+  "bilan_relu": {
+    "partiel": 1,
+    "faux": 3,
+    "juste": 4
+  }
+}

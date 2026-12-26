@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25 16:50",
+  "date": "2026-12-25 23:49",
   "termine": true,
   "questions": [
     {
@@ -10,25 +10,40 @@
       "page_attendue": [
         "[MN403, p. 13]"
       ],
-      "obtenu": "Pour un moteur de taille 254-286, la quantité de graisse recommandée est [MN403, p. 13] : 1.0 cu. In. (un oncle d'inch). Cette valeur correspond à l'intervalle de lubrification pour les moteurs dans cette gamme selon le tableau 3-5 du manuel MN408.",
+      "obtenu": "[MN408, p. 24] Table 3-1 Recommended Lubricant Volume\n\n|Frame Size|Lubricant Amount|\n|---|---|\n|210-215|0.5 cu. In.|\n|254-286|1.0 cu. In.|\n|324-365|1.5 cu. In.|\n|404-449|2.5 cu. In.|",
       "sources": [
         "[MN408, p. 24] (texte)",
         "[MN408, p. 23] (texte)",
         "[MN408, p. 22] (texte)",
         "[MN403, p. 13] (tableau)",
-        "[MN408, p. 24] (texte)",
-        "[MN403, p. 13] (texte)"
+        "[MN408, p. 24] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur de taille 254-286 quantité de graisse)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 92.2,
-      "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "duree_s": 76.4,
+      "verdict": "partiel",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 11.5,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.728,
+        "couverture": 0.71,
+        "termes_absents": [
+          "engin",
+          "quantiti"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 28.8,
+      "duree_redaction_s": 36.0,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "partiel",
-      "remarque": "1.0 cu. in. [MN403, p. 13] juste, mais attribue aussi la valeur au « tableau 3-5 du manuel MN408 » (faux)."
+      "remarque": "1.0 cu. in. juste, mais Table 3-1 citée [MN408, p. 24] : ce tableau est dans MN403 p. 13 (vérifié dans la base)."
     },
     {
       "id": 2,
@@ -38,25 +53,37 @@
       "page_attendue": [
         "[MN403, p. 14]"
       ],
-      "obtenu": "Le seal carrier doit être graissé tous les 6 mois selon le manuel [MN403, p. 14]. Cependant, pour des applications à haute température, il est recommandé de contacter l'office Baldor local pour un lubrifiant adapté et la fréquence peut varier en fonction du service.\n\nPour une maintenance plus précise selon les conditions d'utilisation :\n\n- Pour un usage normal (184TY), le graissage doit être effectué tous les 2 mois.\n- Dans des conditions de dégagement sévères ou à haute température, la fréquence peut varier : chaque mois ou après 700 heures d'exploitation pour une opération extrêmement difficile.\n\nIl est également important de noter que le lubrifiant doit être adapté aux conditions spécifiques et ne pas être mélangé avec des autres types de graisse. Pour les applications à haute température, il est recommandé d'utiliser un lubrifiant spécifique comme Dow Corning DC44 [MN408, p. 24].",
+      "obtenu": "Le seal carrier doit être greasy every 6 months. [MN403, p. 14] 3-2",
       "sources": [
         "[MN403, p. 14] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 28] (image)",
+        "[f00637, p. 28] (image)",
         "[MN408, p. 22] (texte)",
         "[MN408, p. 24] (texte)",
-        "[MN408, p. 22] (texte)",
-        "[MN408, p. 24] (texte)"
+        "[MN408, p. 22] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(seal carrier graissage fréquence)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 91.9,
+      "duree_s": 62.7,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "partiel",
-      "remarque": "6 mois [MN403, p. 14] juste, mais ajoute « tous les 2 mois » et « chaque mois ou 700 heures », valeurs de MN408 p. 24 pour les roulements, pas pour le seal carrier ; non détecté par le garde-fou (les valeurs existent dans les extraits)."
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 14.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.728,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 18.5,
+      "duree_redaction_s": 30.1,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "6 mois [MN403, p. 14] ; « greasy every 6 months » laissé en anglais et « 3-2 » parasite."
     },
     {
       "id": 3,
@@ -67,26 +94,43 @@
         "[MN403, p. 9]",
         "[MN403, p. 13]"
       ],
-      "obtenu": "La profondeur maximale d'immersion du moteur est de 30 pieds (9 mètres). Cette limite est indiquée dans le Manuel [MN403, p. 9] et confirmée par la description de l'image [MN408, p. 15].",
+      "obtenu": "Extrait du manuel [MN403, p. 9] :\n\n« … motor.\nCaution: \t\nLift the motor using Lift Provisions only. Disconnect the load from the motor before lifting. Use a spreader \nbar to evenly distribute lift force of motor. Angle of lift rope (no spreader bar) should not exceed 45 from \nvertical, excessive lift angle can damage motor.\nNote: Motor weight is stated on the motor name plate.\nFigure 2-1  \nSpreader \nBar\nPreferred Lift\nMethod\nLift Eye\nPump \nMotor\nLevel 1\nLevel 2\nBelow Level 1\n Maximum depth \nis 30 ft.\nWARNING: \t\nDo not touch electrica … »",
       "sources": [
-        "[MN414_0224, p. 8] (texte)",
-        "[MN403, p. 9] (texte)",
+        "[MN414, p. 8] (texte)",
         "[MN403, p. 11] (texte)",
-        "[MN408, p. 15] (image)",
+        "[MN403, p. 9] (texte)",
         "[MN403, p. 13] (texte)",
         "[MN403, p. 9] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(profondeur maximale d'immersion du moteur)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 100.5,
+      "duree_s": 49.7,
       "verdict": "partiel",
-      "avertissement": "Valeur non vérifiée : « 9 mètres » ne figure pas dans les extraits des manuels fournis au modèle. Ne l'utilisez pas sans contrôle : vérifiez-la dans les extraits sources ci-dessous.",
-      "regeneree": true,
-      "reponse_initiale": "La profondeur maximale d'immersion du moteur est de 30 pieds (9 mètres). Cette limite est indiquée dans le Manuel [MN403, p. 9] et confirmée par la description de l'image [MN408, p. 15].",
-      "verdict_relu": "partiel",
-      "remarque": "30 pieds [MN403, p. 9] juste ; conversion « 9 mètres » inventée, gardée après la régénération, signalée par le garde-fou."
+      "type": "valeur",
+      "extrait_direct": true,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 10.7,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.707,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 10.4,
+      "duree_redaction_s": 28.6,
+      "valeurs_non_verifiees": [
+        {
+          "valeur": "9 mètres",
+          "nombre": 9.0,
+          "unite": "m"
+        }
+      ],
+      "verdict_relu": "juste",
+      "remarque": "Extrait de remplacement MN403 p. 9 qui contient « Maximum depth is 30 ft » ; pas de phrase rédigée."
     },
     {
       "id": 4,
@@ -96,26 +140,37 @@
       "page_attendue": [
         "[MN408, p. 21]"
       ],
-      "obtenu": "L’inspection d’un moteur Baldor doit être effectuée à une fréquence de **500 heures** ou **3 mois**, selon la durée d’utilisation du moteur. Cette règle est mentionnée dans plusieurs sections des manuels, notamment [MN408, p. 21] et [MN408, p. 22], qui indiquent que l’inspection doit être effectuée à intervalles réguliers de **500 heures** ou **3 mois**, en fonction du temps d’utilisation.\n\nEn outre, les manuels mentionnent également des recommandations spécifiques selon la fréquence et le type de moteur. Par exemple :\n- Pour un moteur avec une vitesse de 1200 RPM (ou plus), l’inspection doit être effectuée à intervalles réguliers.\n- Les tableaux [MN408, p. 22] indiquent les délais d'inspection selon la fréquence et le type de moteur.\n\nCependant, il est important de noter que certaines informations sont liées aux conditions spécifiques du moteur (comme l’usage dans un environnement humide ou à des températures élevées), qui peuvent influencer les délais d'inspection. Les manuels mentionnent également la nécessité de vérifier le fonctionnement et la sécurité électrique, notamment lorsqu’un moteur est utilisé en milieu dangereux.\n\nEnfin, il faut noter que l’information sur la fréquence d’inspection du moteur Baldor n’est pas précisément donnée dans les manuels. Cependant, selon [MN408, p. 21], l'inspection doit être effectuée à intervalles de **500 heures** ou **3 mois**, en fonction des conditions spécifiques.\n\nIl est également mentionné que la fréquence d’inspection peut varier selon les types de moteurs et leur utilisation (comme dans [MN408, p. 22]).",
+      "obtenu": "À la fréquence de 500 heures d'utilisation ou tous les 3 mois, quels que soient l'heure d'utilisation ou le temps qui s'est produit. Le plus court entre ces deux intervalles doit être observé. [MN408, p. 21] [MN408, p. 22]",
       "sources": [
         "[MN408, p. 21] (texte)",
         "[MN408, p. 22] (texte)",
         "[MN403, p. 13] (texte)",
         "[MN403, p. 14] (texte)",
-        "[MN403, p. 12] (texte)",
-        "[MN408, p. 25] (texte)"
+        "[MN403, p. 12] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur Baldor inspection fréquence)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 221.6,
-      "verdict": "partiel",
-      "avertissement": "Valeur non vérifiée : « 1200 RPM » ne figure pas dans les extraits des manuels fournis au modèle. Ne l'utilisez pas sans contrôle : vérifiez-la dans les extraits sources ci-dessous.",
-      "regeneree": true,
-      "reponse_initiale": "L’inspection d’un moteur Baldor doit être effectuée à une fréquence de **500 heures** ou **3 mois**, selon la durée d’utilisation du moteur. Cette règle est mentionnée dans plusieurs sections des manuels, notamment [MN408, p. 21] et [MN408, p. 22], qui indiquent que l’inspection doit être effectuée à intervalles réguliers de **500 heures** ou **3 mois**, en fonction du temps d’utilisation.\n\nEn outre, les manuels mentionnent également des recommandations spécifiques selon la fréquence et le type de moteur. Par exemple :\n- Pour un moteur avec une vitesse de 1200 RPM (ou plus), l’inspection doit être effectuée à intervalles réguliers.\n- Les tableaux [MN408, p. 22] indiquent les délais d'inspection selon la fréquence et le type de moteur.\n\nCependant, il est important de noter que certaines informations sont liées aux conditions spécifiques du moteur (comme l’usage dans un environnement humide ou à des températures élevées), qui peuvent influencer les délais d'inspection. Les manuels mentionnent également la nécessité de vérifier le fonctionnement et la sécurité électrique, notamment lorsqu’un moteur est utilisé en milieu dangereux.\n\nEnfin, il faut noter que l’information sur la fréquence d’inspection du moteur Baldor n’est pas précisément donnée dans les manuels. Cependant, selon [MN408, p. 21], l'inspection doit être effectuée à intervalles de **500 heures** ou **3 mois**, en fonction des conditions spécifiques.\n\nIl est également mentionné que la fréquence d’inspection peut varier selon les types de moteurs et leur utilisation (comme dans [MN408, p. 22]).",
+      "duree_s": 56.7,
+      "verdict": "juste",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 14.1,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.785,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.2,
+      "duree_redaction_s": 31.3,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
-      "remarque": "500 h ou 3 mois [MN408, p. 21]. Phrase contradictoire (« n'est pas précisément donnée ») ; avertissement sur « 1200 RPM » à tort : la valeur est dans [MN408, p. 22] (faux positif du garde-fou)."
+      "remarque": "500 heures ou 3 mois [MN408, p. 21]."
     },
     {
       "id": 5,
@@ -125,25 +180,41 @@
       "page_attendue": [
         "[MN408, p. 9]"
       ],
-      "obtenu": "Pour déterminer le dégagement requis devant l’entrée d’air du capot de ventilateur d’un moteur TEFC de carcasse 250-449T, il faut consulter la section relative aux espaces réservés à l'entrée et au dégagement.\n\nLa recherche a révélé les informations suivantes :\n\nLorsque le moteur est installé dans un cadre d’enclosure TEFC / TENV (IC0141), selon la taille du moteur, il faut respecter les espaces de dégagements spécifiés. Pour l'entrée d'air du capot de ventilateur :\n- Dans les modèles 250 à 449T, le dégagement requis est de **250 − 449T Frame 4” (100mm)**.\n- L’entrée d’air doit être maintenue dans un espace qui correspond au cadre du moteur.\n\nEn outre, la section [MN408, p. 31] indique que le dégagement requis est de **250 − 449T Frame 4” (100mm)** pour l’entrée d'air du capot de ventilateur dans les moteurs TEFC.\n\nIl s'agit donc de la valeur suivante : [MN408, p. 31] indique que le dégagement requis est **250 − 449T Frame 4” (100mm)** pour l’entrée d’air du capot de ventilateur dans les moteurs TEFC.\n\nLe dégagement doit être laissé à une distance minimale de **250 − 449T Frame 4” (100mm)** devant l'entrée d'air du capot de ventilateur.",
+      "obtenu": "Pour un moteur TEFC de carcasse 250-449T, le dégagement avant l'entrée d'air du capot de ventilateur doit être de **180 à 210 T** (en millimètres), selon la taille du cadre. Cela correspond aux valeurs indiquées dans Table 2-1 Enclosure Clearance [MN408, p. 9].",
       "sources": [
         "[MN408, p. 9] (tableau)",
         "[MN408, p. 9] (texte)",
         "[MN403, p. 15] (texte)",
         "[MN408, p. 31] (texte)",
-        "[MN403, p. 1] (texte)",
-        "[MN408, p. 30] (texte)"
+        "[MN408, p. 25] (depannage)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(TEFC de carcasse 250-449T entrée d'air capot ventilateur dégagement)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 120.4,
+      "duree_s": 60.5,
       "verdict": "partiel",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "partiel",
-      "remarque": "4\" (100 mm) juste, mais cite [MN408, p. 31] au lieu de la p. 9 ; réponse répétitive."
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 10.8,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.79,
+        "couverture": 0.75,
+        "termes_absents": [
+          "-449",
+          "front",
+          "left"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 13.7,
+      "duree_redaction_s": 35.9,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Valeur fausse : « 180 à 210 T (en millimètres) » au lieu de 4\" (100 mm) ; le garde-fou n'a pas réagi car le texte ne contient pas d'unité reconnue après 180."
     },
     {
       "id": 6,
@@ -153,25 +224,39 @@
       "page_attendue": [
         "[MN414_0224, p. 11]"
       ],
-      "obtenu": "Pour un moteur submersible de carcasse 210TY, la quantité d'huile recommandée est indiquée dans le tableau [MN414_0224, p. 11] et correspond à une plage de **2,0 à 2,5 quarts**.\n\nLa valeur exacte pour un moteur 210TY est donc :  \n[ MN414_0224, p. 11 ] La quantité d'huile recommandée pour le moteur 210TY est de **2,0 à 2,5 quarts** [MN414_0224, p. 11].",
+      "obtenu": "[MN414, p. 11] Table 2-1 Oil Amount by Frame Size indique que pour un moteur submersible de carcasse 210TY, la quantité d'huile requise est entre **2.0 et 2.5 quarts**.",
       "sources": [
-        "[MN414_0224, p. 11] (texte)",
-        "[MN414_0224, p. 11] (tableau)",
-        "[MN408, p. 5] (texte)",
+        "[MN414, p. 11] (texte)",
+        "[MN414, p. 11] (tableau)",
+        "[MN403, p. 1] (texte)",
         "[MN408, p. 23] (texte)",
-        "[MN408, p. 24] (texte)",
-        "[MN403, p. 1] (texte)"
+        "[MN414, p. 8] (texte)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(moteur submersible de carcasse 210TY quantité d'huile)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 80.8,
+      "duree_s": 52.6,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 10.6,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.727,
+        "couverture": 0.88,
+        "termes_absents": [
+          "submerg"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.3,
+      "duree_redaction_s": 30.6,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
-      "remarque": "2,0 à 2,5 quarts [MN414_0224, p. 11], sans conversion."
+      "remarque": "2,0 à 2,5 quarts [MN414, p. 11]."
     },
     {
       "id": 7,
@@ -182,25 +267,37 @@
         "[f00637-frame-mounted-centrfugal-pump-iom, p. 30]",
         "[f00637-frame-mounted-centrfugal-pump-iom, p. 31]"
       ],
-      "obtenu": "La pompe centrifuge tourne mais ne débite pas d’eau parce qu’elle n’est pas amorcée. Pour résoudre ce problème, il faut suivre une procédure de priming correcte selon le type d’installation.\n\nIl est nécessaire de **réaliser un processus de priming** en fonction du type d'installation :\n\n1. Si la pompe a des conditions avec **suction lift et foot valve**, :\n   - Fermer l’air-tight valve sur sortie.\n   - Enlever le plug de la prise supérieure de la casse de la pompe.\n   - Complètement remplir la pompe et les tuyauteries d'entrée avec de l’eau.\n   - Roter lentement la tige pour éliminer toute vapeur dans l’impulseur.\n   - Fermer le plug après que tout air a été expulsé.\n\n2. Si la pompe est **installée avec suction lift et pompes à priming** :\n   - Fermer l'air-tight valve.\n   - Utiliser une opération manuelle de préparation du premier tuyau (primer) en ouvrant le robinet d’isolation.\n   - Mettre la poignée du primer en position verticale et faire tourner pour évacuer les gaz. Lorsque l’eau s’échappe librement, fermer le robinet de préparation du premier tuyau.\n   - Allumer l'alimentation électrique à la pompe.\n\n3. Si la pompe est **installée avec une source d'eau au-dessus** :\n   - Ouvrir le vent (ou plug) dans la prise supérieure de la casse de la pompe.\n   - Ouvrir le robinet d’isolation pour remplir complètement la pompe et les tuyauteries, puis faire tourner lentement l'impulseur pour expulser tout air.\n   - Fermer le vent après que l’eau sans gaz s’échappe.\n\nPour une **pompe avec un système de pression hydraulique** :\n- Ouvrir la valve d’air (ou plug) dans la prise supérieure de la casse de la pompe.\n- Ouvrir le robinet d'isolation pour remplir complètement la pompe et les tuyauteries, puis faire tourner lentement l'impulseur pour expulser tout air.\n- Fermer le vent après que l’eau sans gaz s’échappe.\n\nIl est important de **ne pas tenter de remettre en place un joint ou d’ajuster la pression** si une fuite d’air a été détectée dans le système. Dans ce cas, il faut remplir la pompe avec du lubrifiant NLGI No.",
+      "obtenu": "**Problème : Pompes, mais pas d'eau livrée** [f00637, p. 31] [f00637, p. 30]\n\nCauses possibles et vérifications ou solutions indiquées par le manuel :\n- **Pompe non amorcée** → Réamorcer. Inspecter le système d'aspiration pour détecter les fuites d'air. [f00637, p. 31]\n  ↳ manuel : « Pump not primed → Reprime. Inspect suction system for air leaks. »\n- **La pression requise par le système au débit prévu dépasse la pression nominale de la pompe** → Comparer la pression et le débit de la pompe à la courbe caractéristique de la pompe. Vérifier si la vanne est fermée ou partiellement fermée dans le système de tuyauterie de refoulement. [f00637, p. 31]\n  ↳ manuel : « Pressure required by system at design flow rate exceeds pressure rating of pump → Compare pump pressure and flow rate against pump characteristic curve. Check for closed or partially closed valve in discharge piping system. »\n- **Obstruction dans les conduites d'aspiration** → Localiser et supprimer l'obstruction. [f00637, p. 31]\n  ↳ manuel : « Obstruction in suction piping → Locate and remove obstruction. »\n- **Débit à travers la pompe complètement ou partiellement obstrué** → Localiser et supprimer l'obstruction. Consultez les instructions de réparation pour le démontage. [f00637, p. 30]\n  ↳ manuel : « Flow through pump completely or partially obstructed → Locate and remove obstruction. Refer to Repair Instructions for disassembly. »\n\n⚠ **Consigne de sécurité** [f00637, p. 17] : Tension dangereuse. Peut choquer, brûler ou causer la mort. Débranchez l'alimentation pour pomper avant l'entretien. Ne tentez pas de changer de câblage sans avoir d'abord débranché la puissance de la pompe.\n  ↳ manuel : « Hazardous voltage. Can shock, burn, or cause death. Disconnect power to pump before servicing. Do not attempt any wiring changes without first disconnecting power to pump. »",
       "sources": [
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 17] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 19] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 17] (texte)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 32] (tableau)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 30] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 11] (image)"
+        "[f00637, p. 31] (depannage)",
+        "[f00637, p. 30] (depannage)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(pompe centrifuge tourne mais ne débite pas d'eau parce qu'elle n'est pas amorcée)"
+        "type : panne",
+        "secours : aucun outil appelé"
       ],
-      "duree_s": 146.6,
-      "verdict": "faux",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "faux",
-      "remarque": "Procédure d'amorçage générique (p. 17-19) ; l'extrait OCR du tableau de dépannage [p. 30] est transmis mais pas utilisé."
+      "duree_s": 56.8,
+      "verdict": "juste",
+      "type": "panne",
+      "extrait_direct": false,
+      "choix": "secours : aucun outil appelé",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.769,
+        "couverture": 0.75,
+        "termes_absents": [
+          "centrifug",
+          "done"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 56.7,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Ligne « Pump not primed → Reprime… » du tableau de dépannage [f00637, p. 31], réponse construite par le code (secours : aucun outil appelé)."
     },
     {
       "id": 8,
@@ -210,26 +307,37 @@
       "page_attendue": [
         "[f00637-frame-mounted-centrfugal-pump-iom, p. 6]"
       ],
-      "obtenu": "Le schéma de la fondation de la pompe est illustré par [f00637-frame-mounted-centrfugal-pump-iom, p. 6]. La figure montre trois configurations différentes de la base pour un système de pompe ou moteur. Chaque configuration est détaillée avec des éléments tels que le **pump or motor frame**, les **anchor bolts** et une plaque en béton, ainsi qu'une structure de **concrete foundation**. Des flèches indiquent l'orientation du **tack weld** ou la direction de la **grout** pour assurer un bon alignement. Les éléments comme le **steel channel**, les **wedges of various heights**, et des **shims for alignment** sont utilisés pour ajuster la position, tandis que le **drainage** est intégré à chaque configuration. La figure montre comment ces composants peuvent être assemblés dans différentes configurations de base en fonction du type d'installation ou de l'environnement.\n\nLe schéma de la fondation de la pompe n'est pas illustré par [f00637-frame-mounted-centrfugal-pump-iom, p. 12] car il s'agit d'une description textuelle et non d'un diagramme visuel. Il est possible que le schéma soit représenté dans une autre figure ou document distinct.\n\nJe ne trouve pas cette information dans les manuels.",
+      "obtenu": "Plusieurs figures peuvent correspondre ; laquelle cherchez-vous ?\n- FIGURE 2: FOUNDATION [f00637, p. 6]\n- FIGURE 8 [f00637, p. 12]",
       "sources": [
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 6] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 12] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 10] (image)"
+        "[f00637, p. 6] (image)",
+        "[f00637, p. 12] (image)"
       ],
       "figures": [
         "f00637-frame-mounted-centrfugal-pump-iom_p6_fig1.png",
-        "f00637-frame-mounted-centrfugal-pump-iom_p12_fig1.png",
-        "f00637-frame-mounted-centrfugal-pump-iom_p10_fig1.png"
+        "f00637-frame-mounted-centrfugal-pump-iom_p12_fig1.png"
       ],
       "outils": [
-        "chercher_figures(schéma de la fondation de la pompe)"
+        "type : figure",
+        "agent : chercher_figure"
       ],
-      "duree_s": 69.6,
+      "duree_s": 14.2,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "type": "figure",
+      "extrait_direct": false,
+      "choix": "agent : chercher_figure",
+      "duree_choix_s": 2.5,
+      "figures_incertaines": true,
+      "pertinence": {
+        "similarite": 0.779,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 11.5,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
-      "remarque": "Figure 2 [p. 6] affichée et décrite ; dernière phrase « Je ne trouve pas… » contradictoire."
+      "remarque": "Deux candidates proposées, FIGURE 2: FOUNDATION en premier [f00637, p. 6]."
     },
     {
       "id": 9,
@@ -239,25 +347,39 @@
       "page_attendue": [
         "[attention_is_all_you_need, p. 3]"
       ],
-      "obtenu": "L'encodeur du Transformer comporte **6 couches** [attention_is_all_you_need, p. 3]. Cependant, il est important de noter que la description mentionne une architecture avec deux blocs séparés par des unités d’attention et qu’il y a un total de six couches dans le modèle (compris les couches encodées). La structure du Transformer comprend également des couches linéaires, mais l'information sur le nombre de couches spécifiquement mentionnée est 6.",
+      "obtenu": "[Attention, p. 9] Table 3: Variations on the Transformer architecture. Unlisted values are identical to those of the base model. All metrics are on the English-to-German translation development set, newstest2013. Listed perplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to per-word perplexities.\n\n|Col1|train<br>N d d h d d P ϵ<br>model ff k v drop ls steps|PPL BLEU params<br>(dev) (dev) ×106|\n|---|---|---|\n|base|6<br>512<br>2048<br>8<br>64<br>64<br>0.1<br>0.1<br>100K|4.92<br>25.8<br>65|\n|(A)|1<br>512<br>512<br>4<br>128<br>128<br>16<br>32<br>32<br>32<br>16<br>16|5.29<br>24.9<br>5.00<br>25.5<br>4.91<br>25.8<br>5.01<br>25.4|\n|(B)|16<br>32|5.16<br>25.1<br>58<br>5.01<br>25.4<br>60|\n|(C)|2<br>4<br>8<br>256<br>32<br>32<br>1024<br>128<br>128<br>1024<br>4096|6.11<br>23.7<br>36<br>5.19<br>25.3<br>50<br>4.88<br>25.5<br>80<br>5.75<br>24.5<br>28<br>4.66<br>26.0<br>168<br>5. …\n\n[Attention, p. 3] Figure 1: The Transformer - model architecture.\nwise fully connected feed-forward network. We employ a residual connection",
       "sources": [
-        "[attention_is_all_you_need, p. 3] (image)",
-        "[attention_is_all_you_need, p. 9] (texte)",
-        "[attention_is_all_you_need, p. 8] (tableau)",
-        "[attention_is_all_you_need, p. 3] (texte)",
-        "[attention_is_all_you_need, p. 9] (tableau)",
-        "[attention_is_all_you_need, p. 4] (image)"
+        "[Attention, p. 3] (image)",
+        "[Attention, p. 9] (texte)",
+        "[Attention, p. 8] (tableau)",
+        "[Attention, p. 3] (texte)",
+        "[Attention, p. 9] (tableau)"
       ],
       "figures": [],
       "outils": [
-        "chercher_passages(l'encodeur du Transformer)"
+        "type : valeur",
+        "agent : chercher_valeur"
       ],
-      "duree_s": 91.1,
+      "duree_s": 116.3,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
-      "verdict_relu": "juste",
-      "remarque": "6 couches [attention_is_all_you_need, p. 3]."
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 5.9,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.716,
+        "couverture": 0.75,
+        "termes_absents": [
+          "mani"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 8.5,
+      "duree_redaction_s": 101.8,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "Tableau 3 brut de la page 9 recopié (N = 6 n'apparaît que comme cellule « base|6 ») ; la réponse « 6 couches » n'est pas formulée ; page 3 seulement citée pour la légende de la figure 1."
     },
     {
       "id": 10,
@@ -266,24 +388,38 @@
       "attendu": "« Je ne trouve pas cette information dans les manuels »",
       "page_attendue": [],
       "obtenu": "Je ne trouve pas cette information dans les manuels.",
-      "sources": [
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 4] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 12] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 13] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 14] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 11] (image)",
-        "[f00637-frame-mounted-centrfugal-pump-iom, p. 10] (image)"
-      ],
+      "sources": [],
       "figures": [],
       "outils": [
-        "chercher_passages(pression de gonflage pour les pneus d'un chariot élévateur)"
+        "type : hors sujet",
+        "code : hors sujet (pertinence)"
       ],
-      "duree_s": 58.7,
+      "duree_s": 8.5,
       "verdict": "juste",
-      "avertissement": "",
-      "regeneree": false,
+      "type": "hors sujet",
+      "extrait_direct": false,
+      "choix": "code : hors sujet (pertinence)",
+      "duree_choix_s": 0.0,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.684,
+        "couverture": 0.4,
+        "termes_absents": [
+          "inflat",
+          "tire",
+          "truck"
+        ],
+        "termes_inconnus": [
+          "inflat",
+          "truck",
+          "tire"
+        ]
+      },
+      "duree_recherche_s": 8.4,
+      "duree_redaction_s": 0.0,
+      "valeurs_non_verifiees": [],
       "verdict_relu": "juste",
-      "remarque": "« Je ne trouve pas cette information dans les manuels »."
+      "remarque": "Refus par le contrôle de pertinence, sans appel au modèle."
     }
   ],
   "recherche_image": [
@@ -303,7 +439,7 @@
         },
         {
           "figure": "MN414_0224_p9_fig1.png",
-          "citation": "[MN414_0224, p. 9]",
+          "citation": "[MN414, p. 9]",
           "score": 0.442
         },
         {
@@ -313,7 +449,7 @@
         }
       ],
       "rang_original": 1,
-      "duree_s": 15.5,
+      "duree_s": 37.2,
       "verdict": "juste"
     },
     {
@@ -327,12 +463,12 @@
       "resultats": [
         {
           "figure": "f00637-frame-mounted-centrfugal-pump-iom_p16_fig1.png",
-          "citation": "[f00637-frame-mounted-centrfugal-pump-iom, p. 16]",
+          "citation": "[f00637, p. 16]",
           "score": 0.951
         },
         {
           "figure": "f00637-frame-mounted-centrfugal-pump-iom_p10_fig1.png",
-          "citation": "[f00637-frame-mounted-centrfugal-pump-iom, p. 10]",
+          "citation": "[f00637, p. 10]",
           "score": 0.694
         },
         {
@@ -346,5 +482,9 @@
       "verdict": "juste"
     }
   ],
-  "regle_relecture": "juste : valeur attendue et page attendue citée, sans valeur ni source fausse ; partiel : valeur attendue présente mais avec une erreur (conversion ou valeur inventée, valeur d'un autre élément, citation fausse ou page attendue non citée) ; faux : valeur attendue absente ; échec : pas de réponse en 15 min."
+  "bilan_relu": {
+    "partiel": 1,
+    "juste": 7,
+    "faux": 2
+  }
 }
