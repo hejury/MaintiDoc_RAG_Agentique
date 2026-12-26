@@ -294,18 +294,23 @@ def test_cache_du_vocabulaire_apres_changement_de_profil():
     assert recherche.vocabulaire(None) == frozenset()
 
 
-def test_application_changement_de_profil():
-    """Application Streamlit : liste des documents (cache), conversation et manuel choisi après chaque
-    changement de profil."""
+def test_application_changement_de_profil(api_en_ligne, monkeypatch):
+    """Application Streamlit, cliente de l'API : liste des documents (cache), conversation et manuel choisi
+    après chaque déconnexion puis connexion avec un autre compte."""
     from streamlit.testing.v1 import AppTest
+    from conftest import MOTS_DE_PASSE
+    monkeypatch.setenv("MAINTIDOC_API_URL", api_en_ligne)
     app = AppTest.from_file(str(config.RACINE / "app.py"), default_timeout=120).run()
     assert not app.exception
+    assert len(app.text_input) == 2 and not app.selectbox                 # page de connexion seulement
     titres = lambda: " ".join(m.value for m in app.markdown)
-    assert "MANUELS INDEXÉS (0)" in titres()
     conversations = []
-    for profil in (POMPES, MOTEURS, POMPES, RESPONSABLE):
-        app.selectbox(key="profil").set_value(profil).run()
-        assert not app.exception
+    for identifiant, profil in (("tech.pompes", POMPES), ("tech.moteurs", MOTEURS), ("tech.pompes", POMPES),
+                                ("responsable", RESPONSABLE)):
+        app.text_input[0].input(identifiant)
+        app.text_input[1].input(MOTS_DE_PASSE[identifiant])
+        app.button[0].click().run()
+        assert not app.exception and app.session_state.profil == profil
         liste = manuels_indexes(profil)
         assert f"MANUELS INDEXÉS ({len(liste)})" in titres()
         cartes = titres()
@@ -317,6 +322,8 @@ def test_application_changement_de_profil():
         assert all(o == "Tous les manuels" or o.split()[0] in cartes for o in options)
         conversations.append(app.session_state.active)
         conversation = app.session_state.conversations[app.session_state.active]
-        assert conversation["profil"] == profil and conversation["echanges"] == []
-    assert len(set(conversations)) == len(conversations)            # chaque changement : nouvelle conversation
+        assert conversation["utilisateur"] == identifiant and conversation["echanges"] == []
+        app.button(key="deconnexion").click().run()
+        assert not app.exception and "jeton" not in app.session_state
+    assert len(set(conversations)) == len(conversations)            # chaque connexion : nouvelle conversation
     assert PROFILS[RESPONSABLE]["groupes"] is None
