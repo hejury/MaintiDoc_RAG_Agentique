@@ -204,10 +204,12 @@ def indexer_pdf(chemin_pdf, decrire=True, progression=print):
     store(config.TABLE_CHUNKS, config.EMBED_DIM).add(noeuds)
     store(config.TABLE_CLIP, config.CLIP_DIM).add(noeuds_clip)
     creer_index_plein_texte()
+    from rag.depannage import indexer_depannage      # tableaux de dépannage : lignes structurées et traduites
+    symptomes = indexer_depannage(source, progression)
 
     compte = {"passages": sum(n.metadata["type"] == "texte" for n in noeuds),
               "tableaux": len(contenu["tableaux"]), "images": len(images),
-              "morceaux_ocr": sum(bool(n.metadata.get("ocr")) for n in noeuds),
+              "morceaux_ocr": sum(bool(n.metadata.get("ocr")) for n in noeuds), "depannage": len(symptomes),
               "remplacees": anciennes, "duree": round(time.time() - debut, 1), "durees_images": durees}
     progression(f"{source} indexé en {compte['duree']} s : {compte['passages']} passages, "
                 f"{compte['tableaux']} tableaux, {compte['images']} images, {compte['morceaux_ocr']} morceaux OCR"

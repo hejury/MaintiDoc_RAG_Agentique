@@ -1,0 +1,5 @@
+{
+ "_note": "Consignes de sécurité relues à la main. Elles remplacent la traduction automatique d'opus-mt-en-fr. Une valeur null affiche seulement le texte du manuel (traduction douteuse).",
+ "Hazardous voltage. Can shock, burn, or cause death. Disconnect power to pump before servicing. Do not attempt any wiring changes without first disconnecting power to pump.": "Tension dangereuse : risque de choc électrique, de brûlure ou de mort. Coupez l'alimentation électrique de la pompe avant toute intervention. N'effectuez aucune modification du câblage sans avoir d'abord coupé l'alimentation électrique de la pompe.",
+ "WARNING: Do not touch electrical connections before you first ensure that power has been disconnected. Electrical shock can cause serious or fatal injury.": "AVERTISSEMENT : ne touchez pas les connexions électriques avant de vous être assuré que l'alimentation électrique est coupée. Un choc électrique peut causer des blessures graves ou mortelles."
+}

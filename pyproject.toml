@@ -22,9 +22,12 @@ dependencies = [
     "pymupdf>=2.2",
     "python-dotenv>=1.2.4",
     "rapidocr-onnxruntime>=1.4.4",
+    "sacremoses>=0.2.0",
+    "sentencepiece>=0.2.3",
     "sqlalchemy>=2.0.58",
     "streamlit>=1.67.0",
     "torch>=2.15.0",
+    "transformers>=5.27.1",
 ]
 
 [project.scripts]
