@@ -19,6 +19,8 @@ chaque réponse (jusqu'à 10 minutes), puis enregistre :
   docs/captures/11_connexion.png          page de connexion (identifiant saisi, mot de passe vide)
   docs/captures/12_api_docs.png           documentation de l'API (/docs)
   docs/captures/13_reponse_connecte.png   réponse après connexion du technicien moteurs
+  docs/captures/14_photo_reponse.png      question avec photo (simulée) : réponse sourcée
+  docs/captures/15_photo_clarification.png photo des voyants seuls (simulée) : question de clarification
 Les captures 04 à 09 sont faites avec le compte responsable (tous les documents).
 Il arrête à la fin l'API et l'application qu'il a démarrées.
 """
@@ -48,6 +50,7 @@ QUESTION_PROFILS = "Quel est l'intervalle de regraissage du moteur MTR207 ?"
 PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
 FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
 PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
+PHOTOS_SIMULEES = RACINE / "tests" / "photos"                       # photos simulées (scripts/photos_test.py)
 
 
 def application_prete():
@@ -180,6 +183,10 @@ def main(voulues=()):
                 capture_10(page)
             if voulu("13"):
                 capture_13(page)
+            if voulu("14"):
+                capture_14(page)
+            if voulu("15"):
+                capture_15(page)
             navigateur.close()
     finally:
         for demarre in (processus, api):     # n'arrêter que ce que ce script a démarré
@@ -299,6 +306,35 @@ def capture_13(page):
     poser(page, QUESTION_MAINTENANCE, 1)
     montrer(page, ".st-key-chat .q")
     page.screenshot(path=DOSSIER / "13_reponse_connecte.png")
+
+
+def poser_avec_photo(page, question, photo, nombre_reponses):
+    """Joindre une photo dans la zone de saisie (chat_input avec fichier), écrire la question et l'envoyer."""
+    page.locator("[data-testid='stChatInput'] input[type='file']").set_input_files(str(photo))
+    page.wait_for_timeout(2000)                       # la photo apparaît dans la zone de saisie
+    poser(page, question, nombre_reponses)
+
+
+def capture_photo(page, fichier, question, nom):
+    page.set_viewport_size({"width": 1440, "height": 1250})
+    if page.locator(".st-key-panneau").count():
+        se_deconnecter(page)
+    se_connecter(page, "tech.moteurs")
+    poser_avec_photo(page, question, PHOTOS_SIMULEES / fichier, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / nom)
+
+
+def capture_14(page):
+    print("14 : question avec photo, réponse sourcée")
+    capture_photo(page, "simulee_01_mtr201_perspective.jpg",
+                  "Le voyant orange est allumé sur ce panneau, qu'est-ce que ça veut dire ?", "14_photo_reponse.png")
+
+
+def capture_15(page):
+    print("15 : photo des voyants seuls, clarification")
+    capture_photo(page, "simulee_08_mtr201_voyants_seuls.jpg",
+                  "Le voyant orange est allumé, qu'est-ce que ça veut dire ?", "15_photo_clarification.png")
 
 
 if __name__ == "__main__":

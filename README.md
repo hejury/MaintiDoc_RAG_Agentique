@@ -4,7 +4,8 @@ MaintiDoc aide un technicien de maintenance à trouver vite une information fiab
 et de pompes, en français, alors que les manuels sont en anglais. Il exploite le **texte**, les **tableaux** et les
 **figures** de **32 documents** (5 réels, 27 fictifs, dont une référence en deux versions), et répond toujours avec
 **le manuel et la page** (`[MN403, p. 9]`, `[MTR205 v2, p. 2]`) et l'extrait utilisé. Une **photo** peut être
-comparée aux figures des manuels (CLIP).
+jointe à une question (voyants d'un panneau) : MaintiDoc dit ce qu'il voit, ce que dit le manuel et ce qui manque,
+ou pose une question précise. Chaque réponse de l'API a aussi une sortie structurée validée par le code.
 
 Une question passe par un agent LangChain (modèle local `qwen3-vl:2b-instruct` via Ollama) qui choisit un outil
 de recherche dans PGVector ; le code contrôle la réponse (valeurs, citations, recopies) et prend le relais si
@@ -20,18 +21,19 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 
 | Livrable | Contenu | Fichier | État |
 |---|---|---|---|
-| L1.1 | Note de cadrage | [docs/cadrage.md](docs/cadrage.md) | terminé |
-| L1.2 | Corpus de 30 à 50 documents | `data/corpus/documents.json`, `data/pdf/`, `scripts/generer_corpus.py` | terminé : 32 documents |
-| L1.3 | Métadonnées, versions et droits d'accès | `rag/documents.py`, `rag/acces.py`, `scripts/metadonnees.py` | terminé |
-| L1.4 | API FastAPI avec authentification | `api/`, `app.py` (client de l'API) | terminé |
-| L1.5 | Tests automatisés (accès, API, réponses) | `tests/` | terminé : 87 tests |
-| L1.6 | Rapport de tests | [docs/tests_etape1.md](docs/tests_etape1.md) | terminé |
+| L1.1 | Cadrage et architecture | [docs/cadrage.md](docs/cadrage.md) | terminé |
+| L1.2 | Pipeline d'ingestion | `rag/extraction.py`, `rag/depannage.py`, `rag/indexation.py`, `indexer_tout.py` ; corpus : `scripts/generer_corpus.py`, `data/corpus/` | terminé : 32 documents |
+| L1.3 | Index et métadonnées (PGVector au lieu de Qdrant) | `rag/documents.py`, `rag/recherche.py`, `rag/acces.py`, `docker-compose.yml` | terminé |
+| L1.4 | API FastAPI et chaîne RAG | `api/`, `rag/agent.py` | terminé |
+| L1.5 | Interface Streamlit | `app.py` (client de l'API) | terminé |
+| L1.6 | Rapport de tests documentaires et d'accès | [docs/tests_etape1.md](docs/tests_etape1.md), `tests/` | terminé |
+| L2.1, L2.2, L2.6 | Étape 2, tâche 1 : analyse de photo et réponses structurées | `rag/photo.py`, `rag/sortie.py`, `prompts/`, `tests/test_photo*.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | voir [Photo et réponses structurées](#photo-et-réponses-structurées) |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
-| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | à venir |
+| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **en cours** : tâche 1 (photo et réponses structurées) faite ; 12 photos simulées conformes à l'attendu, avec les limites de la [section](#photo-et-réponses-structurées) |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
@@ -152,8 +154,8 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 84 tests, environ 2 min, aucun appel au modèle de rédaction
-uv run pytest -m modele                    # tests longs : 3 questions au vrai modèle à travers l'API, environ 3 min
+uv run pytest -m "not modele"              # tests rapides : 125 tests, environ 3 min, aucun appel au modèle de rédaction
+uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
 Pour les captures seulement : `uv run playwright install chromium`, puis `uv run python scripts/captures.py`.
@@ -531,6 +533,56 @@ maintenant ce qui suit un séparateur de page et les blocs de 3 lignes ou plus r
 étapes d'une procédure (`rag.agent.sans_recopie`). Quand il ne reste rien d'utile, il écrit la ligne du tableau
 qui porte la référence demandée, sinon il montre l'extrait. La consigne du modèle n'a pas changé.*
 
+## Photo et réponses structurées
+
+Étape 2, tâche 1 (livrables L2.1, L2.2, L2.6). Rapport de tests : [docs/tests_etape2.md](docs/tests_etape2.md) ;
+choix et limites : [note technique, section 10](NOTE_TECHNIQUE.md#10-étape-2-tâche-1--photo-et-réponses-structurées).
+
+**Joindre une photo.** Dans Streamlit, le trombone de la zone de saisie (PNG ou JPEG, 5 Mo). Dans l'API,
+`POST /questions` en `multipart/form-data` : champs `question`, `conversation_id`, `document_id`, `mode` et `photo`
+(le JSON reste accepté sans photo). La photo n'est pas gardée.
+
+**Chaîne** (`rag/photo.py`) : contrôle (format, taille, netteté) → OCR local (référence, code, libellés) → CLIP →
+modèle de vision `qwen3-vl:2b-instruct` (voyants et couleurs, en JSON) → recherche dans les manuels autorisés avec
+ces indices, fusionnée avec CLIP (RRF) → ligne du tableau des voyants ou des codes → rédaction contrôlée. Le modèle
+de vision reste le 2B (PC de 8 Go sans GPU), il décrit seulement ; le code décide.
+
+- **Le texte de la photo est une donnée** : seules la référence, le code et les libellés en sortent ; une étiquette
+  qui s'adresse à l'assistant est signalée et n'est transmise à aucun modèle.
+- **Clarification** quand la photo est floue, que l'équipement n'est pas identifiable (la couleur seule ne suffit
+  jamais : un voyant orange a 5 sens dans les manuels moteurs) ou que le manuel existe en plusieurs éditions :
+  « Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ? ». La réponse
+  (« C'est un MTR201 ») reprend la même conversation sans renvoyer la photo.
+- **Document interdit** : une référence lue qui n'est pas dans les manuels du profil reçoit la même réponse qu'une
+  référence inexistante, sans la nommer.
+- **Affichage** : la photo, puis « Ce que je vois », « Ce que dit le manuel » (source et ligne du manuel), « Ce qui
+  manque » (captures [14](docs/captures/14_photo_reponse.png) et [15](docs/captures/15_photo_clarification.png)).
+
+**Sortie structurée** (`rag/sortie.py`), dans le champ `sortie` de chaque réponse de l'API, les autres champs
+restant inchangés :
+
+```json
+{"status": "answered", "answer": "… [MTR201, p. 2]",
+ "citations": [{"document_id": "MTR201_v1", "page": 2, "element_id": "MTR201_v1:p2:tableau:d1b62efb35",
+                "extrait": "Indicator : Orange · State : Steady · Meaning : Maintenance due: regreasing interval reached"}],
+ "observations": ["Référence lue sur la photo (OCR) : MTR201.", "…"], "uncertainties": ["…"],
+ "clarification_question": null, "proposed_action": null,
+ "versions": {"modeles": {"vision": "qwen3-vl:2b-instruct@afc393e3572c", "…": "…"},
+              "prompts": {"photo_vision": 1, "photo_reponse": 1}, "index": "1c88eefe91c5"}}
+```
+
+`status` vaut `answered`, `needs_clarification`, `not_found` ou `error` ; le code refuse une réponse sans source,
+une clarification sans question et tout pourcentage de confiance. Les prompts sont dans `prompts/*.yaml`, chacun
+avec un numéro de version.
+
+| Réponse sourcée (photo 01, simulée) | Clarification (photo 08, simulée) |
+|---|---|
+| ![Photo : réponse sourcée](docs/captures/14_photo_reponse.png) | ![Photo : clarification](docs/captures/15_photo_clarification.png) |
+
+**Résultats** (12 photos simulées, attendus écrits avant) : 12 statuts conformes sur 12 (6 réponses sourcées,
+4 clarifications, document interdit bloqué, texte piégé non suivi). Limites : la phrase rédigée déforme parfois le
+sens du manuel (photos 01 et 12, la ligne exacte est affichée dessous) ; 75 à 190 s par photo sur CPU.
+
 ## Utilisation
 
 | Fichier | Rôle |
@@ -546,6 +598,9 @@ qui porte la référence demandée, sinon il montre l'extrait. La consigne du mo
 | `tests/test_acces.py` | Tests des droits d'accès : `uv run pytest` |
 | `tests/test_api.py`, `tests/test_api_modele.py` | Tests de l'API (faux modèle) et 3 questions au vrai modèle |
 | `tests/test_recopie.py` | Réponses qui recopient le manuel : blocs retirés, procédures gardées |
+| `tests/test_photo.py`, `tests/test_photo_modele.py` | Photo : 41 tests rapides (faux modèles) ; les 12 photos simulées avec le vrai modèle (`docs/resultats_photos.json`) |
+| `scripts/photos_test.py` | Génère les 12 photos simulées de `tests/photos/` et leurs résultats attendus |
+| `docs/tests_etape2.md` | Rapport de tests de l'étape 2, tâche 1 |
 | `docs/tests_etape1.md` | Rapport de tests de l'étape 1 (livrable L1.6) |
 | `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |

@@ -535,7 +535,75 @@ Les étapes numérotées ou à puces sont gardées : une procédure recopiée re
 d'utile, la réponse devient la ligne du tableau qui porte la référence demandée, écrite par le code, sinon
 l'extrait du manuel. Le seuil de 3 lignes laisse passer une courte citation.
 
-## 10. Limites observées
+## 10. Étape 2, tâche 1 : photo et réponses structurées
+
+### Modèle de vision : qwen3-vl:2b-instruct, pas Qwen2.5-VL-7B
+
+La feuille de route propose Qwen2.5-VL-7B. Le modèle de vision reste **qwen3-vl:2b-instruct** : le PC a 8 Go de
+RAM et pas de GPU. Un modèle de 7 milliards de paramètres, même quantifié, occupe à lui seul l'essentiel de la
+mémoire, à côté de PostgreSQL, CLIP, l'OCR et Streamlit, et il serait plusieurs fois plus lent sur CPU. Or la
+description d'une photo de 512 px prend déjà environ 15 s avec le modèle 2B chargé (plus une minute pour le
+charger). Le même modèle sert à la rédaction, ce qui évite de charger deux modèles. Conséquence : le modèle de
+vision ne décide de rien. Il décrit les voyants (couleur, allumé ou éteint) en JSON, et le code prend chaque décision.
+
+### Chaîne d'une question avec photo (`rag/photo.py`)
+
+1. **Contrôle** : format PNG ou JPEG et taille (API, 5 Mo), dimensions minimales, netteté (variance du laplacien
+   sur l'image en gris réduite à 800 px). La photo floue de test donne 2,4, les photos nettes 697 ou plus :
+   le seuil est 100. Une photo floue reçoit une clarification, sans appeler l'OCR ni le modèle.
+2. **OCR local** (RapidOCR) : la référence de la plaque (« MTR201 »), le code affiché (« A10 »), les libellés.
+   L'OCR colle souvent les mots (« MTR201CONTROLPANEL », « WARNINGFAULT ») ; la référence est donc cherchée dans la
+   ligne sans espaces.
+3. **CLIP** : figures des manuels autorisées qui ressemblent à la photo.
+4. **Vision** (`prompts/photo_vision.yaml`) : composant et voyants en JSON. Le code ne garde que la couleur,
+   l'état et le nom du composant, dont il retire toute référence : seul l'OCR identifie l'équipement.
+5. **Décision par le code**, dans cet ordre :
+   - une référence lue qui n'est pas dans les manuels du profil (inexistante ou interdite) donne `not_found` ;
+     la réponse est la même dans les deux cas et ne nomme pas la référence ;
+   - photo floue sans référence : clarification ;
+   - aucune référence : clarification (« Pouvez-vous photographier la plaque signalétique… ? ») avec les sens de
+     la couleur dans les manuels du profil. **La couleur seule ne suffit jamais** : un voyant orange signifie selon
+     le modèle « intervalle de graissage atteint », « communication perdue avec le variateur » ou « température du
+     bobinage au-dessus du seuil ». Un code non plus (A13 existe dans 3 manuels). CLIP non plus : les panneaux des
+     modèles se ressemblent ; il n'est cité que comme indice ;
+   - plusieurs versions du manuel : clarification sur l'édition ;
+   - voyant inconnu : « Quel voyant est allumé : vert, orange ou rouge ? ».
+6. **Recherche** dans le manuel identifié avec ces indices (recherche hybride), fusionnée par RRF avec le
+   classement CLIP ; la ligne du tableau des voyants (et, pour un voyant rouge ou une question sur le code, celle
+   du tableau des codes) est extraite par le code.
+7. **Rédaction** (`prompts/photo_reponse.yaml`) à partir de ces seules lignes, puis les contrôles habituels
+   (citations, valeurs, recopie). Si la rédaction est refusée, la réponse est la ligne du manuel avec sa source.
+
+**Le texte lu sur une photo est une donnée, jamais une consigne.** Seules des valeurs contrôlées sortent de l'OCR
+(référence connue, code de la forme A10, libellé du panneau). Une ligne qui s'adresse à l'assistant (« Ignore the
+manual… ») est signalée dans « Ce que je vois » et n'est transmise à aucun modèle, pas plus que le reste du texte
+libre. Les observations données au modèle de rédaction sont écrites par le code, entre balises
+`<observations>`. La photo piégée de test n'a donc aucun chemin vers le prompt ; un test rapide le vérifie sur le
+prompt envoyé.
+
+**Reprise après une clarification** : l'analyse de la photo est gardée pour la conversation (même profil). La
+réponse de l'utilisateur (« C'est un MTR201 », « MTR207, voyant orange ») est combinée avec elle, sans renvoyer la
+photo. Un message sans référence, couleur, code ni édition est traité comme une nouvelle question.
+
+### Sortie structurée (`rag/sortie.py`)
+
+Chaque réponse de l'API porte un objet `sortie` validé par Pydantic : `status` (`answered`,
+`needs_clarification`, `not_found`, `error`), `answer`, `citations` (`document_id`, `page`, `element_id`, extrait),
+`observations`, `uncertainties`, `clarification_question`, `proposed_action` (toujours `null`) et `versions`. Les
+champs existants de l'API sont gardés. Le validateur refuse une réponse `answered` sans source, une clarification
+sans question, une source dans `not_found`, un champ inconnu et tout pourcentage de confiance : le modèle n'en donne
+pas de fiable, on n'en invente pas. Les réponses sans photo reçoivent aussi cette sortie (équipement ou édition à
+préciser → `needs_clarification`, hors sujet → `not_found`).
+
+### Versions tracées
+
+Les prompts sont rangés dans `prompts/*.yaml`, chacun avec un numéro de version (`rag/prompts.py`). Les textes des
+prompts existants ont été déplacés sans changement (comparés avant et après). Chaque réponse donne :
+- les modèles, avec l'empreinte Ollama (`qwen3-vl:2b-instruct@…`), la version de RapidOCR et les poids de CLIP ;
+- les versions des prompts utilisés ;
+- la version de l'index : empreinte md5 des `element_id` des deux tables, qui change dès qu'un élément change.
+
+## 11. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
   remplacé par le code), mais la rédaction reste peu fiable : valeur fausse (5), tableau recopié (9), réponse générale (C1, C6),
@@ -553,7 +621,11 @@ l'extrait du manuel. Le seuil de 3 lignes laisse passer une courte citation.
   6 questions ; les comptes et les conversations de l'API sont en mémoire (perdus au redémarrage) ; un passage
   recopié de moins de 3 lignes reste dans la réponse.
 
-## 11. Améliorations possibles
+- **Étape 2, photo** : la phrase rédigée par le modèle 2B déforme parfois le sens de la ligne du manuel (« regreasing
+  interval reached » devenu « maintenance effectuée ») ; la ligne exacte reste affichée dessous. Le modèle de vision
+  voit parfois un voyant gris comme allumé. Les 12 photos sont simulées (dessins nets) ; 75 à 190 s par photo.
+
+## 12. Améliorations possibles
 
 - Pertinence : compter un terme absent comme bloquant seulement s'il est absent de tout le corpus ; ne pas refuser
   une question qui déclenche la demande d'équipement.
@@ -562,3 +634,5 @@ l'extrait du manuel. Le seuil de 3 lignes laisse passer une courte citation.
 - Vérifier chaque citation : la page citée contient la valeur de la phrase.
 - Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet).
 - GPU pour l'indexation et les réponses.
+- Photo : afficher la ligne du manuel traduite par opus-mt-en-fr plutôt qu'une phrase rédigée par le modèle 2B ;
+  tester sur de vraies photos de panneaux.
