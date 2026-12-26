@@ -469,33 +469,31 @@ Captures de l'application réelle avec `uv run python scripts/captures.py` (rép
 
 ![Question de maintenance](docs/captures/04_question_reponse.png)
 
-*Question 6 (huile, carcasse 210TY), « agent : chercher_valeur », réponse affichée en 95 s : « … la quantité d'huile
-requise est entre 2.0 et 2.5 quarts » [MN414, p. 11], sources dépliées avec la Table 2-1. Les pastilles listent
-toutes les sources transmises au modèle, pas seulement celle qui contient la réponse. D'un passage à l'autre, la même
-question peut recevoir l'extrait brut du manuel à la place (garde-fou) : le modèle n'est pas déterministe à 100 %.*
+*Question 6 (huile, carcasse 210TY), 95 s. Dans ce passage, le contrôle des valeurs a refusé la rédaction du modèle :
+l'application le dit, donne la source [MN414, p. 11] et montre la ligne 210TY de la Table 2-1 (Min. Quarts 2.0,
+Max. Quarts 2.5). D'un passage à l'autre, la même question peut recevoir une phrase rédigée juste à la place.*
 
 ![Question de panne](docs/captures/08_panne.png)
 
-*« Le moteur ne démarre pas, que dois-je vérifier ? » : « agent : chercher_panne », ligne « Motor will not start »
-[MN403, p. 14] [MN408, p. 25] traduite par opus-mt-en-fr, texte du manuel dessous, consigne de sécurité relue à la
-main (« AVERTISSEMENT : ne touchez pas les connexions électriques… ») ; 42 s.*
+*« Le moteur ne démarre pas, que dois-je vérifier ? » : problème, cause et vérification traduites par opus-mt-en-fr,
+avec le texte du manuel dessous [MN403, p. 14] [MN408, p. 25], puis la consigne de sécurité relue à la main ; 29 s.*
 
 ![Réponse avec figure](docs/captures/05_figure.png)
 
-*« Montre-moi le schéma de la fondation de la pompe » : « agent : chercher_figure » ; le choix est incertain, les deux
-candidates sont proposées côte à côte, FIGURE 2: FOUNDATION [f00637, p. 6] en premier, FIGURE 8 [f00637, p. 12] à
-droite ; 18 s.*
+*« Montre-moi le schéma de la fondation de la pompe » : le choix est incertain, la figure la plus proche est montrée
+sans être affirmée (FIGURE 2: FOUNDATION [f00637, p. 6]), les autres candidates sont dans « Autres figures proches » ;
+13 s.*
 
 ![Recherche par image](docs/captures/06_recherche_image.png)
 
-*Recherche par image avec la Figure 2-2 de MN408 recadrée : la figure d'origine arrive en premier (85 %).*
+*Recherche par image avec la Figure 2-2 de MN408 recadrée : la figure d'origine arrive en premier (85 %), puis deux
+autres figures (51 %, 50 %).*
 
 ![Paramètres](docs/captures/07_parametres.png)
 
-*Paramètres : les 5 manuels indexés et leurs chiffres, choix du manuel interrogé et du mode de réponse (agent
-LangChain ou RAG classique), modèles utilisés, et **chargement d'un PDF** : le fichier est choisi (« Ajouter un
-document (PDF) »), l'application signale qu'il est déjà indexé et propose « Indexer ce document » (bouton non cliqué
-pour la capture). Les suggestions de l'accueil ne proposent que des questions dont la réponse a été relue juste.*
+*Paramètres : les 5 manuels indexés, choix du manuel et du mode de réponse (agent LangChain ou RAG classique), modèles
+utilisés, et chargement d'un PDF : le fichier est choisi, l'application signale qu'il est déjà indexé et propose
+« Indexer ce document » (non cliqué pour la capture).*
 
 ## Livrer la base vectorielle
 

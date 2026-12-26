@@ -3,14 +3,15 @@
 Lancer :  uv run streamlit run app.py --server.port 8502
 """
 import html
-import re
 import uuid
 
 import pymupdf
 import streamlit as st
+import streamlit.components.v1 as components
 
 from rag import config
-from rag.recherche import citation, citations, nom_manuel
+from rag.affichage import reponse_html
+from rag.recherche import citation, nom_manuel
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 
@@ -38,7 +39,10 @@ footer, #MainMenu { display: none; }
 .titre-section { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #72243E; margin: 18px 0 6px; }
 .aucune { font-size: 13px; color: #888; }
 .st-key-historique .stButton button { border: none; border-radius: 10px; text-align: left; justify-content: flex-start;
-    font-weight: 400; padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    font-weight: 400; padding: 6px 10px; overflow: hidden; }
+.st-key-historique .stButton button div { min-width: 0; max-width: 100%; justify-content: flex-start; }
+.st-key-historique .stButton button > div { width: 100%; }
+.st-key-historique .stButton button p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-key-historique .stButton button:hover { background: #FBEAF0; color: #111; }
 .st-key-historique [data-testid="stBaseButton-primary"] { background: #F4C0D1 !important; color: #111 !important; }
 
@@ -58,6 +62,8 @@ footer, #MainMenu { display: none; }
 
 /* ---- Zone de conversation ---- */
 .st-key-chat { background: #fff; border-radius: 18px; padding: 18px 22px !important; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-chat), .st-key-chat { height: calc(100vh - 8.5rem) !important; min-height: 420px; flex: 0 0 auto !important; }
+[data-testid="stElementContainer"]:has(iframe[height="0"]) { display: none; }
 .accueil { text-align: center; margin: 90px 0 26px; }
 .accueil h2 { font-size: 30px; font-weight: 500; margin: 0 0 8px; padding: 0; color: #111; }
 .accueil p { color: #72243E; margin: 0 !important; }
@@ -67,21 +73,45 @@ footer, #MainMenu { display: none; }
 
 .q { display: flex; justify-content: flex-end; margin: 6px 0 10px; }
 .q p { background: #111; color: #fff; padding: 10px 16px; border-radius: 20px; margin: 0; max-width: 80%; }
-.r { background: #FBEAF0; border-radius: 18px; padding: 14px 18px; margin-bottom: 8px; max-width: 92%; }
-.r .txt { margin: 0 0 10px; line-height: 1.6; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #72243E; }
-.page { border: 1px solid #111; color: #111; border-radius: 999px; padding: 1px 9px; background: #fff; }
-.r details { margin-top: 10px; border-top: 1px dashed #ED93B1; padding-top: 8px; font-size: 13px; }
+.r { background: #FBEAF0; border-radius: 18px; padding: 16px 20px; margin-bottom: 8px; max-width: 92%; font-size: 15px; }
+.r p { margin: 0 0 8px; line-height: 1.55; }
+.r .txt { font-size: 16px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: #72243E; margin: 2px 0 12px; }
+.page { display: inline-block; border: 1px solid #111; color: #111; border-radius: 999px; padding: 1px 10px; background: #fff; font-size: 13px; }
+.extrait { background: #fff; border-radius: 12px; padding: 12px 16px; }
+.titre-bloc { font-size: 13px; font-weight: 600; color: #72243E; margin-bottom: 6px; }
+.titre-extrait { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+.extrait .citation-manuel { margin: 0; font-size: 14px; color: #333; overflow-wrap: anywhere; }
+.extrait mark { background: #F4C0D1; color: #111; padding: 0 3px; border-radius: 4px; }
+.tableau { overflow-x: auto; }
+.tableau table { border-collapse: collapse; font-size: 14px; }
+.tableau th, .tableau td { border: 1px solid #E5C3CF; padding: 6px 14px; text-align: left; vertical-align: top; }
+.tableau th { background: #FBEAF0; font-weight: 600; }
+.note { font-size: 12.5px; color: #72243E; margin-top: 8px; }
+.probleme { font-size: 17px; margin-bottom: 10px; }
+.cause { background: #fff; border-radius: 12px 12px 0 0; padding: 10px 14px 4px; margin-top: 8px; font-size: 15px; line-height: 1.5; }
+.cause:not(:has(+ .original)) { border-radius: 12px; padding-bottom: 10px; }
+.solution { margin-top: 2px; }
+.original { background: #fff; border-radius: 0 0 12px 12px; padding: 0 14px 10px; font-size: 13px; color: #555; line-height: 1.45; }
+.securite { background: #FFF4D6; border-radius: 12px 12px 0 0; padding: 10px 14px 6px; margin-top: 14px; font-size: 15px; line-height: 1.5; }
+.securite:not(:has(+ .original)) { border-radius: 12px; }
+.securite + .original { background: #FFF4D6; }
+.r details { margin-top: 12px; border-top: 1px dashed #ED93B1; padding-top: 8px; font-size: 13px; }
 .r summary { color: #72243E; cursor: pointer; }
-.r details p { font-style: italic; color: #444; margin: 6px 0 0; }
-.alerte { background: #FFF4D6; border-left: 4px solid #B7791F; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px;
-          font-size: 14px; color: #5C3D00; }
+.passage { margin-top: 10px; }
+.passage em { color: #72243E; margin-left: 4px; }
+.passage p { margin: 4px 0 0; color: #444; overflow-wrap: anywhere; }
+.r .technique { margin: 10px 0 0; color: #72243E; }
+.alerte { background: #FFF4D6; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; color: #5C3D00; }
+.st-key-chat [data-testid="stImage"] img { max-height: max(300px, calc(100vh - 27rem)); width: auto !important; max-width: 100%; margin: 0 auto; display: block; }
+.st-key-chat [data-testid="stImageCaption"] { text-align: center; color: #333; font-size: 14px; }
 
 .st-key-nav_image button { margin-top: 6px; }
 .st-key-nav_image [data-testid="stBaseButton-primary"] { background: #F4C0D1 !important; color: #111 !important; border-color: #F4C0D1 !important; }
 .st-key-page_image { background: #fff; border-radius: 18px; padding: 22px 26px !important; min-height: calc(100vh - 3rem); }
 .st-key-page_image h2 { font-size: 28px; font-weight: 500; margin: 0 0 4px; padding: 0; }
-.st-key-page_image [data-testid="stImage"] img { max-height: 240px; width: auto !important; margin: 0 auto; display: block; }
+.st-key-page_image [data-testid="stImage"] img { max-height: 340px; max-width: 100%; width: auto !important; margin: 0 auto; display: block; }
+.sous-titre { font-size: 14px; font-weight: 600; color: #72243E; margin: 6px 0; }
 .resultat { background: #FBEAF0; border-radius: 14px; padding: 10px 12px; margin-top: 6px; }
 .resultat b { display: block; font-size: 14px; }
 .resultat span { font-size: 12px; color: #72243E; }
@@ -131,12 +161,6 @@ def manuel_choisi():
 
 
 MODES = ["Agent LangChain (secours par le code)", "RAG classique"]
-
-
-def en_html(texte):
-    """Réponse affichée : texte échappé, gras Markdown **…** rendu, retours à la ligne conservés."""
-    texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(texte))
-    return texte.replace(chr(10), "<br>")
 
 
 # ---------- Conversations (une par thread de l'agent) ----------
@@ -250,38 +274,45 @@ def afficher(echange):
     st.markdown(f'<div class="q"><p>{html.escape(echange["question"])}{photo}</p></div>', unsafe_allow_html=True)
     if "reponse" not in echange:
         return
-    # Citations tirées des métadonnées des sources, jamais du texte généré par le LLM
-    liste = echange.get("citations") or citations(echange["sources"])
-    pages = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in liste)
-    passages = "".join(f"<p>{html.escape(citation(s)[:-1])} — {s['type']}] {html.escape(s['texte'][:260])}…</p>"
-                       for s in echange["sources"][:4])
-    # Garde-fou : une valeur chiffrée absente des extraits est signalée avant la réponse,
-    # et les extraits sources sont ouverts pour la vérifier.
-    alerte = echange.get("avertissement")
-    bandeau = f'<div class="alerte">⚠ {html.escape(alerte)}</div>' if alerte else ""
-    durees = (f"recherche {echange['duree_recherche']} s · rédaction {echange['duree_redaction']} s"
-              if "duree_recherche" in echange else f"{echange['duree']} s")
-    if echange.get("choix"):                     # qui a répondu : l'agent (outil choisi) ou le secours du code
-        durees = f"{html.escape(echange['choix'])} · {durees}"
-    st.markdown(f"""
-<div class="r">{bandeau}<p class="txt">{en_html(echange['reponse'])}</p>
-<div class="meta">{pages}<span>{durees}</span></div>
-<details{' open' if alerte else ''}><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
+    st.html(reponse_html(echange))
+    figures = echange.get("figures") or []
+    if not figures:
+        return
+    # La figure la plus proche en grand ; les autres dans un volet fermé
     titre = lambda f: f.get("titre_court") or f["legende"][:80]
-    if echange["figures"] and echange.get("figures_incertaines"):
-        # Choix incertain : les figures candidates côte à côte, sans en affirmer une
-        for colonne, figure in zip(st.columns(len(echange["figures"][:3])), echange["figures"][:3]):
-            colonne.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}", alt=titre(figure))
-    elif echange["figures"]:
-        # Figure principale en grand ; les autres figures proches dans un volet fermé
-        principale, *autres = echange["figures"]
-        st.image(principale["chemin_image"], caption=f"{titre(principale)} {citation(principale)}",
-                 width="stretch", alt=titre(principale))
-        if autres:
-            with st.expander(f"Autres figures proches ({len(autres[:3])})"):
-                for colonne, figure in zip(st.columns(3), autres[:3]):
-                    colonne.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}",
-                                  alt=titre(figure))
+    principale, *autres = figures
+    st.image(principale["chemin_image"], caption=f"{titre(principale)} {citation(principale)}",
+             width="stretch", alt=titre(principale))
+    if autres:
+        with st.expander(f"Autres figures proches ({len(autres[:3])})"):
+            for figure in autres[:3]:
+                st.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}",
+                         width="stretch", alt=titre(figure))
+
+
+def montrer_derniere_question():
+    """Après une réponse, place le début de l'échange en haut du fil : la question et la réponse restent visibles
+    même si des figures suivent."""
+    components.html(f"""<script>/* {uuid.uuid4()} */
+const fil = window.parent.document.querySelector('.st-key-chat');
+const placer = () => {{ const q = fil && [...fil.querySelectorAll('.q')].pop();
+  if (q) fil.scrollTop += q.getBoundingClientRect().top - fil.getBoundingClientRect().top - 16; }};
+[100, 500, 1200].forEach(t => setTimeout(placer, t));
+</script>""", height=0)
+
+
+def carte_figure(figure):
+    """Figure trouvée par la recherche par image : image, légende, ressemblance, description et question."""
+    st.image(figure["chemin_image"], width="stretch", alt=figure["legende"][:120])
+    pourcentage = max(0, min(100, round(figure["score"] * 100)))
+    st.html(f"""<div class="resultat"><b>{html.escape(figure['legende'][:90])}</b>
+<span>{html.escape(nom_manuel(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
+<div class="barre"><div style="width:{pourcentage}%"></div></div></div>""")
+    if figure.get("description"):
+        with st.expander("Description"):
+            st.caption(figure["description"])
+    st.button("Poser une question", key=f"q_{figure['chemin_image']}", on_click=questionner_figure,
+              args=(figure,), width="stretch")
 
 
 def page_recherche_image():
@@ -298,28 +329,27 @@ def page_recherche_image():
         chemin = dossier / photo.name
         chemin.write_bytes(photo.getvalue())
 
-        gauche_img, droite_img = st.columns([1, 3], gap="large")
-        gauche_img.image(photo, caption="Votre photo", width="stretch", alt="Photo envoyée")
         source = manuel_choisi()
+        perimetre = nom_manuel(source) if source else "tous les manuels"
+        with st.spinner(f"Comparaison avec les figures ({perimetre})…"):
+            resultats = figures_par_photo(chemin, k=3, source=source)
+        if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
+            st.warning("Aucune figure des manuels ne ressemble vraiment à cette photo. "
+                       "Les plus proches sont affichées à titre indicatif.")
+        gauche_img, droite_img = st.columns(2, gap="large")
+        with gauche_img:
+            st.html('<div class="sous-titre">Votre image</div>')
+            st.image(photo, width="stretch", alt="Image envoyée")
+        if not resultats:
+            return
         with droite_img:
-            perimetre = nom_manuel(source) if source else "tous les manuels"
-            with st.spinner(f"Comparaison avec les figures ({perimetre})…"):
-                resultats = figures_par_photo(chemin, k=3, source=source)
-            if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
-                st.warning("Aucune figure des manuels ne ressemble vraiment à cette photo. "
-                           "Les plus proches sont affichées à titre indicatif.")
-            for colonne, figure in zip(st.columns(3), resultats):
+            st.html('<div class="sous-titre">Figure la plus ressemblante</div>')
+            carte_figure(resultats[0])
+        if resultats[1:]:
+            st.html('<div class="sous-titre">Autres figures</div>')
+            for colonne, figure in zip(st.columns(2, gap="large"), resultats[1:]):
                 with colonne:
-                    st.image(figure["chemin_image"], width="stretch", alt=figure["legende"][:120])
-                    pourcentage = max(0, min(100, round(figure["score"] * 100)))
-                    st.markdown(f"""<div class="resultat"><b>{html.escape(figure['legende'][:70])}</b>
-<span>{html.escape(nom_manuel(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
-<div class="barre"><div style="width:{pourcentage}%"></div></div></div>""", unsafe_allow_html=True)
-                    if figure.get("description"):
-                        with st.expander("Description"):
-                            st.caption(figure["description"])
-                    st.button("Poser une question", key=f"q_{figure['chemin_image']}", on_click=questionner_figure,
-                              args=(figure,), width="stretch")
+                    carte_figure(figure)
 
 
 if st.session_state.page == "image":
@@ -344,6 +374,8 @@ with droite:
 
         for echange in conversation["echanges"]:
             afficher(echange)
+        if st.session_state.pop("montrer", False) or question:
+            montrer_derniere_question()
 
         if question:
             st.session_state.question = None
@@ -358,4 +390,5 @@ with droite:
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")
             conversation["echanges"].append({"question": question, **resultat})
+            st.session_state.montrer = True
             st.rerun()

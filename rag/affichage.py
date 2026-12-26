@@ -1,0 +1,259 @@
+"""Mise en forme des réponses dans l'interface (HTML), sans toucher à la recherche ni au modèle.
+
+Ordre d'une réponse rédigée : réponse courte, source citée, extrait du manuel, puis un volet fermé avec les
+autres passages consultés, l'outil utilisé et les durées. Les réponses construites par le code (panne, figure,
+équipement à préciser, hors sujet) gardent leur contenu.
+"""
+import html
+import re
+
+from rag.recherche import citation, nom_manuel
+
+CITATION = re.compile(r"\[\s*([^\[\],]+?)\s*,\s*p\.\s*(\d+)\s*\]")
+NOMBRE = re.compile(r"\d+(?:[.,]\d+)?")
+TYPES_CONSTRUITS = {"panne", "figure", "ambigu", "hors sujet"}
+NOMS_TYPES = {"texte": "texte", "tableau": "tableau", "image": "figure", "depannage": "tableau de dépannage"}
+LIGNES_MAX = 4          # lignes de tableau montrées dans l'extrait
+TAILLE_EXTRAIT = 420    # caractères montrés pour un extrait en texte
+
+
+def _nombres(texte):
+    return {n.replace(",", ".") for n in NOMBRE.findall(texte)}
+
+
+def _riche(texte):
+    """Texte échappé, avec le gras Markdown rendu et les retours à la ligne conservés."""
+    texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(texte, quote=False))
+    return texte.replace("**", "").replace("\n", "<br>")
+
+
+# ---------- Tableaux ----------
+def _cellules(ligne):
+    ligne = re.sub(r"^\||\|$", "", ligne.strip())                    # une cellule vide au bord reste une cellule
+    cellules = [re.sub(r"\s*<br\s*/?>\s*", " ", c).replace("**", "").strip() for c in ligne.split("|")]
+    return [re.sub(r"^(\d+)\. (\d+)$", r"\1.\2", c) for c in cellules]        # « 2. 0 » → « 2.0 »
+
+
+def lire_tableau(texte):
+    """(titre, en-tête, lignes) d'un tableau Markdown, ou None. Les colonnes sans nom (« Col4 ») prennent le nom
+    donné par la deuxième ligne quand celle-ci répète l'en-tête."""
+    lignes = [l for l in texte.split("\n") if l.lstrip().startswith("|")]
+    lignes = [_cellules(l) for l in lignes if not re.fullmatch(r"[\s|:\-]+", l)]
+    if len(lignes) < 2:
+        return None
+    titre = " ".join(texte[:texte.index("|")].split())
+    entete, corps = lignes[0], lignes[1:]
+    sans_nom = lambda c: not c or re.fullmatch(r"Col\d+", c)
+    if len(corps) > 1 and any(sans_nom(c) for c in entete) \
+            and corps[0][0] in ("", entete[0]) and not any(NOMBRE.search(c) for c in corps[0]):
+        entete, corps = [b or a for a, b in zip(entete, corps[0])], corps[1:]
+    entete = ["" if sans_nom(c) else c for c in entete]
+    largeur = len(entete)
+    corps = [(l + [""] * largeur)[:largeur] for l in corps if any(l)]
+    return (titre, entete, corps) if corps else None
+
+
+def lignes_utiles(tableau, question, reponse):
+    """Lignes du tableau qui répondent : celles de la référence demandée (« 210TY », « 254-286 »), sinon celles
+    qui contiennent les nombres de la réponse ; à défaut, les premières."""
+    corps = tableau[2]
+    references = {r.lower() for r in re.findall(r"[A-Za-z]{0,3}\d{2,}(?:-\d{2,})?[A-Za-z]{0,2}\b", question)}
+    trouvees = [l for l in corps if any(r in c.lower() for r in references for c in l)]
+    if not trouvees:
+        nombres = _nombres(CITATION.sub(" ", reponse))
+        trouvees = [l for l in corps if nombres & _nombres(" ".join(l[1:]))]
+    return (trouvees or corps)[:LIGNES_MAX], bool(trouvees)
+
+
+def _tableau_html(tableau, lignes):
+    titre, entete, corps = tableau
+    tete = "".join(f"<th>{html.escape(c)}</th>" for c in entete)
+    rangs = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in l) + "</tr>" for l in lignes)
+    reste = len(corps) - len(lignes)
+    note = f'<div class="note">{reste} autre{"s" if reste > 1 else ""} ligne{"s" if reste > 1 else ""} dans le manuel</div>' if reste > 0 else ""
+    return ((f'<div class="titre-extrait">{html.escape(titre)}</div>' if titre else "")
+            + f'<div class="tableau"><table><tr>{tete}</tr>{rangs}</table></div>{note}')
+
+
+# ---------- Extrait en texte ----------
+def _passage(texte, reponse, question):
+    """Partie du passage (phrases entières) qui contient le plus de nombres et de mots de la réponse."""
+    texte = " ".join(texte.split())
+    if len(texte) <= TAILLE_EXTRAIT:
+        return texte
+    nombres = _nombres(CITATION.sub(" ", reponse))
+    mots = set(re.findall(r"[a-zà-ÿ]{5,}", (reponse + " " + question).lower()))
+    phrases = re.split(r"(?<=[.;:!?])\s+(?=[A-Z0-9•*])", texte)
+
+    def bloc(i):
+        choisies, taille = [], 0
+        for phrase in phrases[i:]:
+            if choisies and taille + len(phrase) > TAILLE_EXTRAIT:
+                break
+            choisies.append(phrase)
+            taille += len(phrase) + 1
+        return " ".join(choisies)
+
+    def score(i):
+        b = bloc(i)
+        return 3 * len(nombres & _nombres(b)) + sum(m in b.lower() for m in mots), -i
+    depart = max(range(len(phrases)), key=score)
+    extrait = re.sub(r"\s+(?:[a-z]|\d{1,2})\.$", "", bloc(depart))          # numéro de liste resté seul à la fin
+    if len(extrait) > TAILLE_EXTRAIT * 1.5:
+        extrait = extrait[:TAILLE_EXTRAIT].rsplit(" ", 1)[0] + " …"
+    return ("… " if depart else "") + extrait
+
+
+def _surligner(texte, reponse):
+    """Les nombres de la réponse sont mis en évidence dans l'extrait, pour les comparer d'un coup d'œil."""
+    nombres = {n for n in NOMBRE.findall(CITATION.sub(" ", reponse)) if len(n) >= 2}
+    texte = html.escape(texte, quote=False)
+    if not nombres:
+        return texte
+    motif = "|".join(re.escape(n) for n in sorted(nombres, key=len, reverse=True))
+    return re.sub(rf"(?<![\d.,])({motif})(?![\d]|[.,]\d)", r"<mark>\1</mark>", texte)
+
+
+def _bloc_extrait(source, question, reponse):
+    tableau = lire_tableau(source["texte"]) if source.get("type") == "tableau" else None
+    if tableau:
+        return _tableau_html(tableau, lignes_utiles(tableau, question, reponse)[0])
+    return f'<p class="citation-manuel">{_surligner(_passage(source["texte"], reponse, question), reponse)}</p>'
+
+
+# ---------- Réponse rédigée par le modèle ----------
+def _origine(reponse, sources):
+    """Extrait d'où vient la réponse : le tableau recopié par le modèle, sinon le meilleur extrait cité."""
+    recopiees = {tuple(_cellules(l)) for l in reponse.split("\n") if l.lstrip().startswith("|") and NOMBRE.search(l)}
+    if len(recopiees) >= 2:
+        communes = lambda s: len(recopiees & {tuple(l) for l in (lire_tableau(s["texte"]) or ("", [], []))[2]})
+        meilleur = max(sources, key=communes)
+        if communes(meilleur) >= 2:
+            return meilleur
+    citees = [(nom_manuel(m.group(1) + ".pdf").lower(), int(m.group(2))) for m in CITATION.finditer(reponse)]
+    candidats = [s for s in sources if (nom_manuel(s.get("source")).lower(), int(s.get("page") or 0)) in citees]
+    nombres = _nombres(CITATION.sub(" ", reponse))
+    if not candidats:                # aucune citation utilisable : l'extrait qui contient les nombres de la réponse
+        candidats = [s for s in sources if nombres & _nombres(s["texte"])]
+    if not candidats:
+        return None
+    return max(candidats, key=lambda s: (len(nombres & _nombres(s["texte"])), s.get("type") == "tableau"))
+
+
+def _reponse_courte(reponse, question, origine):
+    """Texte du modèle, sans citation (affichée à part) ni tableau recopié. Si le modèle n'a fait que recopier un
+    tableau, la réponse est la ligne demandée, écrite par le code."""
+    texte = CITATION.sub("", reponse)
+    texte = "\n".join(l for l in texte.split("\n") if not l.lstrip().startswith("|"))
+    texte = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", texte))
+    texte = re.sub(r"\n{3,}", "\n\n", texte).strip()
+    if "|" in reponse and origine and (tableau := lire_tableau(origine["texte"])):
+        lignes, trouvees = lignes_utiles(tableau, question, reponse)
+        if trouvees and len(lignes) == 1:
+            detail = " · ".join(f"{e} : **{c}**" if e else f"**{c}**" for e, c in zip(tableau[1], lignes[0]) if c)
+            return f"D'après le tableau du manuel : {detail}"
+    return texte
+
+
+def _volet(titre, contenu):
+    return f"<details><summary>{html.escape(titre)}</summary>{contenu}</details>" if contenu else ""
+
+
+def _autres_passages(sources, ecarte=None):
+    blocs = []
+    for s in sources:
+        if s is ecarte:
+            continue
+        tableau = lire_tableau(s["texte"])
+        if tableau:
+            apercu = tableau[0] or " · ".join(c for c in tableau[1] if c)
+        else:
+            apercu = " ".join(s["texte"].split())
+            apercu = apercu[:200].rsplit(" ", 1)[0] + " …" if len(apercu) > 200 else apercu
+        blocs.append(f'<div class="passage"><span class="page">{html.escape(citation(s).strip("[]"))}</span> '
+                     f'<em>{NOMS_TYPES.get(s.get("type"), "")}</em><p>{html.escape(apercu)}</p></div>')
+    return blocs
+
+
+def _technique(echange):
+    durees = (f"recherche {echange['duree_recherche']} s · rédaction {echange['duree_redaction']} s"
+              if "duree_recherche" in echange else f"{echange.get('duree', '?')} s")
+    choix = f"{html.escape(echange['choix'])} · " if echange.get("choix") else ""
+    return f'<p class="technique">{choix}{durees}</p>'
+
+
+# ---------- Panne : problème, causes et vérifications, sécurité ----------
+def _panne(reponse):
+    """Met en page les lignes construites par le code (rag/agent.py, _depannage), sans changer le texte."""
+    morceaux = []
+    for ligne in reponse.split("\n"):
+        nue = ligne.strip()
+        if not nue:
+            continue
+        if nue.startswith("- "):
+            cause, fleche, solution = nue[2:].partition("** → ")
+            morceaux.append('<div class="cause">' + (_riche(cause + "**") + f'<div class="solution">{_riche(solution)}</div>'
+                                                      if fleche else _riche(nue[2:])) + "</div>")
+        elif nue.startswith("↳"):
+            morceaux.append(f'<div class="original">{_riche(nue[1:].strip())}</div>')
+        elif nue.startswith("⚠"):
+            morceaux.append(f'<div class="securite">{_riche(nue)}</div>')
+        elif nue.startswith("**Problème"):
+            morceaux.append(f'<div class="probleme">{_riche(nue)}</div>')
+        else:
+            morceaux.append(f"<p>{_riche(nue)}</p>")
+    return "".join(morceaux)
+
+
+def _figure(echange):
+    """Phrase d'une réponse avec figure. Choix incertain : la plus proche est montrée, sans la présenter comme sûre."""
+    figures = echange.get("figures") or []
+    if echange.get("figures_incertaines") and len(figures) > 1:
+        titre = figures[0].get("titre_court") or figures[0].get("legende", "")[:80]
+        return (f"La figure la plus proche de votre demande est **{titre}** {citation(figures[0])}. "
+                "Si ce n'est pas la bonne, ouvrez «\u00a0Autres figures proches\u00a0» sous l'image.")
+    return echange["reponse"]
+
+
+def reponse_html(echange):
+    """Bloc HTML complet d'une réponse."""
+    reponse, question, sources = echange["reponse"], echange["question"], echange.get("sources") or []
+    type_ = echange.get("type")
+    if type_ in TYPES_CONSTRUITS or not sources or re.fullmatch(r"\s*Je ne trouve pas[^.]*\.?\s*", reponse):
+        corps = {"panne": _panne(reponse), "figure": f"<p>{_riche(_figure(echange))}</p>"}.get(
+            type_, f"<p>{_riche(reponse)}</p>")
+        return f'<div class="r"><div class="txt">{corps}</div>{_volet("Détails", _technique(echange))}</div>'
+
+    origine = _origine(reponse, sources)
+    direct = echange.get("extrait_direct")
+    if direct:                       # rédaction refusée par le contrôle des valeurs : passage du manuel seul
+        # même page : le tableau qui contient la référence demandée (« 210TY ») plutôt que le texte aplati
+        for s in sources:
+            t = origine and s.get("type") == "tableau" and citation(s) == citation(origine) and lire_tableau(s["texte"])
+            if t and lignes_utiles(t, question, question)[1]:
+                origine = s
+                break
+        cite = re.search(r"«(.*)»", reponse, flags=re.DOTALL)
+        tableau = origine and origine.get("type") == "tableau" and lire_tableau(origine["texte"])
+        texte = "Je n'ai pas pu vérifier une réponse rédigée. Voici le passage du manuel qui correspond à votre question."
+        extrait = (_bloc_extrait(origine, question, question) if tableau else
+                   f'<p class="citation-manuel">{html.escape(" ".join((cite.group(1) if cite else reponse).split()))}</p>')
+    else:
+        texte = _reponse_courte(reponse, question, origine) or "Voici le passage du manuel qui répond à votre question."
+        extrait = _bloc_extrait(origine, question, reponse) if origine else ""
+    alerte = echange.get("avertissement")
+    bandeau = f'<div class="alerte">⚠ {html.escape(alerte)}</div>' if alerte else ""
+    citees = [citation(origine)] if origine else []
+    if not direct and "|" not in reponse:
+        connues = {citation(s) for s in sources}
+        citees += [c for m in CITATION.finditer(reponse)
+                   if (c := f"[{nom_manuel(m.group(1) + '.pdf')}, p. {m.group(2)}]") in connues]
+    pastilles = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in dict.fromkeys(citees))
+    ligne_source = f'<div class="meta"><span>Source</span>{pastilles}</div>' if pastilles else ""
+    bloc = (f'<div class="extrait"><div class="titre-bloc">Extrait du manuel</div>{extrait}</div>'
+            + ("" if direct else '<div class="note">Réponse générée automatiquement : vérifiez la valeur dans '
+                                 "l'extrait du manuel.</div>") if extrait else "")
+    autres = _autres_passages(sources, origine)
+    volet = _volet(f"Autres passages consultés ({len(autres)})" if autres else "Détails",
+                   "".join(autres) + _technique(echange))
+    return f'<div class="r">{bandeau}<div class="txt"><p>{_riche(texte)}</p></div>{ligne_source}{bloc}{volet}</div>'

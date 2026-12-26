@@ -5,7 +5,7 @@ Lancer :  uv run python scripts/captures.py
 
 Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), pose de vraies questions
 à l'agent, attend la fin réelle de chaque réponse (jusqu'à 10 minutes), puis enregistre :
-  docs/captures/04_question_reponse.png   question de maintenance, réponse et sources
+  docs/captures/04_question_reponse.png   question de maintenance, réponse, source et extrait du manuel
   docs/captures/05_figure.png             réponse qui affiche une figure
   docs/captures/06_recherche_image.png    recherche par image et ses résultats
   docs/captures/07_parametres.png         manuels indexés et chargement d'un PDF (fichier choisi, non réindexé)
@@ -101,8 +101,6 @@ def main():
 
             print("04 : question de maintenance")
             poser(page, QUESTION_MAINTENANCE, 1)
-            page.locator(".r details summary").first.click()       # déplier les sources
-            page.wait_for_timeout(800)
             montrer(page, ".st-key-chat .q")
             page.screenshot(path=DOSSIER / "04_question_reponse.png")
 
@@ -119,10 +117,11 @@ def main():
             poser(page, QUESTION_FIGURE, 1)
             page.wait_for_selector(".st-key-chat [data-testid='stImage'] img", timeout=60_000)
             page.wait_for_function("() => [...document.querySelectorAll('.st-key-chat img')].every(i => i.complete)")
-            montrer(page, ".st-key-chat [data-testid='stImage']", "end")
+            montrer(page, ".st-key-chat .q")          # question, réponse et figure ensemble
             page.screenshot(path=DOSSIER / "05_figure.png")
 
             print("06 : recherche par image")
+            page.set_viewport_size({"width": 1440, "height": 1500})    # les autres figures en entier
             page.get_by_role("button", name="Recherche par image").click()
             attendre_application(page)
             page.locator("input[type='file']").first.set_input_files(PHOTO)
@@ -130,7 +129,7 @@ def main():
                                    timeout=ATTENTE_REPONSE)
             attendre_application(page)
             page.wait_for_function("() => [...document.querySelectorAll('img')].every(i => i.complete)")
-            page.screenshot(path=DOSSIER / "06_recherche_image.png")
+            page.screenshot(path=DOSSIER / "06_recherche_image.png", full_page=True)
 
             print("07 : paramètres")
             page.set_viewport_size({"width": 1440, "height": 1450})
