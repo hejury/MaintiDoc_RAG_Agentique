@@ -51,18 +51,59 @@ def reglages_test(tmp_path_factory):
                             dossier_temp=tmp_path_factory.mktemp("temp"))
 
 
+def fausse_vision(allume="orange"):
+    """Faux modèle de vision : panneau à trois voyants, celui de la couleur donnée allumé."""
+    import json
+    return lambda image: json.dumps({"composant": "panneau de commande", "voyants": [
+        {"couleur": c, "etat": "allumé" if c == allume else "éteint", "libelle": l}
+        for c, l in (("vert", "RUN"), ("orange", "WARNING"), ("rouge", "FAULT"))]})
+
+
+def fausse_redaction(prompt):
+    """Faux modèle de rédaction pour une photo : reprend la première ligne d'extrait du prompt (avec sa citation)."""
+    extraits = prompt.split("Extraits du manuel :\n", 1)[1].split("\n\nQuestion", 1)[0]
+    return f"D'après le manuel : {extraits.splitlines()[0]}"
+
+
 class FauxAssistant:
     """Faux modèle de rédaction : la vraie recherche filtrée par le profil reçu de l'API, une phrase fixe à la
-    place de la rédaction, et aucune écriture dans la base à « l'indexation »."""
+    place de la rédaction, et aucune écriture dans la base à « l'indexation ». Une photo passe par le vrai
+    pipeline (rag/photo.py : contrôle, OCR, décision, recherche) avec une fausse vision (voyant orange allumé),
+    une fausse rédaction et sans CLIP."""
 
     def __init__(self, pause=0.0):
         self.pause = pause
-        self.oublis, self.fils = [], []
+        self.oublis, self.fils, self.photos_recues = [], [], []
+        self.photos = {}
 
-    def demander(self, question, fil, source, profil, mode):
+    def _photo(self, question, fil, source, profil, photo):
+        from rag import photo as module_photo
+        cle = (fil, profil)
+        if photo is not None:
+            self.photos_recues.append(Path(photo).exists())
+            r = module_photo.repondre_photo(photo, question, profil, source, vision=fausse_vision(),
+                                            redaction=fausse_redaction, clip=lambda *a: [])
+        else:
+            r = module_photo.reprendre(self.photos[cle], question, profil, source, redaction=fausse_redaction,
+                                       clip=lambda *a: [])
+            if r is None:
+                self.photos.pop(cle)
+                return None
+        analyse = r.pop("analyse")
+        if r["photo"]["status"] == "needs_clarification":
+            self.photos[cle] = analyse
+        else:
+            self.photos.pop(cle, None)
+        return {**r, "citations": [], "choix": f"faux modèle (photo {r['photo']['status']})", "duree": 0.1}
+
+    def demander(self, question, fil, source, profil, mode, photo=None):
         from rag.recherche import citations, rechercher
         time.sleep(self.pause)
         self.fils.append((fil, profil))
+        if photo is not None or (fil, profil) in self.photos:
+            r = self._photo(question, fil, source, profil, photo)
+            if r is not None:
+                return r
         sources = rechercher(question, k=4, source=source, profil=profil)
         figures = rechercher(question, k=2, type_="image", source=source, profil=profil)
         return {"reponse": "Réponse du faux modèle.", "sources": sources, "citations": citations(sources),
@@ -71,6 +112,7 @@ class FauxAssistant:
 
     def oublier(self, fil, profil):
         self.oublis.append((fil, profil))
+        self.photos.pop((fil, profil), None)
 
     def figures_par_photo(self, chemin, source, profil, k=3):
         from rag.recherche import rechercher
