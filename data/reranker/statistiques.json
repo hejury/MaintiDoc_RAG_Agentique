@@ -1,0 +1,112 @@
+{
+ "exemples": 1101,
+ "parties": {
+  "entrainement": 783,
+  "test": 160,
+  "validation": 158
+ },
+ "types": {
+  "alarme": 207,
+  "entretien": 159,
+  "panne": 152,
+  "procédure": 137,
+  "sécurité": 137,
+  "valeur": 158,
+  "voyant": 151
+ },
+ "familles": {
+  "moteur": 592,
+  "pompe": 509
+ },
+ "types_negatifs": {
+  "recherche": 633,
+  "autre modèle": 467,
+  "autre version": 1
+ },
+ "sans_equipement": 62,
+ "references_par_partie": {
+  "entrainement": [
+   "MTR201",
+   "MTR203",
+   "MTR204",
+   "MTR205",
+   "MTR207",
+   "MTR208",
+   "MTR210",
+   "MTR212",
+   "MTR213",
+   "PMP301",
+   "PMP302",
+   "PMP303",
+   "PMP305",
+   "PMP306",
+   "PMP307",
+   "PMP309",
+   "PMP311",
+   "PMP312"
+  ],
+  "validation": [
+   "MTR209",
+   "MTR211",
+   "PMP304",
+   "PMP308"
+  ],
+  "test": [
+   "MTR202",
+   "MTR206",
+   "PMP310",
+   "PMP313"
+  ]
+ },
+ "types_par_partie": {
+  "entrainement": {
+   "alarme": 160,
+   "entretien": 111,
+   "panne": 109,
+   "procédure": 95,
+   "sécurité": 96,
+   "valeur": 110,
+   "voyant": 102
+  },
+  "validation": {
+   "alarme": 21,
+   "entretien": 26,
+   "panne": 22,
+   "procédure": 21,
+   "sécurité": 20,
+   "valeur": 24,
+   "voyant": 24
+  },
+  "test": {
+   "alarme": 26,
+   "entretien": 22,
+   "panne": 21,
+   "procédure": 21,
+   "sécurité": 21,
+   "valeur": 24,
+   "voyant": 25
+  }
+ },
+ "ecartes": {
+  "question protégée (contrôle, inédite, photo)": 30,
+  "aucun négatif valide": 22,
+  "aucun passage pertinent": 5
+ },
+ "classement_actuel": {
+  "validation": {
+   "questions": 158,
+   "ndcg@5": 0.821,
+   "mrr@10": 0.906,
+   "bon_passage_absent_des_20": 0
+  },
+  "test": {
+   "questions": 160,
+   "ndcg@5": 0.743,
+   "mrr@10": 0.902,
+   "bon_passage_absent_des_20": 1
+  }
+ },
+ "empreinte": "f0822fb45a9e",
+ "duree_s": 430,
+ "problemes": []
+}

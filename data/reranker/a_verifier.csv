@@ -1,0 +1,4074 @@
+﻿"id";"partie";"type";"famille";"document_id";"question";"reponse_attendue";"passage_pertinent";"passage_negatif";"type_negatif";"document_id_negatif";"ok"
+"ent-0169";"entrainement";"entretien";"pompe";"PMP303_v1";"Maintenance Schedule de la pompe PMP303 : quelle tâche « Every month » ?";"Every month : Clean the suction strainer.";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 3000 operating hours|Change the bearing housing oil (0.4 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.35 mm).|
+
+";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2000 operating hours|Regrease each bearing with 15 g of polyurea NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 20 MOhm).|
+
+";"recherche";"MTR208_v1";""
+"val-0106";"validation";"sécurité";"moteur";"MTR209_v1";"Le manuel du moteur MTR209 : quel danger signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 1 Safety
+Velmora Drives  |  MTR209  |  Version 1
+MTR209 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR209, version 1. Fictional document - for educational use.
+The MTR209 is a 18.5 kW totally enclosed fan-cooled induction motor, frame 180M, for general industrial
+drives. Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+18.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1470 rpm
+Rated current at 400 V
+35.8 A
+Frame size
+180M
+Insulation class
+F
+Degree of protection
+IP65
+Weight
+130 kg
+Drive-end bearing
+6310-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+18 g
+Regreasing interval
+2000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 1 of 3";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"recherche";"MTR209_v1";""
+"ent-0170";"entrainement";"entretien";"pompe";"PMP303_v1";"Maintenance Schedule de la pompe PMP303 : quelle tâche « Every year » ?";"Every year : Measure wear ring clearance (maximum 0.35 mm).";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 3000 operating hours|Change the bearing housing oil (0.4 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.35 mm).|
+
+";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 5000 operating hours|Change the bearing housing oil (0.6 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.4 mm).|
+
+";"autre modèle";"PMP306_v1";""
+"val-0093";"validation";"sécurité";"pompe";"PMP308_v1";"Côté sécurité, pour la pompe PMP308, que faut-il faire avant toute intervention de maintenance ?";"Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 1 Safety
+Corvane Fluid Systems  |  PMP308  |  Version 1
+PMP308 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Corvane Fluid Systems - Document PMP308, version 1. Fictional document - for educational use.
+The PMP308 is an end-suction centrifugal pump for clean water and similar liquids, rated 40 m3/h at 32 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+40 m3/h
+Nominal head
+32 m
+Minimum continuous flow
+8.0 m3/h
+Speed
+1450 rpm
+Motor power
+5.5 kW
+Maximum operating pressure
+10 bar
+Maximum fluid temperature
+90 °C
+NPSH required
+2.0 m
+Impeller diameter
+220 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.45 mm
+Bearing oil change interval
+5000 operating hours
+Bearing housing oil volume
+0.8 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 5000 operating hours
+Change the bearing housing oil (0.8 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.45 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP308  |  Version 1
+Page 1 of 2";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 1 Safety
+Velmora Drives  |  MTR209  |  Version 1
+MTR209 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR209, version 1. Fictional document - for educational use.
+The MTR209 is a 18.5 kW totally enclosed fan-cooled induction motor, frame 180M, for general industrial
+drives. Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+18.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1470 rpm
+Rated current at 400 V
+35.8 A
+Frame size
+180M
+Insulation class
+F
+Degree of protection
+IP65
+Weight
+130 kg
+Drive-end bearing
+6310-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+18 g
+Regreasing interval
+2000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 1 of 3";"autre modèle";"MTR209_v1";""
+"ent-0315";"entrainement";"panne";"moteur";"MTR201_v1";"Le moteur MTR201 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Insufficient grease – Check / solution: Regrease with 5 g of lithium complex NLGI 2 grease.
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6205-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
+"ent-0685";"entrainement";"voyant";"pompe";"PMP307_v1";"J'ai un voyant orange clignotant sur le panneau de la pompe PMP307, qu'est-ce qu'il indique ?";"Orange (Flashing) : Mechanical seal leak detected by the leak sensor";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Mechanical seal leak detected by the leak sensor|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Dry-run warning: suction pressure too low|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"autre modèle";"PMP311_v1";""
+"ent-0103";"entrainement";"alarme";"moteur";"MTR205_v2";"Le moteur MTR205 v2 affiche E40, c'est quoi ?";"E40 : Vibration above limit — Check alignment and fixing bolts; limit 3.5 mm/s RMS.";"Reference: MTR205 | Version: 2 | Equipment: motor MTR205 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 110 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 115 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"autre modèle";"MTR210_v1";""
+"ent-0725";"entrainement";"voyant";"moteur";"MTR210_v1";"MTR210 voyant orange";"Orange (Steady) : Running in reduced-speed eco mode (normal)";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Running in reduced-speed eco mode (normal)|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Winding temperature above warning limit (not yet a trip)|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"autre modèle";"MTR212_v1";""
+"ent-0330";"entrainement";"panne";"moteur";"MTR213_v1";"Le moteur MTR213 vibre trop, que vérifier ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
+Possible cause: Misalignment with the driven machine – Check / solution: Realign the coupling.
+Possible cause: Loose fixing bolts – Check / solution: Tighten the foot bolts to the specified torque.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E32|Insulation resistance below limit|Do not restart. Measure insulation; minimum 100 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"recherche";"MTR213_v1";""
+"ent-0448";"entrainement";"procédure";"moteur";"MTR212_v1";"Procédure du moteur MTR212 : que faut-il faire avant de commencer le regraissage ?";"Disconnect and lock out the power supply, then wait until the motor has cooled down.";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 3 Maintenance
+Tarvik Electric Machines  |  MTR212  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 1500 operating hours
+Regrease each bearing with 30 g of polyurea NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 50 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 30 g of polyurea NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Winding temperature above warning limit (not yet a trip)
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A13
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 105 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E31
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 50 MOhm at 500 V
+DC.
+E41
+Vibration above limit
+Check alignment and fixing bolts; limit 7.1 mm/s RMS.
+Fictional document - for educational use  |  MTR212  |  Version 1
+Page 2 of 3";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: 3 Maintenance
+Hydronel Pump Works  |  PMP301  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 1.2 m3/h.
+4 Indicators and Alarm Codes
+Figure 4-1 Pump Control Panel and Indicators
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Dry-run warning: suction pressure too low
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P10
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P20
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 10 bar.
+P30
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P40
+Motor overload
+Check impeller for clogging and the motor current.
+Fictional document - for educational use  |  PMP301  |  Version 1
+Page 2 of 3";"autre modèle";"PMP301_v1";""
+"ent-0322";"entrainement";"panne";"moteur";"MTR205_v2";"Le moteur MTR205 v2 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Insufficient grease – Check / solution: Regrease with 10 g of lithium complex NLGI 2 grease.
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6308-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E34 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 11.0 A, then reset.";"recherche";"MTR205_v2";""
+"ent-0540";"entrainement";"sécurité";"moteur";"MTR205_v1";"Quel danger signale l'avertissement de sécurité sur le moteur MTR205 v1 ?";"WARNING: Hazardous voltage.";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 1 Safety
+Velmora Drives  |  MTR205  |  Version 1
+MTR205 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR205, version 1. Fictional document - for educational use.
+The MTR205 is a 5.5 kW totally enclosed fan-cooled induction motor, frame 132S, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+5.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1455 rpm
+Rated current at 400 V
+11.0 A
+Frame size
+132S
+Insulation class
+F
+Degree of protection
+IP65
+Weight
+47 kg
+Drive-end bearing
+6308-2Z
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+10 g
+Regreasing interval
+3000 operating hours
+Maximum ambient temperature
+50 °C
+Maximum altitude
+2000 m
+Minimum insulation resistance (500 V DC)
+10 MOhm
+Vibration limit (RMS)
+3.5 mm/s
+Fictional document - for educational use  |  MTR205  |  Version 1
+Page 1 of 3";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 110 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR205_v1";""
+"ent-0698";"entrainement";"voyant";"moteur";"MTR210_v1";"J'ai un voyant vert fixe sur le panneau du moteur MTR210, qu'est-ce qu'il indique ?";"Green (Steady) : Motor running normally";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Running in reduced-speed eco mode (normal)|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 5 Troubleshooting
+Table 5-1 Troubleshooting
+
+|Symptom|Possible Causes|Possible Solutions|
+|---|---|---|
+|Motor will not start|No supply voltage on one or more phases|Check fuses, circuit breaker and supply cables.|
+|Motor will not start|Alarm E34 active (insulation fault)|Measure insulation resistance before any<br>restart.|
+|Motor will not start|Motor protection relay tripped|Check that the relay is set to 42.4 A, then reset.|
+|Motor overheats|Overload|Compare measured current with the rated<br>current (42.4 A); reduce load.|
+|Motor overheats|Cooling fins or fan cover dirty|Clean the fins and the fan cover air inlet.|
+|Motor overheats|Ambient temperature above 55 °C|Improve ventilation of the room.|
+|Excessive vibration|Misalignment with the driven machine|Realign the coupling.|
+|Excessive vibration|Loose fixing bolts|Tighten the foot bolts to the specified torque.|
+|Bearing noise|Insufficient grease|Regrease with 20 g of polyurea NLGI 2 grease.|
+|Bearing noise|Worn bearing|Replace the bearing (6311-C3).|
+|Orange indicator on|Running in reduced-speed eco mode<br>(normal)|See Table 4-1 and the alarm code on the<br>display.|
+
+";"recherche";"MTR210_v1";""
+"ent-0554";"entrainement";"sécurité";"moteur";"MTR213_v1";"Selon la partie « Safety » du moteur MTR213, que faut-il faire avant toute inspection ou intervention ?";"Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 1 Safety
+Velmora Drives  |  MTR213  |  Version 1
+MTR213 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR213, version 1. Fictional document - for educational use.
+The MTR213 is a 45 kW totally enclosed fan-cooled induction motor, frame 225M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+45 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1482 rpm
+Rated current at 400 V
+86.1 A
+Frame size
+225M
+Insulation class
+H
+Degree of protection
+IP55
+Weight
+300 kg
+Drive-end bearing
+6313-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+30 g
+Regreasing interval
+1200 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1500 m
+Minimum insulation resistance (500 V DC)
+100 MOhm
+Vibration limit (RMS)
+7.1 mm/s
+Fictional document - for educational use  |  MTR213  |  Version 1
+Page 1 of 3";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E32|Insulation resistance below limit|Do not restart. Measure insulation; minimum 100 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"recherche";"MTR213_v1";""
+"ent-0393";"entrainement";"procédure";"pompe";"PMP302_v1";"Je fais l'amorçage sur la pompe PMP302 : que faut-il faire une fois le corps de pompe rempli ?";"Refit the vent plug, restore the power supply and start the pump.";"Reference: PMP302 | Version: 1 | Equipment: pump PMP302 | Section: 3 Maintenance
+Corvane Fluid Systems  |  PMP302  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 2.0 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Mechanical seal leak detected by the leak sensor
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P11
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P21
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 10 bar.
+P31
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P41
+Motor overload
+Check impeller for clogging and the motor current.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+No liquid delivered
+Pump not primed
+Fill the pump casing and suction line; vent the
+air.
+Suction valve closed
+Open the suction valve fully.
+Wrong direction of rotation
+Swap two phases of the motor supply.
+Insufficient flow or pressure
+Available NPSH below 2.2 m
+Raise the tank level or reduce suction losses.
+Worn wear rings
+Replace the wear rings if clearance exceeds
+0.3 mm.
+Impeller partly clogged
+Clean the impeller.
+Seal leakage
+Pump ran dry
+Replace the single mechanical seal and check
+alarm P11.
+Fluid temperature above 90 °C
+Reduce fluid temperature.
+Noise and vibration
+Cavitation
+Check suction conditions and the NPSH.
+Operation below minimum flow (2.0 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Mechanical seal leak detected by the leak
+sensor
+See Table 4-1 and the alarm code on the
+display.";"Figure 2-1 Typical Installation Diagram
+Description de la figure : La figure 2-1 présente un schéma de installation typique pour une pompe PMP309. Elle montre le système avec un réservoir (TANK) contenant du liquide, relié à la pompe par un tube et équipé d'un robinet de sortie (Discharge valve). Le tuyau est également connecté à un manomètre qui mesure la pression. La flèche indique que l'installation doit être configurée avec le réservoir en haut du système pour éviter les pertes de pression, ce qui signifie qu'il faut garder le tube d'entrée court et monté vers le haut par rapport à la pompe.";"recherche";"PMP309_v1";""
+"ent-0021";"entrainement";"alarme";"moteur";"MTR207_v1";"Alarme E31, que faire ?";"E31 : Insulation resistance below limit";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E32|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"autre modèle";"MTR208_v1";""
+"tes-0115";"test";"valeur";"pompe";"PMP313_v1";"Avant de remplacer une pièce sur la pompe PMP313, je dois vérifier l'intervalle de vidange de l'huile des paliers : que dit la documentation ?";"Bearing oil change interval : 3000 operating hours";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|125 m3/h|
+|Nominal head|38 m|
+|Minimum continuous flow|25.0 m3/h|
+|Speed|1470 rpm|
+|Motor power|22 kW|
+|Maximum operating pressure|16 bar|
+|Maximum fluid temperature|110 °C|
+|NPSH required|2.9 m|
+|Impeller diameter|275 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.6 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|1.5 L|
+
+";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P10|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"recherche";"PMP313_v1";""
+"tes-0078";"test";"procédure";"moteur";"MTR206_v1";"Je suis devant le moteur MTR206 pour le regraissage et j'ai un doute : que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 3 Maintenance
+Tarvik Electric Machines  |  MTR206  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 2500 operating hours
+Regrease each bearing with 12 g of polyurea NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 10 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 12 g of polyurea NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Maintenance due: regreasing interval reached
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A11
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E30
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 10 MOhm at 500 V
+DC.
+E41
+Vibration above limit
+Check alignment and fixing bolts; limit 3.5 mm/s RMS.
+Fictional document - for educational use  |  MTR206  |  Version 1
+Page 2 of 3";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2500 operating hours|Regrease each bearing with 12 g of polyurea NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 10 MOhm).|
+
+";"recherche";"MTR206_v1";""
+"val-0059";"validation";"panne";"pompe";"PMP304_v1";"Causes possibles quand une pompe fuit au niveau de la garniture ?";"Seal leakage";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P13.
+Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
+Possible cause: Pump not primed – Check / solution: Fill the pump casing and suction line; vent the air.
+Possible cause: Suction valve closed – Check / solution: Open the suction valve fully.
+Possible cause: Wrong direction of rotation – Check / solution: Swap two phases of the motor supply.";"recherche";"PMP304_v1";""
+"val-0146";"validation";"voyant";"moteur";"MTR211_v1";"Pourquoi le voyant vert est-il allumé sur le moteur MTR211 ?";"Green (Steady) : Motor running normally";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 5 Troubleshooting
+Velmora Drives  |  MTR211  |  Version 1
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+Motor will not start
+No supply voltage on one or more phases
+Check fuses, circuit breaker and supply cables.
+Alarm E30 active (insulation fault)
+Measure insulation resistance before any
+restart.
+Motor protection relay tripped
+Check that the relay is set to 57.6 A, then reset.
+Motor overheats
+Overload
+Compare measured current with the rated
+current (57.6 A); reduce load.
+Cooling fins or fan cover dirty
+Clean the fins and the fan cover air inlet.
+Ambient temperature above 40 °C
+Improve ventilation of the room.
+Excessive vibration
+Misalignment with the driven machine
+Realign the coupling.
+Loose fixing bolts
+Tighten the foot bolts to the specified torque.
+Bearing noise
+Insufficient grease
+Regrease with 25 g of lithium complex NLGI 2
+grease.
+Worn bearing
+Replace the bearing (6312-C3).
+Orange indicator on
+Maintenance due: regreasing interval
+reached
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  MTR211  |  Version 1
+Page 3 of 3";"recherche";"MTR211_v1";""
+"tes-0034";"test";"entretien";"pompe";"PMP313_v1";"Combien de temps peut-on attendre avant de devoir vidanger l'huile du palier sur la pompe PMP313 ?";"Every 3000 operating hours : Change the bearing housing oil (1.5 L, ISO VG 68).";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 3000 operating hours|Change the bearing housing oil (1.5 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.6 mm).|
+
+";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 2500 operating hours|Change the bearing housing oil (1.0 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.5 mm).|
+
+";"autre modèle";"PMP310_v1";""
+"tes-0132";"test";"valeur";"moteur";"MTR206_v1";"Sur la fiche technique du moteur MTR206, quelle est la valeur de « Frequency » ?";"Frequency : 50 Hz";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|7.5 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1460 rpm|
+|Rated current at 400 V|14.8 A|
+|Frame size|132M|
+|Insulation class|F|
+|Degree of protection|IP55|
+|Weight|60 kg|
+|Drive-end bearing|6308-2Z|
+|Bearing grease|polyurea NLGI 2|
+|Grease quantity per bearing|12 g|
+|Regreasing interval|2500 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|10 MOhm|
+|Vibration limit (RMS)|3.5 mm/s|
+
+";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR206_v1";""
+"val-0128";"validation";"valeur";"moteur";"MTR211_v1";"Donne-moi la classe d'isolation du moteur MTR211.";"Insulation class : F";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|30 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1478 rpm|
+|Rated current at 400 V|57.6 A|
+|Frame size|200L|
+|Insulation class|F|
+|Degree of protection|IP56|
+|Weight|204 kg|
+|Drive-end bearing|6312-C3|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|25 g|
+|Regreasing interval|1500 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|2000 m|
+|Minimum insulation resistance (500 V DC)|50 MOhm|
+|Vibration limit (RMS)|7.1 mm/s|
+
+";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|16 m3/h|
+|Nominal head|36 m|
+|Minimum continuous flow|3.2 m3/h|
+|Speed|2900 rpm|
+|Motor power|3.0 kW|
+|Maximum operating pressure|10 bar|
+|Maximum fluid temperature|90 °C|
+|NPSH required|2.4 m|
+|Impeller diameter|155 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.35 mm|
+|Bearing oil change interval|4000 operating hours|
+|Bearing housing oil volume|0.4 L|
+
+";"autre modèle";"PMP304_v1";""
+"ent-0551";"entrainement";"sécurité";"moteur";"MTR207_v1";"Selon la partie « Safety » du moteur MTR207, quel danger signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage.";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 1 Safety
+Velmora Drives  |  MTR207  |  Version 1
+MTR207 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR207, version 1. Fictional document - for educational use.
+The MTR207 is a 11 kW totally enclosed fan-cooled induction motor, frame 160M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+11 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1465 rpm
+Rated current at 400 V
+21.5 A
+Frame size
+160M
+Insulation class
+H
+Degree of protection
+IP56
+Weight
+82 kg
+Drive-end bearing
+6309-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+15 g
+Regreasing interval
+2500 operating hours
+Maximum ambient temperature
+45 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR207  |  Version 1
+Page 1 of 3";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"recherche";"MTR207_v1";""
+"ent-0193";"entrainement";"entretien";"pompe";"PMP311_v1";"PMP311 : quand vidanger l'huile du palier ?";"Every 4000 operating hours : Change the bearing housing oil (1.2 L, ISO VG 68).";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 4000 operating hours|Change the bearing housing oil (1.2 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.55 mm).|
+
+";"Reference: PMP312 | Version: 1 | Equipment: pump PMP312 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|100 m3/h|
+|Nominal head|52 m|
+|Minimum continuous flow|20.0 m3/h|
+|Speed|1470 rpm|
+|Motor power|22 kW|
+|Maximum operating pressure|25 bar|
+|Maximum fluid temperature|120 °C|
+|NPSH required|3.0 m|
+|Impeller diameter|260 mm|
+|Shaft seal|cartridge seal|
+|Maximum wear ring clearance|0.55 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|1.4 L|
+
+";"recherche";"PMP312_v1";""
+"ent-0405";"entrainement";"procédure";"moteur";"MTR204_v1";"Je fais le regraissage sur le moteur MTR204 : que faut-il faire du graisseur et du bouchon de sortie au début du regraissage ?";"Clean the grease nipple and remove the grease outlet plug.";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 3 Maintenance
+Tarvik Electric Machines  |  MTR204  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 3000 operating hours
+Regrease each bearing with 8 g of polyurea NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 5 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 8 g of polyurea NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Figure 4-1 Control Panel and Status Indicators
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Communication with the drive lost
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Fictional document - for educational use  |  MTR204  |  Version 1
+Page 2 of 3";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR204_v1";""
+"tes-0098";"test";"sécurité";"moteur";"MTR206_v1";"Je dois intervenir demain sur le moteur MTR206 avec un apprenti ; que faut-il faire avant toute inspection ou intervention ?";"Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present.";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR206  |  Version 1
+MTR206 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR206, version 1. Fictional document - for educational use.
+The MTR206 is a 7.5 kW totally enclosed fan-cooled induction motor, frame 132M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+7.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1460 rpm
+Rated current at 400 V
+14.8 A
+Frame size
+132M
+Insulation class
+F
+Degree of protection
+IP55
+Weight
+60 kg
+Drive-end bearing
+6308-2Z
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+12 g
+Regreasing interval
+2500 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+10 MOhm
+Vibration limit (RMS)
+3.5 mm/s
+Fictional document - for educational use  |  MTR206  |  Version 1
+Page 1 of 3";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR206_v1";""
+"ent-0083";"entrainement";"alarme";"moteur";"MTR208_v1";"Le code d'alarme E32 apparaît sur l'afficheur du moteur MTR208 : quelle est la cause et l'action à mener ?";"E32 : Insulation resistance below limit — Do not restart. Measure insulation; minimum 20 MOhm at 500 V DC.";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E32|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"autre modèle";"MTR212_v1";""
+"val-0155";"validation";"voyant";"pompe";"PMP304_v1";"Que m'indique le témoin vert de la pompe PMP304 ?";"Green (Steady) : Pump running normally";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Discharge pressure above the set limit|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Communication with the drive lost|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"autre modèle";"MTR209_v1";""
+"tes-0052";"test";"panne";"pompe";"PMP310_v1";"Intervention en cours : la pompe PMP310 ne débite plus rien ; qu'est-ce que le manuel conseille de contrôler ?";"No liquid delivered : Pump not primed ; Suction valve closed ; Wrong direction of rotation";"Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
+Possible cause: Pump not primed – Check / solution: Fill the pump casing and suction line; vent the air.
+Possible cause: Suction valve closed – Check / solution: Open the suction valve fully.
+Possible cause: Wrong direction of rotation – Check / solution: Swap two phases of the motor supply.";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 3 Maintenance
+Operation below minimum flow (12.6
+m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Service interval reached: inspect seal and
+bearings
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP310  |  Version 1
+Page 2 of 2";"recherche";"PMP310_v1";""
+"ent-0119";"entrainement";"alarme";"moteur";"MTR205_v1";"Que signifie le code A10 sur le moteur MTR205 v1 ?";"A10 : Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 110 °C.";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 110 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"autre modèle";"MTR212_v1";""
+"ent-0486";"entrainement";"sécurité";"moteur";"MTR204_v1";"Avant de travailler sur le moteur MTR204, quel danger signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage.";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR204  |  Version 1
+MTR204 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR204, version 1. Fictional document - for educational use.
+The MTR204 is a 4.0 kW totally enclosed fan-cooled induction motor, frame 112M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+4.0 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+960 rpm
+Rated current at 400 V
+8.2 A
+Frame size
+112M
+Insulation class
+H
+Degree of protection
+IP55
+Weight
+38 kg
+Drive-end bearing
+6306-2Z
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+8 g
+Regreasing interval
+3000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+5 MOhm
+Vibration limit (RMS)
+3.5 mm/s
+Fictional document - for educational use  |  MTR204  |  Version 1
+Page 1 of 3";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR204_v1";""
+"ent-0028";"entrainement";"alarme";"pompe";"PMP306_v1";"Alarme P11 sur la pompe PMP306, que faire ?";"P11 : Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime.";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P11|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P22|Discharge pressure too high|Check discharge valve; maximum operating pressure 10 bar.|
+|P30|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: PMP309 | Version: 1 | Equipment: pump PMP309 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P10|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P22|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P33|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"autre modèle";"PMP309_v1";""
+"ent-0104";"entrainement";"alarme";"moteur";"MTR207_v1";"Le moteur MTR207 affiche A12, c'est quoi ?";"A12 : Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C.";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"Figure 4-1 Control Panel and Status Indicators
+Description de la figure : La figure représente un panneau de contrôle MTR207 avec plusieurs composants clés. Le panneau affiche une zone d'indicateur de statut en vert qui indique ""STATUS A12"". À droite, trois lumières circulaires sont présentes : verte pour ""RUN"", orange pour ""WARNING"" et rouge pour ""FAULT"". En bas du panneau, on trouve des boutons rectangulaires de couleur différente : un vert pour ""START"", un rouge pour ""STOP"", et un bleu pour ""RESET"". À droite enfin, il y a une molette rotative avec deux options d'ajustement : ""AUTO"" et ""MANUAL"". La légende indique que cette figure illustre les éléments du panneau de contrôle ainsi que ses indicateurs.";"recherche";"MTR207_v1";""
+"tes-0145";"test";"voyant";"pompe";"PMP313_v1";"En arrivant sur site, je vois le témoin lumineux vert fixe sur le tableau de commande de la pompe PMP313 ; que dois-je comprendre ?";"Green (Steady) : Pump running normally";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Suction strainer clogged: differential pressure high|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"autre modèle";"MTR206_v1";""
+"tes-0068";"test";"panne";"moteur";"MTR206_v1";"Selon le tableau de dépannage du moteur MTR206, d'où peut venir le problème si l'équipement chauffe trop ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 40 °C";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
+Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
+Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E31 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 4.8 A, then reset.";"recherche";"MTR202_v1";""
+"tes-0020";"test";"alarme";"pompe";"PMP313_v1";"Message P10 sur l'écran de la pompe PMP313 depuis le redémarrage, qu'est-ce que ça veut dire et comment réagir ?";"P10 : Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime.";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P10|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P11|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P34|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"autre modèle";"PMP310_v1";""
+"val-0053";"validation";"panne";"moteur";"MTR209_v1";"Causes possibles quand le moteur MTR209 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E33 active (insulation fault) ; Motor protection relay tripped";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 35.8 A, then reset.";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+Possible cause: Overload – Check / solution: Compare measured current with the rated current (57.6 A); reduce load.
+Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
+Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR211_v1";""
+"ent-0047";"entrainement";"alarme";"moteur";"MTR207_v1";"Description de l'alarme E40 du moteur MTR207 ?";"E40 : Vibration above limit — Check alignment and fixing bolts; limit 4.5 mm/s RMS.";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 105 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 115 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"autre modèle";"MTR210_v1";""
+"val-0104";"validation";"sécurité";"pompe";"PMP308_v1";"Le manuel de la pompe PMP308 : quels dangers signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage and pressurised liquid.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 1 Safety
+Corvane Fluid Systems  |  PMP308  |  Version 1
+PMP308 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Corvane Fluid Systems - Document PMP308, version 1. Fictional document - for educational use.
+The PMP308 is an end-suction centrifugal pump for clean water and similar liquids, rated 40 m3/h at 32 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+40 m3/h
+Nominal head
+32 m
+Minimum continuous flow
+8.0 m3/h
+Speed
+1450 rpm
+Motor power
+5.5 kW
+Maximum operating pressure
+10 bar
+Maximum fluid temperature
+90 °C
+NPSH required
+2.0 m
+Impeller diameter
+220 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.45 mm
+Bearing oil change interval
+5000 operating hours
+Bearing housing oil volume
+0.8 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 5000 operating hours
+Change the bearing housing oil (0.8 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.45 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP308  |  Version 1
+Page 1 of 2";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 1 Safety
+Velmora Drives  |  MTR209  |  Version 1
+MTR209 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR209, version 1. Fictional document - for educational use.
+The MTR209 is a 18.5 kW totally enclosed fan-cooled induction motor, frame 180M, for general industrial
+drives. Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+18.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1470 rpm
+Rated current at 400 V
+35.8 A
+Frame size
+180M
+Insulation class
+F
+Degree of protection
+IP65
+Weight
+130 kg
+Drive-end bearing
+6310-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+18 g
+Regreasing interval
+2000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 1 of 3";"autre modèle";"MTR209_v1";""
+"tes-0097";"test";"sécurité";"moteur";"MTR202_v1";"Je dois intervenir demain sur le moteur MTR202 avec un apprenti ; qui a le droit d'intervenir ?";"Only qualified personnel may work on this motor.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR202  |  Version 1
+MTR202 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR202, version 1. Fictional document - for educational use.
+The MTR202 is a 2.2 kW totally enclosed fan-cooled induction motor, frame 100L, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+2.2 kW
+Rated voltage
+230 (delta) / 400 (star) V
+Frequency
+50 Hz
+Rated speed
+1440 rpm
+Rated current at 400 V
+4.8 A
+Frame size
+100L
+Insulation class
+F
+Degree of protection
+IP55
+Weight
+26 kg
+Drive-end bearing
+6206-2Z
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+6 g
+Regreasing interval
+4000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+5 MOhm
+Vibration limit (RMS)
+2.8 mm/s
+Fictional document - for educational use  |  MTR202  |  Version 1
+Page 1 of 3";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"recherche";"MTR202_v1";""
+"tes-0072";"test";"procédure";"pompe";"PMP310_v1";"Je suis devant la pompe PMP310 pour l'amorçage et j'ai un doute : comment régler les vannes d'aspiration et de refoulement avant l'amorçage ?";"Open the suction valve fully and keep the discharge valve slightly open.";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 3 Maintenance
+Corvane Fluid Systems  |  PMP310  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 12.6 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Service interval reached: inspect seal and bearings
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P11
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P20
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 16 bar.
+P34
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P41
+Motor overload
+Check impeller for clogging and the motor current.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+No liquid delivered
+Pump not primed
+Fill the pump casing and suction line; vent the
+air.
+Suction valve closed
+Open the suction valve fully.
+Wrong direction of rotation
+Swap two phases of the motor supply.
+Insufficient flow or pressure
+Available NPSH below 3.5 m
+Raise the tank level or reduce suction losses.
+Worn wear rings
+Replace the wear rings if clearance exceeds
+0.5 mm.
+Impeller partly clogged
+Clean the impeller.
+Seal leakage
+Pump ran dry
+Replace the single mechanical seal and check
+alarm P11.
+Fluid temperature above 140 °C
+Reduce fluid temperature.
+Noise and vibration
+Cavitation
+Check suction conditions and the NPSH.
+Operation below minimum flow (12.6
+m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Service interval reached: inspect seal and
+bearings
+See Table 4-1 and the alarm code on the
+display.";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 3 Maintenance
+Operation below minimum flow (25.0
+m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Suction strainer clogged: differential
+pressure high
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP313  |  Version 1
+Page 2 of 2";"autre modèle";"PMP313_v1";""
+"val-0151";"validation";"voyant";"pompe";"PMP304_v1";"Que m'indique le témoin rouge de la pompe PMP304 ?";"Red (Steady) : Fault: pump stopped, see alarm code on the display";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Discharge pressure above the set limit|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"autre modèle";"MTR211_v1";""
+"val-0042";"validation";"entretien";"moteur";"MTR209_v1";"Quelle opération d'entretien est prévue chaque semaine pour le moteur MTR209 ?";"Every week : Check for abnormal noise, vibration and temperature.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2000 operating hours|Regrease each bearing with 18 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 20 MOhm).|
+
+";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 1 Safety
+Velmora Drives  |  MTR209  |  Version 1
+MTR209 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR209, version 1. Fictional document - for educational use.
+The MTR209 is a 18.5 kW totally enclosed fan-cooled induction motor, frame 180M, for general industrial
+drives. Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+18.5 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1470 rpm
+Rated current at 400 V
+35.8 A
+Frame size
+180M
+Insulation class
+F
+Degree of protection
+IP65
+Weight
+130 kg
+Drive-end bearing
+6310-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+18 g
+Regreasing interval
+2000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 1 of 3";"recherche";"MTR209_v1";""
+"ent-0668";"entrainement";"valeur";"moteur";"MTR203_v1";"Quelle valeur pour la vitesse nominale du moteur MTR203 ?";"Rated speed : 1450 rpm";"Reference: MTR203 | Version: 1 | Equipment: motor MTR203 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|3.0 kW|
+|Rated voltage|230 (delta) / 400 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1450 rpm|
+|Rated current at 400 V|6.3 A|
+|Frame size|100L|
+|Insulation class|F|
+|Degree of protection|IP56|
+|Weight|31 kg|
+|Drive-end bearing|6206-2Z|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|6 g|
+|Regreasing interval|3500 operating hours|
+|Maximum ambient temperature|45 °C|
+|Maximum altitude|1500 m|
+|Minimum insulation resistance (500 V DC)|10 MOhm|
+|Vibration limit (RMS)|2.8 mm/s|
+
+";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|1.5 kW|
+|Rated voltage|230 (delta) / 400 (star) V|
+|Frequency|50 Hz|
+|Rated speed|2860 rpm|
+|Rated current at 400 V|3.4 A|
+|Frame size|90L|
+|Insulation class|H|
+|Degree of protection|IP55|
+|Weight|22 kg|
+|Drive-end bearing|6205-2Z|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|5 g|
+|Regreasing interval|4000 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|5 MOhm|
+|Vibration limit (RMS)|2.8 mm/s|
+
+";"autre modèle";"MTR201_v1";""
+"ent-0739";"entrainement";"voyant";"moteur";"MTR201_v1";"Que signifie le voyant vert sur le moteur MTR201 ?";"Green (Steady) : Motor running normally";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: PMP302 | Version: 1 | Equipment: pump PMP302 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Mechanical seal leak detected by the leak sensor|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"autre modèle";"PMP302_v1";""
+"ent-0416";"entrainement";"procédure";"moteur";"MTR213_v1";"MTR213 que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 3 Maintenance
+Velmora Drives  |  MTR213  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 1200 operating hours
+Regrease each bearing with 30 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 100 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 30 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Phase imbalance above 5 % detected
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A10
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A20
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E32
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 100 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 7.1 mm/s RMS.
+Fictional document - for educational use  |  MTR213  |  Version 1
+Page 2 of 3";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 3 Maintenance
+Hydronel Pump Works  |  PMP303  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 2.5 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Suction strainer clogged: differential pressure high
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P12
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P22
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 10 bar.
+P32
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P40
+Motor overload
+Check impeller for clogging and the motor current.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+No liquid delivered
+Pump not primed
+Fill the pump casing and suction line; vent the
+air.
+Suction valve closed
+Open the suction valve fully.
+Wrong direction of rotation
+Swap two phases of the motor supply.
+Insufficient flow or pressure
+Available NPSH below 2.5 m
+Raise the tank level or reduce suction losses.
+Worn wear rings
+Replace the wear rings if clearance exceeds
+0.35 mm.
+Impeller partly clogged
+Clean the impeller.
+Seal leakage
+Pump ran dry
+Replace the cartridge seal and check alarm
+P12.
+Fluid temperature above 110 °C
+Reduce fluid temperature.
+Noise and vibration
+Cavitation
+Check suction conditions and the NPSH.
+Operation below minimum flow (2.5 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Suction strainer clogged: differential
+pressure high
+See Table 4-1 and the alarm code on the
+display.";"autre modèle";"PMP303_v1";""
+"ent-0257";"entrainement";"entretien";"pompe";"PMP301_v1";"À quelle fréquence faut-il nettoyer la crépine d'aspiration de la pompe PMP301 ?";"Every month : Clean the suction strainer.";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 4000 operating hours|Change the bearing housing oil (0.3 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.3 mm).|
+
+";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2500 operating hours|Regrease each bearing with 15 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 20 MOhm).|
+
+";"autre modèle";"MTR207_v1";""
+"ent-0242";"entrainement";"entretien";"moteur";"MTR207_v1";"Tous les combien faut-il regraisser les roulements sur le moteur MTR207 ?";"Every 2500 operating hours : Regrease each bearing with 15 g of lithium complex NLGI 2 grease.";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2500 operating hours|Regrease each bearing with 15 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 20 MOhm).|
+
+";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
+Velmora Drives  |  MTR207  |  Version 1
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A12
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 105 °C.
+A20
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E31
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 20 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 4.5 mm/s RMS.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+Motor will not start
+No supply voltage on one or more phases
+Check fuses, circuit breaker and supply cables.
+Alarm E31 active (insulation fault)
+Measure insulation resistance before any
+restart.
+Motor protection relay tripped
+Check that the relay is set to 21.5 A, then reset.
+Motor overheats
+Overload
+Compare measured current with the rated
+current (21.5 A); reduce load.
+Cooling fins or fan cover dirty
+Clean the fins and the fan cover air inlet.
+Ambient temperature above 45 °C
+Improve ventilation of the room.
+Excessive vibration
+Misalignment with the driven machine
+Realign the coupling.
+Loose fixing bolts
+Tighten the foot bolts to the specified torque.
+Bearing noise
+Insufficient grease
+Regrease with 15 g of lithium complex NLGI 2
+grease.
+Worn bearing
+Replace the bearing (6309-C3).
+Orange indicator on
+Winding temperature above warning limit
+(not yet a trip)
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  MTR207  |  Version 1
+Page 3 of 3";"recherche";"MTR207_v1";""
+"tes-0022";"test";"alarme";"pompe";"PMP313_v1";"Message P32 sur l'écran de la pompe PMP313 depuis le redémarrage, qu'est-ce que ça veut dire et comment réagir ?";"P32 : Seal leak detected — Stop the pump and replace the mechanical seal.";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P10|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P11|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P34|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"autre modèle";"PMP310_v1";""
+"val-0129";"validation";"valeur";"pompe";"PMP308_v1";"Donne-moi la hauteur manométrique nominale de la pompe PMP308.";"Nominal head : 32 m";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|40 m3/h|
+|Nominal head|32 m|
+|Minimum continuous flow|8.0 m3/h|
+|Speed|1450 rpm|
+|Motor power|5.5 kW|
+|Maximum operating pressure|10 bar|
+|Maximum fluid temperature|90 °C|
+|NPSH required|2.0 m|
+|Impeller diameter|220 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.45 mm|
+|Bearing oil change interval|5000 operating hours|
+|Bearing housing oil volume|0.8 L|
+
+";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 3 Maintenance
+Operation below minimum flow (8.0 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Suction strainer clogged: differential
+pressure high
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP308  |  Version 1
+Page 2 of 2";"recherche";"PMP308_v1";""
+"ent-0320";"entrainement";"panne";"moteur";"MTR205_v1";"Le moteur MTR205 v1 chauffe trop depuis ce matin, quelles sont les causes possibles et les solutions ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 50 °C";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+Possible cause: Overload – Check / solution: Compare measured current with the rated current (11.0 A); reduce load.
+Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
+Possible cause: Ambient temperature above 50 °C – Check / solution: Improve ventilation of the room.";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E32 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 29.1 A, then reset.";"recherche";"MTR208_v1";""
+"val-0030";"validation";"entretien";"moteur";"MTR209_v1";"Quel intervalle d'entretien pour nettoyer les ailettes de refroidissement et le capot du ventilateur du moteur MTR209 ?";"Every 3 months : Clean the cooling fins and the fan cover.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2000 operating hours|Regrease each bearing with 18 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 20 MOhm).|
+
+";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 5 Troubleshooting
+Velmora Drives  |  MTR209  |  Version 1
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+Motor will not start
+No supply voltage on one or more phases
+Check fuses, circuit breaker and supply cables.
+Alarm E33 active (insulation fault)
+Measure insulation resistance before any
+restart.
+Motor protection relay tripped
+Check that the relay is set to 35.8 A, then reset.
+Motor overheats
+Overload
+Compare measured current with the rated
+current (35.8 A); reduce load.
+Cooling fins or fan cover dirty
+Clean the fins and the fan cover air inlet.
+Ambient temperature above 40 °C
+Improve ventilation of the room.
+Excessive vibration
+Misalignment with the driven machine
+Realign the coupling.
+Loose fixing bolts
+Tighten the foot bolts to the specified torque.
+Bearing noise
+Insufficient grease
+Regrease with 18 g of lithium complex NLGI 2
+grease.
+Worn bearing
+Replace the bearing (6310-C3).
+Orange indicator on
+Communication with the drive lost
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 3 of 3";"recherche";"MTR209_v1";""
+"val-0020";"validation";"alarme";"moteur";"MTR211_v1";"Que dois-je faire quand le moteur MTR211 affiche l'alarme E30 ?";"E30 : Insulation resistance below limit — Do not restart. Measure insulation; minimum 50 MOhm at 500 V DC.";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
+
+";"autre modèle";"MTR209_v1";""
+"val-0006";"validation";"alarme";"pompe";"PMP304_v1";"Code P13 sur la pompe PMP304 : signification ?";"P13 : Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime.";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P13|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 10 bar.|
+|P33|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"autre modèle";"MTR211_v1";""
+"ent-0204";"entrainement";"entretien";"moteur";"MTR201_v1";"Pour préparer le planning d'entretien du moteur MTR201, je dois savoir à quel intervalle il faut regraisser les roulements.";"Every 4000 operating hours : Regrease each bearing with 5 g of lithium complex NLGI 2 grease.";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 4000 operating hours|Regrease each bearing with 5 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 5 MOhm).|
+
+";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 3 Maintenance
+Velmora Drives  |  MTR207  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 2500 operating hours
+Regrease each bearing with 15 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 20 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 15 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Figure 4-1 Control Panel and Status Indicators
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Winding temperature above warning limit (not yet a trip)
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Fictional document - for educational use  |  MTR207  |  Version 1
+Page 2 of 3";"recherche";"MTR207_v1";""
+"val-0082";"validation";"procédure";"moteur";"MTR209_v1";"D'après le manuel du moteur MTR209, combien de temps faut-il faire tourner le moteur bouchon de sortie retiré ?";"Run the motor for 30 minutes with the outlet plug removed to expel excess grease.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
+Velmora Drives  |  MTR209  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 2000 operating hours
+Regrease each bearing with 18 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 20 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 18 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Communication with the drive lost
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A10
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E33
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 20 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 4.5 mm/s RMS.
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 2 of 3";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 3 Maintenance
+Operation below minimum flow (3.2 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Discharge pressure above the set limit
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP304  |  Version 1
+Page 2 of 2";"autre modèle";"PMP304_v1";""
+"ent-0571";"entrainement";"sécurité";"moteur";"MTR213_v1";"Sécurité du moteur MTR213 : qui a le droit d'intervenir ?";"Only qualified personnel may work on this motor.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 1 Safety
+Velmora Drives  |  MTR213  |  Version 1
+MTR213 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR213, version 1. Fictional document - for educational use.
+The MTR213 is a 45 kW totally enclosed fan-cooled induction motor, frame 225M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+45 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1482 rpm
+Rated current at 400 V
+86.1 A
+Frame size
+225M
+Insulation class
+H
+Degree of protection
+IP55
+Weight
+300 kg
+Drive-end bearing
+6313-C3
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+30 g
+Regreasing interval
+1200 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1500 m
+Minimum insulation resistance (500 V DC)
+100 MOhm
+Vibration limit (RMS)
+7.1 mm/s
+Fictional document - for educational use  |  MTR213  |  Version 1
+Page 1 of 3";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E32|Insulation resistance below limit|Do not restart. Measure insulation; minimum 100 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"recherche";"MTR213_v1";""
+"tes-0059";"test";"panne";"moteur";"MTR202_v1";"Intervention en cours : le moteur MTR202 vibre trop ; qu'est-ce que le manuel conseille de contrôler ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
+Possible cause: Misalignment with the driven machine – Check / solution: Realign the coupling.
+Possible cause: Loose fixing bolts – Check / solution: Tighten the foot bolts to the specified torque.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"recherche";"MTR202_v1";""
+"ent-0090";"entrainement";"alarme";"pompe";"PMP311_v1";"Le code d'alarme P12 apparaît sur l'afficheur de la pompe PMP311 : quelle est la cause et l'action à mener ?";"P12 : Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime.";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P12|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P21|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P30|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 5 Troubleshooting
+Table 5-1 Troubleshooting
+
+|Symptom|Possible Causes|Possible Solutions|
+|---|---|---|
+|No liquid delivered|Pump not primed|Fill the pump casing and suction line; vent the<br>air.|
+|No liquid delivered|Suction valve closed|Open the suction valve fully.|
+|No liquid delivered|Wrong direction of rotation|Swap two phases of the motor supply.|
+|Insufficient flow or pressure|Available NPSH below 2.6 m|Raise the tank level or reduce suction losses.|
+|Insufficient flow or pressure|Worn wear rings|Replace the wear rings if clearance exceeds<br>0.55 mm.|
+|Insufficient flow or pressure|Impeller partly clogged|Clean the impeller.|
+|Seal leakage|Pump ran dry|Replace the single mechanical seal and check<br>alarm P12.|
+|Seal leakage|Fluid temperature above 90 °C|Reduce fluid temperature.|
+|Noise and vibration|Cavitation|Check suction conditions and the NPSH.|
+|Noise and vibration|Operation below minimum flow (16.0<br>m3/h)|Open the discharge valve or install a bypass.|
+|Orange indicator on|Dry-run warning: suction pressure too low|See Table 4-1 and the alarm code on the<br>display.|
+
+";"recherche";"PMP311_v1";""
+"ent-0583";"entrainement";"valeur";"pompe";"PMP312_v1";"Dans le manuel de la pompe PMP312, que vaut la puissance du moteur ?";"Motor power : 22 kW";"Reference: PMP312 | Version: 1 | Equipment: pump PMP312 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|100 m3/h|
+|Nominal head|52 m|
+|Minimum continuous flow|20.0 m3/h|
+|Speed|1470 rpm|
+|Motor power|22 kW|
+|Maximum operating pressure|25 bar|
+|Maximum fluid temperature|120 °C|
+|NPSH required|3.0 m|
+|Impeller diameter|260 mm|
+|Shaft seal|cartridge seal|
+|Maximum wear ring clearance|0.55 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|1.4 L|
+
+";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|80 m3/h|
+|Nominal head|44 m|
+|Minimum continuous flow|16.0 m3/h|
+|Speed|1460 rpm|
+|Motor power|15 kW|
+|Maximum operating pressure|16 bar|
+|Maximum fluid temperature|90 °C|
+|NPSH required|2.6 m|
+|Impeller diameter|250 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.55 mm|
+|Bearing oil change interval|4000 operating hours|
+|Bearing housing oil volume|1.2 L|
+
+";"autre modèle";"PMP311_v1";""
+"ent-0656";"entrainement";"valeur";"moteur";"MTR207_v1";"Pour une intervention sur le moteur MTR207, j'ai besoin de connaître la limite de vibrations donnée dans les caractéristiques techniques.";"Vibration limit (RMS) : 4.5 mm/s";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|11 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1465 rpm|
+|Rated current at 400 V|21.5 A|
+|Frame size|160M|
+|Insulation class|H|
+|Degree of protection|IP56|
+|Weight|82 kg|
+|Drive-end bearing|6309-C3|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|15 g|
+|Regreasing interval|2500 operating hours|
+|Maximum ambient temperature|45 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|20 MOhm|
+|Vibration limit (RMS)|4.5 mm/s|
+
+";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|37 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1480 rpm|
+|Rated current at 400 V|70.9 A|
+|Frame size|225S|
+|Insulation class|F|
+|Degree of protection|IP55|
+|Weight|249 kg|
+|Drive-end bearing|6313-C3|
+|Bearing grease|polyurea NLGI 2|
+|Grease quantity per bearing|30 g|
+|Regreasing interval|1500 operating hours|
+|Maximum ambient temperature|45 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|50 MOhm|
+|Vibration limit (RMS)|7.1 mm/s|
+
+";"autre modèle";"MTR212_v1";""
+"ent-0441";"entrainement";"procédure";"moteur";"MTR203_v1";"Procédure du moteur MTR203 : que faut-il faire du graisseur et du bouchon de sortie au début du regraissage ?";"Clean the grease nipple and remove the grease outlet plug.";"Reference: MTR203 | Version: 1 | Equipment: motor MTR203 | Section: 3 Maintenance
+Velmora Drives  |  MTR203  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 3500 operating hours
+Regrease each bearing with 6 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 10 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 6 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Phase imbalance above 5 % detected
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A12
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 105 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E32
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 10 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 2.8 mm/s RMS.
+Fictional document - for educational use  |  MTR203  |  Version 1
+Page 2 of 3";"Reference: PMP309 | Version: 1 | Equipment: pump PMP309 | Section: 3 Maintenance
+Hydronel Pump Works  |  PMP309  |  Version 1
+Figure 2-1 Typical Installation Diagram
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 4000 operating hours
+Change the bearing housing oil (0.9 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.5 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 10.0 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Discharge pressure above the set limit
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P10
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P22
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 16 bar.
+P33
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P40
+Motor overload
+Check impeller for clogging and the motor current.
+Fictional document - for educational use  |  PMP309  |  Version 1
+Page 2 of 3";"autre modèle";"PMP309_v1";""
+"ent-0683";"entrainement";"voyant";"pompe";"PMP302_v1";"J'ai un voyant orange clignotant sur le panneau de la pompe PMP302, qu'est-ce qu'il indique ?";"Orange (Flashing) : Mechanical seal leak detected by the leak sensor";"Reference: PMP302 | Version: 1 | Equipment: pump PMP302 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Mechanical seal leak detected by the leak sensor|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Figure 4-1 Pump Control Panel and Indicators
+Description de la figure : La figure montre le panneau de contrôle du système PMP301, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de détection d'état avec l'affichage ""STATUS P10"" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique un problème ou une erreur (FAULT), l'orange signifie un avertissement et le vert est utilisé pour signaler que la machine fonctionne correctement (RUN). En bas du panneau se trouvent des boutons de commande : START, STOP et RESET. Un indicateur rotatif permet d’activer les modes AUTO ou MANUEL. La légende indique qu’il s'agit d'une illustration technique détaillée du système PMP301 avec ses composants clés.";"recherche";"PMP301_v1";""
+"val-0083";"validation";"procédure";"moteur";"MTR209_v1";"D'après le manuel du moteur MTR209, que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
+Velmora Drives  |  MTR209  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 2000 operating hours
+Regrease each bearing with 18 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 20 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 18 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Communication with the drive lost
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A10
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E33
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 20 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 4.5 mm/s RMS.
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 2 of 3";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 5 Troubleshooting
+Velmora Drives  |  MTR209  |  Version 1
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+Motor will not start
+No supply voltage on one or more phases
+Check fuses, circuit breaker and supply cables.
+Alarm E33 active (insulation fault)
+Measure insulation resistance before any
+restart.
+Motor protection relay tripped
+Check that the relay is set to 35.8 A, then reset.
+Motor overheats
+Overload
+Compare measured current with the rated
+current (35.8 A); reduce load.
+Cooling fins or fan cover dirty
+Clean the fins and the fan cover air inlet.
+Ambient temperature above 40 °C
+Improve ventilation of the room.
+Excessive vibration
+Misalignment with the driven machine
+Realign the coupling.
+Loose fixing bolts
+Tighten the foot bolts to the specified torque.
+Bearing noise
+Insufficient grease
+Regrease with 18 g of lithium complex NLGI 2
+grease.
+Worn bearing
+Replace the bearing (6310-C3).
+Orange indicator on
+Communication with the drive lost
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 3 of 3";"recherche";"MTR209_v1";""
+"ent-0682";"entrainement";"voyant";"pompe";"PMP301_v1";"J'ai un voyant orange clignotant sur le panneau de la pompe PMP301, qu'est-ce qu'il indique ?";"Orange (Flashing) : Dry-run warning: suction pressure too low";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Pump running normally|
+|Orange|Flashing|Dry-run warning: suction pressure too low|
+|Red|Steady|Fault: pump stopped, see alarm code on the display|
+
+";"Figure 4-1 Pump Control Panel and Indicators
+Description de la figure : La figure montre le panneau de contrôle du système PMP301, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de détection d'état avec l'affichage ""STATUS P10"" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique un problème ou une erreur (FAULT), l'orange signifie un avertissement et le vert est utilisé pour signaler que la machine fonctionne correctement (RUN). En bas du panneau se trouvent des boutons de commande : START, STOP et RESET. Un indicateur rotatif permet d’activer les modes AUTO ou MANUEL. La légende indique qu’il s'agit d'une illustration technique détaillée du système PMP301 avec ses composants clés.";"recherche";"PMP301_v1";""
+"ent-0388";"entrainement";"procédure";"pompe";"PMP302_v1";"Comment régler les vannes d'aspiration et de refoulement avant l'amorçage sur la pompe PMP302 ?";"Open the suction valve fully and keep the discharge valve slightly open.";"Reference: PMP302 | Version: 1 | Equipment: pump PMP302 | Section: 3 Maintenance
+Corvane Fluid Systems  |  PMP302  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 2.0 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Mechanical seal leak detected by the leak sensor
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P11
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P21
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 10 bar.
+P31
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P41
+Motor overload
+Check impeller for clogging and the motor current.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+No liquid delivered
+Pump not primed
+Fill the pump casing and suction line; vent the
+air.
+Suction valve closed
+Open the suction valve fully.
+Wrong direction of rotation
+Swap two phases of the motor supply.
+Insufficient flow or pressure
+Available NPSH below 2.2 m
+Raise the tank level or reduce suction losses.
+Worn wear rings
+Replace the wear rings if clearance exceeds
+0.3 mm.
+Impeller partly clogged
+Clean the impeller.
+Seal leakage
+Pump ran dry
+Replace the single mechanical seal and check
+alarm P11.
+Fluid temperature above 90 °C
+Reduce fluid temperature.
+Noise and vibration
+Cavitation
+Check suction conditions and the NPSH.
+Operation below minimum flow (2.0 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Mechanical seal leak detected by the leak
+sensor
+See Table 4-1 and the alarm code on the
+display.";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 3 Maintenance
+Operation below minimum flow (6.4 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Mechanical seal leak detected by the leak
+sensor
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP307  |  Version 1
+Page 2 of 2";"autre modèle";"PMP307_v1";""
+"ent-0762";"entrainement";"voyant";"moteur";"MTR201_v1";"Un moteur avec le voyant vert allumé : normal ?";"Green : Motor running normally";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
+"ent-0647";"entrainement";"valeur";"pompe";"PMP311_v1";"Pour une intervention sur la pompe PMP311, j'ai besoin de connaître la hauteur manométrique nominale donnée dans les caractéristiques techniques.";"Nominal head : 44 m";"Reference: PMP311 | Version: 1 | Equipment: pump PMP311 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|80 m3/h|
+|Nominal head|44 m|
+|Minimum continuous flow|16.0 m3/h|
+|Speed|1460 rpm|
+|Motor power|15 kW|
+|Maximum operating pressure|16 bar|
+|Maximum fluid temperature|90 °C|
+|NPSH required|2.6 m|
+|Impeller diameter|250 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.55 mm|
+|Bearing oil change interval|4000 operating hours|
+|Bearing housing oil volume|1.2 L|
+
+";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|12.5 m3/h|
+|Nominal head|45 m|
+|Minimum continuous flow|2.5 m3/h|
+|Speed|2900 rpm|
+|Motor power|3.0 kW|
+|Maximum operating pressure|10 bar|
+|Maximum fluid temperature|110 °C|
+|NPSH required|2.5 m|
+|Impeller diameter|165 mm|
+|Shaft seal|cartridge seal|
+|Maximum wear ring clearance|0.35 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|0.4 L|
+
+";"autre modèle";"PMP303_v1";""
+"ent-0586";"entrainement";"valeur";"moteur";"MTR201_v1";"Dans le manuel du moteur MTR201, que vaut le poids ?";"Weight : 22 kg";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|1.5 kW|
+|Rated voltage|230 (delta) / 400 (star) V|
+|Frequency|50 Hz|
+|Rated speed|2860 rpm|
+|Rated current at 400 V|3.4 A|
+|Frame size|90L|
+|Insulation class|H|
+|Degree of protection|IP55|
+|Weight|22 kg|
+|Drive-end bearing|6205-2Z|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|5 g|
+|Regreasing interval|4000 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|5 MOhm|
+|Vibration limit (RMS)|2.8 mm/s|
+
+";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 3 Maintenance
+Velmora Drives  |  MTR201  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 4000 operating hours
+Regrease each bearing with 5 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 5 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 5 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Figure 4-1 Control Panel and Status Indicators
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Maintenance due: regreasing interval reached
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Fictional document - for educational use  |  MTR201  |  Version 1
+Page 2 of 3";"recherche";"MTR201_v1";""
+"ent-0610";"entrainement";"valeur";"moteur";"MTR213_v1";"Je cherche la quantité de graisse par roulement du moteur MTR213, c'est combien ?";"Grease quantity per bearing : 30 g";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|45 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1482 rpm|
+|Rated current at 400 V|86.1 A|
+|Frame size|225M|
+|Insulation class|H|
+|Degree of protection|IP55|
+|Weight|300 kg|
+|Drive-end bearing|6313-C3|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|30 g|
+|Regreasing interval|1200 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1500 m|
+|Minimum insulation resistance (500 V DC)|100 MOhm|
+|Vibration limit (RMS)|7.1 mm/s|
+
+";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Insufficient grease – Check / solution: Regrease with 20 g of polyurea NLGI 2 grease.
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6311-C3).";"recherche";"MTR210_v1";""
+"tes-0075";"test";"procédure";"moteur";"MTR202_v1";"Je suis devant le moteur MTR202 pour le regraissage et j'ai un doute : que faut-il faire du graisseur et du bouchon de sortie au début du regraissage ?";"Clean the grease nipple and remove the grease outlet plug.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 3 Maintenance
+Tarvik Electric Machines  |  MTR202  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 4000 operating hours
+Regrease each bearing with 6 g of polyurea NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 5 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 6 g of polyurea NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Winding temperature above warning limit (not yet a trip)
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A11
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A21
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E31
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 5 MOhm at 500 V
+DC.
+E41
+Vibration above limit
+Check alignment and fixing bolts; limit 2.8 mm/s RMS.
+Fictional document - for educational use  |  MTR202  |  Version 1
+Page 2 of 3";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"recherche";"MTR202_v1";""
+"ent-0379";"entrainement";"panne";"pompe";"PMP301_v1";"Seal leakage PMP301 : causes ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P10.
+Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 3 Maintenance
+Operation below minimum flow (6.4 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Mechanical seal leak detected by the leak
+sensor
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP307  |  Version 1
+Page 2 of 2";"recherche";"PMP307_v1";""
+"ent-0245";"entrainement";"entretien";"pompe";"PMP306_v1";"Tous les combien faut-il vérifier l'absence de fuite à la garniture sur la pompe PMP306 ?";"Every day : Check for leaks at the seal and unusual noise.";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 5000 operating hours|Change the bearing housing oil (0.6 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.4 mm).|
+
+";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 3 Maintenance
+Corvane Fluid Systems  |  PMP306  |  Version 1
+2. Open the suction valve fully and keep the discharge valve slightly open.
+3. Fill the pump casing through the vent plug until liquid flows without air.
+4. Refit the vent plug, restore the power supply and start the pump.
+5. Open the discharge valve slowly; never run the pump below 5.0 m3/h.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Pump running normally
+Orange
+Flashing
+Dry-run warning: suction pressure too low
+Red
+Steady
+Fault: pump stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+P11
+Dry running (no liquid at suction)
+Stop the pump; check suction valve and tank level, then prime.
+P22
+Discharge pressure too high
+Check discharge valve; maximum operating pressure 10 bar.
+P30
+Seal leak detected
+Stop the pump and replace the mechanical seal.
+P41
+Motor overload
+Check impeller for clogging and the motor current.
+5 Troubleshooting
+Table 5-1 Troubleshooting
+Symptom
+Possible Causes
+Possible Solutions
+No liquid delivered
+Pump not primed
+Fill the pump casing and suction line; vent the
+air.
+Suction valve closed
+Open the suction valve fully.
+Wrong direction of rotation
+Swap two phases of the motor supply.
+Insufficient flow or pressure
+Available NPSH below 1.8 m
+Raise the tank level or reduce suction losses.
+Worn wear rings
+Replace the wear rings if clearance exceeds
+0.4 mm.
+Impeller partly clogged
+Clean the impeller.
+Seal leakage
+Pump ran dry
+Replace the cartridge seal and check alarm
+P11.
+Fluid temperature above 90 °C
+Reduce fluid temperature.
+Noise and vibration
+Cavitation
+Check suction conditions and the NPSH.
+Operation below minimum flow (5.0 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Dry-run warning: suction pressure too low
+See Table 4-1 and the alarm code on the
+display.";"recherche";"PMP306_v1";""
+"val-0088";"validation";"procédure";"moteur";"MTR209_v1";"Que faut-il faire du graisseur et du bouchon de sortie au début du regraissage, pour le moteur MTR209 ?";"Clean the grease nipple and remove the grease outlet plug.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
+Velmora Drives  |  MTR209  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 2000 operating hours
+Regrease each bearing with 18 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 20 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 18 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Communication with the drive lost
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Table 4-2 Alarm Codes
+Code
+Description
+Action
+A10
+Winding temperature high (PTC
+sensor)
+Reduce load; check cooling air flow. The motor may restart after
+cooling below 100 °C.
+A22
+Bearing temperature high
+Stop the motor; check grease quantity and bearing condition.
+E33
+Insulation resistance below limit
+Do not restart. Measure insulation; minimum 20 MOhm at 500 V
+DC.
+E40
+Vibration above limit
+Check alignment and fixing bolts; limit 4.5 mm/s RMS.
+Fictional document - for educational use  |  MTR209  |  Version 1
+Page 2 of 3";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 3 Maintenance
+Operation below minimum flow (3.2 m3/h)
+Open the discharge valve or install a bypass.
+Orange indicator on
+Discharge pressure above the set limit
+See Table 4-1 and the alarm code on the
+display.
+Fictional document - for educational use  |  PMP304  |  Version 1
+Page 2 of 2";"autre modèle";"PMP304_v1";""
+"ent-0547";"entrainement";"sécurité";"moteur";"MTR204_v1";"Selon la partie « Safety » du moteur MTR204, qui a le droit d'intervenir ?";"Only qualified personnel may work on this motor.";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR204  |  Version 1
+MTR204 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR204, version 1. Fictional document - for educational use.
+The MTR204 is a 4.0 kW totally enclosed fan-cooled induction motor, frame 112M, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+4.0 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+960 rpm
+Rated current at 400 V
+8.2 A
+Frame size
+112M
+Insulation class
+H
+Degree of protection
+IP55
+Weight
+38 kg
+Drive-end bearing
+6306-2Z
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+8 g
+Regreasing interval
+3000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+5 MOhm
+Vibration limit (RMS)
+3.5 mm/s
+Fictional document - for educational use  |  MTR204  |  Version 1
+Page 1 of 3";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 1 Safety
+Hydronel Pump Works  |  PMP307  |  Version 1
+PMP307 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Hydronel Pump Works - Document PMP307, version 1. Fictional document - for educational use.
+The PMP307 is an end-suction centrifugal pump for clean water and similar liquids, rated 32 m3/h at 55 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+32 m3/h
+Nominal head
+55 m
+Minimum continuous flow
+6.4 m3/h
+Speed
+2920 rpm
+Motor power
+7.5 kW
+Maximum operating pressure
+16 bar
+Maximum fluid temperature
+110 °C
+NPSH required
+3.2 m
+Impeller diameter
+190 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.45 mm
+Bearing oil change interval
+3000 operating hours
+Bearing housing oil volume
+0.6 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 3000 operating hours
+Change the bearing housing oil (0.6 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.45 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP307  |  Version 1
+Page 1 of 2";"autre modèle";"PMP307_v1";""
+"val-0062";"validation";"panne";"pompe";"PMP308_v1";"Que faire si la pompe PMP308 fuit au niveau de la garniture ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P13.
+Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P13|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P21|Discharge pressure too high|Check discharge valve; maximum operating pressure 10 bar.|
+|P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"recherche";"PMP308_v1";""
+"val-0009";"validation";"alarme";"pompe";"PMP304_v1";"Code P41 sur la pompe PMP304 : signification ?";"P41 : Motor overload — Check impeller for clogging and the motor current.";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P13|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 10 bar.|
+|P33|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A12|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
+
+";"autre modèle";"MTR211_v1";""
+"tes-0010";"test";"alarme";"moteur";"MTR202_v1";"Dans le tableau « Alarm Codes » du moteur MTR202, à quoi correspond E41 ?";"E41 : Vibration above limit — Check alignment and fixing bolts; limit 2.8 mm/s RMS.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P10|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P40|Motor overload|Check impeller for clogging and the motor current.|
+
+";"autre modèle";"PMP313_v1";""
+"tes-0032";"test";"entretien";"moteur";"MTR206_v1";"Combien de temps peut-on attendre avant de devoir nettoyer les ailettes de refroidissement et le capot du ventilateur sur le moteur MTR206 ?";"Every 3 months : Clean the cooling fins and the fan cover.";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 2500 operating hours|Regrease each bearing with 12 g of polyurea NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 10 MOhm).|
+
+";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
+Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
+Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR206_v1";""
+"ent-0422";"entrainement";"procédure";"pompe";"PMP301_v1";"Pour la pompe PMP301, comment ouvrir la vanne de refoulement au démarrage ?";"Open the discharge valve slowly; never run the pump below 1.2 m3/h.";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: 1 Safety
+Hydronel Pump Works  |  PMP301  |  Version 1
+PMP301 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Hydronel Pump Works - Document PMP301, version 1. Fictional document - for educational use.
+The PMP301 is an end-suction centrifugal pump for clean water and similar liquids, rated 6 m3/h at 32 m. Read
+this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+6 m3/h
+Nominal head
+32 m
+Minimum continuous flow
+1.2 m3/h
+Speed
+2900 rpm
+Motor power
+1.1 kW
+Maximum operating pressure
+10 bar
+Maximum fluid temperature
+90 °C
+NPSH required
+2.0 m
+Impeller diameter
+130 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.3 mm
+Bearing oil change interval
+4000 operating hours
+Bearing housing oil volume
+0.3 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 4000 operating hours
+Change the bearing housing oil (0.3 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.3 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP301  |  Version 1
+Page 1 of 3";"Reference: PMP305 | Version: 1 | Equipment: pump PMP305 | Section: 1 Safety
+Hydronel Pump Works  |  PMP305  |  Version 1
+PMP305 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Hydronel Pump Works - Document PMP305, version 1. Fictional document - for educational use.
+The PMP305 is an end-suction centrifugal pump for clean water and similar liquids, rated 20 m3/h at 50 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+20 m3/h
+Nominal head
+50 m
+Minimum continuous flow
+4.0 m3/h
+Speed
+2920 rpm
+Motor power
+5.5 kW
+Maximum operating pressure
+16 bar
+Maximum fluid temperature
+120 °C
+NPSH required
+3.0 m
+Impeller diameter
+180 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.4 mm
+Bearing oil change interval
+3000 operating hours
+Bearing housing oil volume
+0.5 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 3000 operating hours
+Change the bearing housing oil (0.5 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.4 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP305  |  Version 1
+Page 1 of 3";"autre modèle";"PMP305_v1";""
+"tes-0043";"test";"entretien";"pompe";"PMP313_v1";"Dans le programme de maintenance de la pompe PMP313, qu'est-ce qui est demandé toutes les 3000 heures de fonctionnement ?";"Every 3000 operating hours : Change the bearing housing oil (1.5 L, ISO VG 68).";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 3000 operating hours|Change the bearing housing oil (1.5 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.6 mm).|
+
+";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 2500 operating hours|Change the bearing housing oil (1.0 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.5 mm).|
+
+";"recherche";"PMP310_v1";""
+"ent-0199";"entrainement";"entretien";"pompe";"PMP306_v1";"Pour préparer le planning d'entretien de la pompe PMP306, je dois savoir à quel intervalle il faut nettoyer la crépine d'aspiration.";"Every month : Clean the suction strainer.";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 5000 operating hours|Change the bearing housing oil (0.6 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.4 mm).|
+
+";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 3000 operating hours|Regrease each bearing with 10 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 10 MOhm).|
+
+";"autre modèle";"MTR205_v1";""
+"tes-0092";"test";"sécurité";"pompe";"PMP310_v1";"Je dois intervenir demain sur la pompe PMP310 avec un apprenti ; quels dangers signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage and pressurised liquid.";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 1 Safety
+Corvane Fluid Systems  |  PMP310  |  Version 1
+PMP310 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Corvane Fluid Systems - Document PMP310, version 1. Fictional document - for educational use.
+The PMP310 is an end-suction centrifugal pump for clean water and similar liquids, rated 63 m3/h at 60 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+63 m3/h
+Nominal head
+60 m
+Minimum continuous flow
+12.6 m3/h
+Speed
+2950 rpm
+Motor power
+18.5 kW
+Maximum operating pressure
+16 bar
+Maximum fluid temperature
+140 °C
+NPSH required
+3.5 m
+Impeller diameter
+230 mm
+Shaft seal
+single mechanical seal
+Maximum wear ring clearance
+0.5 mm
+Bearing oil change interval
+2500 operating hours
+Bearing housing oil volume
+1.0 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 2500 operating hours
+Change the bearing housing oil (1.0 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.5 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP310  |  Version 1
+Page 1 of 2";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|P11|Dry running (no liquid at suction)|Stop the pump; check suction valve and tank level, then prime.|
+|P20|Discharge pressure too high|Check discharge valve; maximum operating pressure 16 bar.|
+|P34|Seal leak detected|Stop the pump and replace the mechanical seal.|
+|P41|Motor overload|Check impeller for clogging and the motor current.|
+
+";"recherche";"PMP310_v1";""
+"ent-0652";"entrainement";"valeur";"moteur";"MTR201_v1";"Pour une intervention sur le moteur MTR201, j'ai besoin de connaître l'altitude maximale donnée dans les caractéristiques techniques.";"Maximum altitude : 1000 m";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|1.5 kW|
+|Rated voltage|230 (delta) / 400 (star) V|
+|Frequency|50 Hz|
+|Rated speed|2860 rpm|
+|Rated current at 400 V|3.4 A|
+|Frame size|90L|
+|Insulation class|H|
+|Degree of protection|IP55|
+|Weight|22 kg|
+|Drive-end bearing|6205-2Z|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|5 g|
+|Regreasing interval|4000 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|5 MOhm|
+|Vibration limit (RMS)|2.8 mm/s|
+
+";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|5.5 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1455 rpm|
+|Rated current at 400 V|11.0 A|
+|Frame size|132S|
+|Insulation class|F|
+|Degree of protection|IP65|
+|Weight|47 kg|
+|Drive-end bearing|6308-2Z|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|10 g|
+|Regreasing interval|3000 operating hours|
+|Maximum ambient temperature|50 °C|
+|Maximum altitude|2000 m|
+|Minimum insulation resistance (500 V DC)|10 MOhm|
+|Vibration limit (RMS)|3.5 mm/s|
+
+";"autre modèle";"MTR205_v1";""
+"tes-0131";"test";"valeur";"moteur";"MTR202_v1";"Sur la fiche technique du moteur MTR202, quelle est la valeur de « Weight » ?";"Weight : 26 kg";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|2.2 kW|
+|Rated voltage|230 (delta) / 400 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1440 rpm|
+|Rated current at 400 V|4.8 A|
+|Frame size|100L|
+|Insulation class|F|
+|Degree of protection|IP55|
+|Weight|26 kg|
+|Drive-end bearing|6206-2Z|
+|Bearing grease|polyurea NLGI 2|
+|Grease quantity per bearing|6 g|
+|Regreasing interval|4000 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|5 MOhm|
+|Vibration limit (RMS)|2.8 mm/s|
+
+";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"recherche";"MTR202_v1";""
+"val-0111";"validation";"valeur";"moteur";"MTR211_v1";"C'est quoi l'altitude maximale sur le moteur MTR211 ?";"Maximum altitude : 2000 m";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|30 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1478 rpm|
+|Rated current at 400 V|57.6 A|
+|Frame size|200L|
+|Insulation class|F|
+|Degree of protection|IP56|
+|Weight|204 kg|
+|Drive-end bearing|6312-C3|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|25 g|
+|Regreasing interval|1500 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|2000 m|
+|Minimum insulation resistance (500 V DC)|50 MOhm|
+|Vibration limit (RMS)|7.1 mm/s|
+
+";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|18.5 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1470 rpm|
+|Rated current at 400 V|35.8 A|
+|Frame size|180M|
+|Insulation class|F|
+|Degree of protection|IP65|
+|Weight|130 kg|
+|Drive-end bearing|6310-C3|
+|Bearing grease|lithium complex NLGI 2|
+|Grease quantity per bearing|18 g|
+|Regreasing interval|2000 operating hours|
+|Maximum ambient temperature|40 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|20 MOhm|
+|Vibration limit (RMS)|4.5 mm/s|
+
+";"autre modèle";"MTR209_v1";""
+"ent-0316";"entrainement";"panne";"moteur";"MTR203_v1";"Le moteur MTR203 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Insufficient grease – Check / solution: Regrease with 6 g of lithium complex NLGI 2 grease.
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6206-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
+"ent-0724";"entrainement";"voyant";"moteur";"MTR208_v1";"MTR208 voyant vert";"Green (Steady) : Motor running normally";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Phase imbalance above 5 % detected|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR208  |  Version 1
+MTR208 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR208, version 1. Fictional document - for educational use.
+The MTR208 is a 15 kW totally enclosed fan-cooled induction motor, frame 160L, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+15 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1470 rpm
+Rated current at 400 V
+29.1 A
+Frame size
+160L
+Insulation class
+F
+Degree of protection
+IP55
+Weight
+108 kg
+Drive-end bearing
+6309-C3
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+15 g
+Regreasing interval
+2000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1500 m
+Minimum insulation resistance (500 V DC)
+20 MOhm
+Vibration limit (RMS)
+4.5 mm/s
+Fictional document - for educational use  |  MTR208  |  Version 1
+Page 1 of 3";"recherche";"MTR208_v1";""
+"ent-0004";"entrainement";"alarme";"moteur";"MTR204_v1";"A13 sur l'afficheur, c'est quoi ?";"A13 : Winding temperature high (PTC sensor)";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A13|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 110 °C.|
+|A21|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"autre modèle";"MTR205_v1";""
+"ent-0636";"entrainement";"valeur";"pompe";"PMP312_v1";"Nominal flow PMP312";"Nominal flow : 100 m3/h";"Reference: PMP312 | Version: 1 | Equipment: pump PMP312 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|100 m3/h|
+|Nominal head|52 m|
+|Minimum continuous flow|20.0 m3/h|
+|Speed|1470 rpm|
+|Motor power|22 kW|
+|Maximum operating pressure|25 bar|
+|Maximum fluid temperature|120 °C|
+|NPSH required|3.0 m|
+|Impeller diameter|260 mm|
+|Shaft seal|cartridge seal|
+|Maximum wear ring clearance|0.55 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|1.4 L|
+
+";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Nominal flow|32 m3/h|
+|Nominal head|55 m|
+|Minimum continuous flow|6.4 m3/h|
+|Speed|2920 rpm|
+|Motor power|7.5 kW|
+|Maximum operating pressure|16 bar|
+|Maximum fluid temperature|110 °C|
+|NPSH required|3.2 m|
+|Impeller diameter|190 mm|
+|Shaft seal|single mechanical seal|
+|Maximum wear ring clearance|0.45 mm|
+|Bearing oil change interval|3000 operating hours|
+|Bearing housing oil volume|0.6 L|
+
+";"autre modèle";"PMP307_v1";""
+"ent-0365";"entrainement";"panne";"moteur";"MTR201_v1";"Pourquoi le moteur MTR201 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E30 active (insulation fault) ; Motor protection relay tripped";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E30 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 3.4 A, then reset.";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 3 Maintenance
+Velmora Drives  |  MTR201  |  Version 1
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 4000 operating hours
+Regrease each bearing with 5 g of lithium complex NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 5 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 5 g of lithium complex NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Figure 4-1 Control Panel and Status Indicators
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Maintenance due: regreasing interval reached
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Fictional document - for educational use  |  MTR201  |  Version 1
+Page 2 of 3";"recherche";"MTR201_v1";""
+"ent-0300";"entrainement";"panne";"pompe";"PMP306_v1";"La pompe PMP306 fait du bruit et vibre depuis ce matin, quelles sont les causes possibles et les solutions ?";"Noise and vibration : Cavitation ; Operation below minimum flow (5.0 m3/h)";"Troubleshooting – symptom: Noise and vibration (Bruit et vibrations)
+Possible cause: Cavitation – Check / solution: Check suction conditions and the NPSH.
+Possible cause: Operation below minimum flow (5.0 m3/h) – Check / solution: Open the discharge valve or install a bypass.";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Insufficient grease – Check / solution: Regrease with 20 g of polyurea NLGI 2 grease.
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6311-C3).";"recherche";"MTR210_v1";""
+"tes-0148";"test";"voyant";"moteur";"MTR202_v1";"Sur le panneau d'un moteur, le voyant rouge est clignotant, qu'est-ce que ça indique ?";"Red : Fault: motor stopped, see alarm code on the display";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Winding temperature above warning limit (not yet a trip)|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
+Possible cause: Alarm E31 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 4.8 A, then reset.";"recherche";"MTR202_v1";""
+"ent-0266";"entrainement";"entretien";"moteur";"MTR213_v1";"À quelle fréquence faut-il regraisser les roulements du moteur MTR213 ?";"Every 1200 operating hours : Regrease each bearing with 30 g of lithium complex NLGI 2 grease.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 1200 operating hours|Regrease each bearing with 30 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 100 MOhm).|
+
+";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 2 Technical Data
+Table 2-1 Technical Data
+
+|Parameter|Value|
+|---|---|
+|Rated power|22 kW|
+|Rated voltage|400 (delta) / 690 (star) V|
+|Frequency|50 Hz|
+|Rated speed|1475 rpm|
+|Rated current at 400 V|42.4 A|
+|Frame size|180L|
+|Insulation class|H|
+|Degree of protection|IP55|
+|Weight|153 kg|
+|Drive-end bearing|6311-C3|
+|Bearing grease|polyurea NLGI 2|
+|Grease quantity per bearing|20 g|
+|Regreasing interval|1800 operating hours|
+|Maximum ambient temperature|55 °C|
+|Maximum altitude|1000 m|
+|Minimum insulation resistance (500 V DC)|50 MOhm|
+|Vibration limit (RMS)|4.5 mm/s|
+
+";"recherche";"MTR210_v1";""
+"tes-0152";"test";"voyant";"moteur";"MTR206_v1";"État « Green » dans le tableau des voyants du moteur MTR206 : quelle signification ?";"Green (Steady) : Motor running normally";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+
+|Indicator|State|Meaning|
+|---|---|---|
+|Green|Steady|Motor running normally|
+|Orange|Steady|Maintenance due: regreasing interval reached|
+|Red|Flashing|Fault: motor stopped, see alarm code on the display|
+
+";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A11|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A22|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
+|E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
+
+";"recherche";"MTR206_v1";""
+"ent-0414";"entrainement";"procédure";"moteur";"MTR210_v1";"MTR210 que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 3 Maintenance
+Tarvik Electric Machines  |  MTR210  |  Version 1
+Figure 2-1 Terminal Box Connection Diagram
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every week
+Check for abnormal noise, vibration and temperature.
+Every 3 months
+Clean the cooling fins and the fan cover.
+Every 1800 operating hours
+Regrease each bearing with 20 g of polyurea NLGI 2 grease.
+Every year
+Measure insulation resistance (minimum 50 MOhm).
+Bearing regreasing procedure
+1. Disconnect and lock out the power supply, then wait until the motor has cooled down.
+2. Clean the grease nipple and remove the grease outlet plug.
+3. Inject 20 g of polyurea NLGI 2 grease into each bearing.
+4. Run the motor for 30 minutes with the outlet plug removed to expel excess grease.
+5. Refit the outlet plug and record the date and operating hours.
+4 Indicators and Alarm Codes
+Table 4-1 Status Indicators
+Indicator
+State
+Meaning
+Green
+Steady
+Motor running normally
+Orange
+Steady
+Running in reduced-speed eco mode (normal)
+Red
+Flashing
+Fault: motor stopped, see alarm code on the display
+Fictional document - for educational use  |  MTR210  |  Version 1
+Page 2 of 3";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 1800 operating hours|Regrease each bearing with 20 g of polyurea NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 50 MOhm).|
+
+";"recherche";"MTR210_v1";""
+"val-0035";"validation";"entretien";"pompe";"PMP308_v1";"Quel intervalle d'entretien pour vérifier l'absence de fuite à la garniture de la pompe PMP308 ?";"Every day : Check for leaks at the seal and unusual noise.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every day|Check for leaks at the seal and unusual noise.|
+|Every month|Clean the suction strainer.|
+|Every 5000 operating hours|Change the bearing housing oil (0.8 L, ISO VG 68).|
+|Every year|Measure wear ring clearance (maximum 0.45 mm).|
+
+";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 3 Maintenance
+Table 3-1 Maintenance Schedule
+
+|Interval|Task|
+|---|---|
+|Every week|Check for abnormal noise, vibration and temperature.|
+|Every 3 months|Clean the cooling fins and the fan cover.|
+|Every 1500 operating hours|Regrease each bearing with 25 g of lithium complex NLGI 2 grease.|
+|Every year|Measure insulation resistance (minimum 50 MOhm).|
+
+";"autre modèle";"MTR211_v1";""
+"ent-0485";"entrainement";"sécurité";"moteur";"MTR201_v1";"Avant de travailler sur le moteur MTR201, qui a le droit d'intervenir ?";"Only qualified personnel may work on this motor.";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 1 Safety
+Velmora Drives  |  MTR201  |  Version 1
+MTR201 Three-Phase Induction Motor - Installation and
+Maintenance
+Velmora Drives - Document MTR201, version 1. Fictional document - for educational use.
+The MTR201 is a 1.5 kW totally enclosed fan-cooled induction motor, frame 90L, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+1.5 kW
+Rated voltage
+230 (delta) / 400 (star) V
+Frequency
+50 Hz
+Rated speed
+2860 rpm
+Rated current at 400 V
+3.4 A
+Frame size
+90L
+Insulation class
+H
+Degree of protection
+IP55
+Weight
+22 kg
+Drive-end bearing
+6205-2Z
+Bearing grease
+lithium complex NLGI 2
+Grease quantity per bearing
+5 g
+Regreasing interval
+4000 operating hours
+Maximum ambient temperature
+40 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+5 MOhm
+Vibration limit (RMS)
+2.8 mm/s
+Fictional document - for educational use  |  MTR201  |  Version 1
+Page 1 of 3";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 4 Indicators and Alarm Codes
+Table 4-2 Alarm Codes
+
+|Code|Description|Action|
+|---|---|---|
+|A10|Winding temperature high (PTC<br>sensor)|Reduce load; check cooling air flow. The motor may restart after<br>cooling below 100 °C.|
+|A20|Bearing temperature high|Stop the motor; check grease quantity and bearing condition.|
+|E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
+|E40|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
+
+";"recherche";"MTR201_v1";""
+"ent-0558";"entrainement";"sécurité";"pompe";"PMP303_v1";"Sécurité de la pompe PMP303 : que faut-il faire avant toute intervention de maintenance ?";"Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 1 Safety
+Hydronel Pump Works  |  PMP303  |  Version 1
+PMP303 End-Suction Centrifugal Pump - Operation and
+Maintenance
+Hydronel Pump Works - Document PMP303, version 1. Fictional document - for educational use.
+The PMP303 is an end-suction centrifugal pump for clean water and similar liquids, rated 12.5 m3/h at 45 m.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out
+the power supply, close the suction and discharge valves and release the pressure.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Nominal flow
+12.5 m3/h
+Nominal head
+45 m
+Minimum continuous flow
+2.5 m3/h
+Speed
+2900 rpm
+Motor power
+3.0 kW
+Maximum operating pressure
+10 bar
+Maximum fluid temperature
+110 °C
+NPSH required
+2.5 m
+Impeller diameter
+165 mm
+Shaft seal
+cartridge seal
+Maximum wear ring clearance
+0.35 mm
+Bearing oil change interval
+3000 operating hours
+Bearing housing oil volume
+0.4 L
+3 Maintenance
+Table 3-1 Maintenance Schedule
+Interval
+Task
+Every day
+Check for leaks at the seal and unusual noise.
+Every month
+Clean the suction strainer.
+Every 3000 operating hours
+Change the bearing housing oil (0.4 L, ISO VG 68).
+Every year
+Measure wear ring clearance (maximum 0.35 mm).
+Priming and start-up procedure
+1. Check that the power supply is disconnected and locked out before opening the vent plug.
+Fictional document - for educational use  |  PMP303  |  Version 1
+Page 1 of 2";"Reference: MTR212 | Version: 1 | Equipment: motor MTR212 | Section: 1 Safety
+Tarvik Electric Machines  |  MTR212  |  Version 1
+MTR212 Three-Phase Induction Motor - Installation and
+Maintenance
+Tarvik Electric Machines - Document MTR212, version 1. Fictional document - for educational use.
+The MTR212 is a 37 kW totally enclosed fan-cooled induction motor, frame 225S, for general industrial drives.
+Read this manual completely before installation, operation or maintenance.
+1 Safety
+WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all
+power supplies and check that no voltage is present. Only qualified personnel may work on this motor.
+If any value in this manual is unclear, stop the work and contact the manufacturer. Never bypass a protection
+device or an alarm.
+2 Technical Data
+Table 2-1 Technical Data
+Parameter
+Value
+Rated power
+37 kW
+Rated voltage
+400 (delta) / 690 (star) V
+Frequency
+50 Hz
+Rated speed
+1480 rpm
+Rated current at 400 V
+70.9 A
+Frame size
+225S
+Insulation class
+F
+Degree of protection
+IP55
+Weight
+249 kg
+Drive-end bearing
+6313-C3
+Bearing grease
+polyurea NLGI 2
+Grease quantity per bearing
+30 g
+Regreasing interval
+1500 operating hours
+Maximum ambient temperature
+45 °C
+Maximum altitude
+1000 m
+Minimum insulation resistance (500 V DC)
+50 MOhm
+Vibration limit (RMS)
+7.1 mm/s
+Fictional document - for educational use  |  MTR212  |  Version 1
+Page 1 of 3";"autre modèle";"MTR212_v1";""
