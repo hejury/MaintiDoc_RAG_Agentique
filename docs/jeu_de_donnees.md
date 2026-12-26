@@ -16,7 +16,7 @@ contrôles : `uv run pytest tests/test_reranker.py` (sans base) ou `uv run pytho
 | `validation.jsonl` | 158 exemples |
 | `test.jsonl` | 160 exemples |
 | `candidats_validation.jsonl`, `candidats_test.jsonl` | les 20 premiers candidats de la recherche actuelle pour chaque question, avec leur pertinence |
-| `passages.jsonl` | les 359 passages des 27 documents fictifs, tels qu'indexés (copie de la base, pour les contrôles sans base) |
+| `passages.jsonl` | les 359 passages des 27 documents fictifs, tels que le reranker les lit (avec leur ligne de contexte), pour les contrôles sans base |
 | `statistiques.json` | chiffres ci-dessous, mesures du classement actuel, liste des problèmes (vide) |
 | `a_verifier.csv` | 100 exemples pour la vérification humaine (colonne `ok` vide) |
 
@@ -40,6 +40,15 @@ Un exemple (une ligne JSON) :
 **Source.** `data/corpus/fiches.json` (le contenu de chaque document fictif, écrit avant de générer les PDF) donne
 la réponse attendue ; les passages viennent de la table `data_chunks`, filtrée sur les noms `MTR2xx_vN.pdf` et
 `PMP3xx_vN.pdf`. Aucun passage des manuels ABB ou Pentair, aucun texte d'eux : un contrôle le vérifie.
+
+**Chaque passage commence par sa référence.** Tous les passages donnés au reranker commencent par la ligne
+« Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: … ». Les tableaux et les textes l'avaient
+déjà (ajoutée à l'indexation) ; les fiches de dépannage et les descriptions de figures ne l'avaient pas :
+« Troubleshooting – symptom: Insufficient flow or pressure » seul ne dit pas s'il s'agit de PMP304 ou de PMP308.
+Une seule fonction écrit cette ligne à partir des métadonnées, sans la doubler si elle est déjà là
+(`rag/documents.py` : `ligne_contexte`, `passage_complet`) ; l'indexation l'utilise aussi (lignes identiques pour
+les 432 passages qui en avaient une), et le reranker de l'application l'utilisera sur les résultats de la
+recherche. Section : celle de l'indexation, « Troubleshooting » pour le dépannage, la légende pour une figure.
 
 **Un fait = une ligne de manuel connue.** 1 015 faits : 407 caractéristiques (6 tirées au hasard par document sont utilisées, soit 162), 108 tâches
 d'entretien, 81 voyants, 108 codes d'alarme, 108 pannes (première cause du symptôme), 135 étapes de procédure,
@@ -123,15 +132,28 @@ nDCG@5 compte tous les passages pertinents (une question sans équipement en a s
 le premier. Le bon passage est presque toujours dans les 20 : un reranker pourra seulement le remonter, ce qui est
 son rôle.
 
+**Le classement actuel est déjà bon** : MRR@10 d'environ 0,90, le bon passage est le plus souvent premier ou
+deuxième. La marge de progrès est donc faible, surtout pour MRR@10 ; nDCG@5 en a un peu plus (0,74 en test), car
+plusieurs passages pertinents doivent tenir dans les 5 premiers. **Le reranker peut ne pas améliorer ce
+classement** : c'est un résultat possible, que le notebook mesure et écrit tel quel (section 9).
+
+**Test séparé sur les vrais manuels** (`scripts/reranker_reels.py`) : les 14 questions existantes dont la preuve a
+été relevée dans les PDF de MN403, MN408, MN414 et f00637 (1 à 8, C1 à C5, N1), avec les 20 premiers candidats de
+la recherche actuelle et leur pertinence (bon manuel, bonne page, preuve dans le texte, comme `scripts/rangs.py`).
+Les textes restent en local, dans `.cache/reranker_reels/`, **jamais dans git**. Le premier bon passage est au
+rang 1 pour 8 questions, 2 ou 3 pour 4, 4 et 6 pour les deux autres, jamais absent des 20. Ce test sert seulement à
+vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas les vrais manuels.
+
 ## 6. Contrôles automatiques
 
-`tests/test_reranker.py` (9 tests, dans la suite rapide) et le mode `--controles` vérifient :
+`tests/test_reranker.py` (12 tests, dans la suite rapide) et le mode `--controles` vérifient :
 - 1 000 à 1 200 exemples ; aucun identifiant, question ou triplet (question, positif, négatif) en double ;
 - chaque `element_id` existe, et le passage est le texte exact de la base ;
 - le positif contient la réponse, **le négatif ne la contient pas** et n'est pas pertinent ;
 - aucune fuite : aucun document, aucune question, aucun modèle de phrase commun à deux parties ;
 - aucune question protégée dans l'entraînement ; MTR205 v1 et v2 dans la même partie ;
 - seulement des documents fictifs, aucun texte ABB ou Pentair ;
+- chaque passage (des exemples et de `passages.jsonl`) commence par sa propre référence, une seule fois ;
 - équilibre : chaque type entre 8 et 25 % du jeu, chaque famille au moins 40 %, entraînement entre 62 et 78 % ;
 - candidats : 20 par question de validation et de test ; les mesures enregistrées sont recalculées ;
 - `a_verifier.csv` : 100 lignes, colonne `ok` vide, 7 types équilibrés (14 ou 15 chacun), les 3 parties.
@@ -160,3 +182,38 @@ négatif est-il proche sans répondre ?).
   sont gardés, pour qu'aucun texte réel n'entre dans le jeu. Les mesures du classement sont donc un peu optimistes.
 - **Questions sans équipement** : 62 seulement, presque toutes en entraînement (56), car il y a peu de réponses
   communes à plusieurs manuels.
+
+## 9. Entraînement sur Google Colab (livrable L2.4)
+
+Le reranker n'est **pas entraîné sur ce PC** (8 Go de RAM, pas de GPU). Le notebook
+[`notebooks/04_reranker_colab.ipynb`](../notebooks/04_reranker_colab.ipynb) tourne sur Colab avec le GPU T4
+gratuit, en 10 à 20 minutes environ :
+[ouvrir dans Colab](https://colab.research.google.com/github/hejury/MaintiDoc_RAG_Agentique/blob/main/notebooks/04_reranker_colab.ipynb).
+
+- **Données** : lues dans le dépôt GitHub public, à un commit précis noté avec l'empreinte SHA-256 de chaque
+  fichier ; rien à envoyer à la main. Bibliothèques fixées : transformers 5.27.1, huggingface_hub 2.4.0,
+  tokenizers 0.23.3, safetensors 0.8.0 ; PyTorch est celui de Colab, sa version est notée.
+- **Modèle de départ** : `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, révision
+  `1427fd652930e4ba29e8149678df786c240d8825`, 118 millions de paramètres, multilingue (mMARCO, 14 langues dont le
+  français), licence **Apache-2.0** (vérifiée par le notebook). Il a été entraîné sur mMARCO, traduction de
+  MS MARCO, dont les données sont réservées à un usage non commercial : à vérifier avant tout usage commercial.
+- **Entraînement** : paires (question, positif) notées 1 et (question, négatif difficile) notées 0, plus 3 négatifs
+  pris **dans les documents d'entraînement seulement** (2 de la même section, 1 au hasard), chacun vérifié sans la
+  réponse : environ 3 900 paires. Longueur : sur l'entraînement, médiane 208 tokens, 0,8 % des paires au-delà de 512 ; le
+  notebook prend la plus petite limite qui coupe au plus 5 % des paires (512), en coupant le passage, jamais la
+  question. Graine fixe 2026, perte BCE, AdamW, lot 16.
+- **Réglages choisis sur la validation** : taux d'apprentissage 1e-5, 2e-5 ou 3e-5 ; jusqu'à 4 époques ; arrêt dès
+  qu'une époque n'améliore pas le nDCG@5 de validation ; on garde la meilleure version.
+- **Comparaison** sur les mêmes 20 candidats : sans reranker, reranker d'origine, reranker adapté ; nDCG@5 et
+  MRR@10, au total et par type de question, avec un intervalle de confiance à 95 % (bootstrap sur les questions).
+  Le **test** est mesuré une seule fois, à la fin ; la cellule refuse d'être relancée.
+- **Sorties** : `reranker_maintidoc.zip` (modèle, `parametres.json`, `versions.json`, `metriques.json`) et
+  `resultats_reranker.json`, téléchargés par la dernière cellule. Publication sur Hugging Face : cellule facultative
+  (`PUBLIER = False`), jeton lu dans les secrets de Colab, dépôt privé.
+- **Vérifié sur ce PC** avec 10 exemples et 1 étape sur CPU (toutes les cellules passent) ; les sorties de cet essai
+  ont été effacées et aucun de ses chiffres n'est gardé.
+- **Ensuite, en local** : `uv run python scripts/reranker_reels.py evaluer reranker_maintidoc.zip` compare les trois
+  systèmes sur les 14 questions des vrais manuels (inférence sur CPU, aucun entraînement).
+
+Rappel : le classement actuel est déjà bon (MRR@10 d'environ 0,90). **Le reranker peut ne pas l'améliorer** ; si
+les intervalles de confiance se chevauchent, l'écart n'est pas démontré et le notebook l'écrit.

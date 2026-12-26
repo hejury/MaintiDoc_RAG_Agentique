@@ -29,12 +29,13 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L1.6 | Rapport de tests documentaires et d'accès | [docs/tests_etape1.md](docs/tests_etape1.md), `tests/` | terminé |
 | L2.1, L2.2, L2.6 | Étape 2, tâche 1 : analyse de photo et réponses structurées | `rag/photo.py`, `rag/sortie.py`, `prompts/`, `tests/test_photo*.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | voir [Photo et réponses structurées](#photo-et-réponses-structurées) |
 | L2.3 | Étape 2, tâche 2 : jeu de données du reranker (1 101 exemples, rien d'entraîné) | `data/reranker/`, `scripts/jeu_reranker.py`, `tests/test_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) | voir [Jeu de données du reranker](#jeu-de-données-du-reranker) |
+| L2.4 | Étape 2, tâche 3 : entraînement du reranker sur Google Colab (GPU T4), prêt à lancer, rien d'entraîné sur ce PC | [notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb), `scripts/reranker_reels.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md#9-entraînement-sur-google-colab-livrable-l24) | voir [Entraîner le reranker sur Colab](#entraîner-le-reranker-sur-colab) |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
-| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **en cours** : tâche 1 (photo et réponses structurées) faite ; 12 photos simulées conformes à l'attendu, avec les limites de la [section](#photo-et-réponses-structurées) |
+| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **en cours** : tâche 1 (photo et réponses structurées), tâche 2 (jeu de données du reranker) et tâche 3 (notebook Colab, à lancer) faites ; 12 photos simulées conformes à l'attendu, avec les limites de la [section](#photo-et-réponses-structurées) |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
@@ -155,7 +156,7 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 138 tests, environ 3 min, aucun appel au modèle de rédaction
+uv run pytest -m "not modele"              # tests rapides : 140 tests, environ 4 min, aucun appel au modèle de rédaction
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -597,7 +598,9 @@ modèle était fausse, sont justes ([rapport](docs/tests_etape2.md)). Environ 10
 
 `data/reranker/` : 1 101 questions en français, chacune avec un passage pertinent et un passage négatif difficile,
 tirés des 27 manuels **fictifs** de la base (aucun texte d'ABB ou de Pentair). 7 types (valeur, voyant, alarme,
-panne, entretien, procédure, sécurité), 140 à 210 exemples chacun.
+panne, entretien, procédure, sécurité), 137 à 207 exemples chacun. Chaque passage commence par sa ligne
+« Reference | Version | Equipment | Section », y compris le dépannage et les figures qui ne l'avaient pas
+(`rag/documents.py`, `passage_complet` : une seule fonction, que le reranker de l'application utilisera).
 
 - **Séparation par équipement** : entraînement 783 (18 références, dont MTR205 v1 et v2), validation 158 et test 160
   (4 références chacune) ; modèles de phrases différents dans chaque partie ; les questions de contrôle, inédites et
@@ -618,6 +621,28 @@ Trois exemples (passages raccourcis) :
 | En arrivant sur site, je vois le témoin lumineux orange clignotant sur le tableau de commande de la pompe PMP310 ; que dois-je comprendre ? (test, voyant) | PMP310, tableau 4-1 : « Orange · Flashing · Service interval reached: inspect seal and bearings » | PMP313, tableau 4-1 (autre modèle) : l'orange clignotant y a un autre sens |
 | A10 sur l'afficheur, c'est quoi ? (entraînement, alarme, sans équipement) | MTR201, tableau 4-2 : « A10 · Winding temperature high (PTC sensor) · Reduce load… » ; 10 passages de 5 manuels sont pertinents | MTR201, description de la figure 4-1 (bien classée par la recherche, affiche « STATUS A10 » sans en donner le sens) |
 | Je cherche l'intervalle de regraissage du moteur MTR205 v2, c'est combien ? (entraînement, valeur) | MTR205 v2, tableau 2-1 : « Regreasing interval · 2000 operating hours » | MTR205 v1, tableau 2-1 (autre édition) : « 3000 operating hours » |
+
+## Entraîner le reranker sur Colab
+
+Étape 2, tâche 3 (livrable L2.4). **Rien n'est entraîné sur ce PC.** Notebook :
+[notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb) —
+[ouvrir dans Colab](https://colab.research.google.com/github/hejury/MaintiDoc_RAG_Agentique/blob/main/notebooks/04_reranker_colab.ipynb).
+
+**Le classement actuel est déjà bon** (MRR@10 d'environ 0,90 en validation et en test) : **le reranker peut ne pas
+l'améliorer**. Le notebook mesure les trois systèmes sur les mêmes 20 candidats et écrit le résultat tel quel.
+
+1. Ouvrir le lien ci-dessus (compte Google), puis Exécution → Modifier le type d'exécution → **GPU T4** → Enregistrer.
+2. Exécution → **Tout exécuter** ; accepter l'avertissement « notebook non créé par Google ». Environ 10 à 20 min.
+3. À la fin, le navigateur télécharge `reranker_maintidoc.zip` (modèle, réglages, versions, mesures) et
+   `resultats_reranker.json`. Ne pas relancer la cellule du test.
+4. Sur ce PC : `uv run python scripts/reranker_reels.py evaluer chemin/vers/reranker_maintidoc.zip` compare les
+   trois systèmes sur les 14 questions des vrais manuels (textes gardés dans `.cache/`, jamais dans git).
+
+Modèle de départ `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (révision `1427fd6`, Apache-2.0) ; données lues dans
+ce dépôt à un commit noté ; versions fixées ; graine fixe ; réglages et arrêt choisis sur le nDCG@5 de validation ;
+test utilisé une seule fois ; nDCG@5 et MRR@10 par type avec intervalles de confiance à 95 %. Publication sur
+Hugging Face facultative (`PUBLIER = True`, jeton dans les secrets de Colab). Détails :
+[docs/jeu_de_donnees.md](docs/jeu_de_donnees.md#9-entraînement-sur-google-colab-livrable-l24).
 
 ## Utilisation
 
