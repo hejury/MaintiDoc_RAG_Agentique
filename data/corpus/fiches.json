@@ -1,0 +1,4485 @@
+{
+ "_note": "Corpus fictif MaintiDoc : toutes les valeurs des PDF générés par scripts/generer_corpus.py. Documents inventés, à usage pédagogique ; fabricants fictifs.",
+ "documents": [
+  {
+   "reference": "MTR201",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR201 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 1.5,
+    "rated_voltage_v": "230 (delta) / 400 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 2860,
+    "rated_current_a": 3.4,
+    "insulation_class": "H",
+    "protection": "IP55",
+    "frame_size": "90L",
+    "weight_kg": 22,
+    "bearing_drive_end": "6205-2Z",
+    "grease_per_bearing_g": 5,
+    "regrease_interval_h": 4000,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 5,
+    "vibration_limit_mm_s": 2.8
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Regrease each bearing with 5 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 5 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Maintenance due: regreasing interval reached"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A10",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A20",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E30",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 5 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 2.8 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E30 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 3.4 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (3.4 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 5 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6205-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Maintenance due: regreasing interval reached",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 5 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Control Panel and Status Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "MTR202",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR202 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 2.2,
+    "rated_voltage_v": "230 (delta) / 400 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1440,
+    "rated_current_a": 4.8,
+    "insulation_class": "F",
+    "protection": "IP55",
+    "frame_size": "100L",
+    "weight_kg": 26,
+    "bearing_drive_end": "6206-2Z",
+    "grease_per_bearing_g": 6,
+    "regrease_interval_h": 4000,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 5,
+    "vibration_limit_mm_s": 2.8
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Regrease each bearing with 6 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 5 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Winding temperature above warning limit (not yet a trip)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A11",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A21",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E31",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 5 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 2.8 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E31 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 4.8 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (4.8 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 6 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6206-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Winding temperature above warning limit (not yet a trip)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 6 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR203",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR203 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 3.0,
+    "rated_voltage_v": "230 (delta) / 400 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1450,
+    "rated_current_a": 6.3,
+    "insulation_class": "F",
+    "protection": "IP56",
+    "frame_size": "100L",
+    "weight_kg": 31,
+    "bearing_drive_end": "6206-2Z",
+    "grease_per_bearing_g": 6,
+    "regrease_interval_h": 3500,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 45,
+    "max_altitude_m": 1500,
+    "insulation_min_mohm": 10,
+    "vibration_limit_mm_s": 2.8
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 3500 operating hours",
+     "tache": "Regrease each bearing with 6 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 10 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Phase imbalance above 5 % detected"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A12",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C."
+    },
+    {
+     "code": "A22",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E32",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 10 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 2.8 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E32 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 6.3 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (6.3 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 45 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 6 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6206-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Phase imbalance above 5 % detected",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 6 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR204",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR204 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 4.0,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 960,
+    "rated_current_a": 8.2,
+    "insulation_class": "H",
+    "protection": "IP55",
+    "frame_size": "112M",
+    "weight_kg": 38,
+    "bearing_drive_end": "6306-2Z",
+    "grease_per_bearing_g": 8,
+    "regrease_interval_h": 3000,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 5,
+    "vibration_limit_mm_s": 3.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Regrease each bearing with 8 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 5 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Communication with the drive lost"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A13",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A20",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E33",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 5 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 3.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E33 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 8.2 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (8.2 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 8 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6306-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Communication with the drive lost",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 8 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Control Panel and Status Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "MTR205",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR205 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 5.5,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1455,
+    "rated_current_a": 11.0,
+    "insulation_class": "F",
+    "protection": "IP65",
+    "frame_size": "132S",
+    "weight_kg": 47,
+    "bearing_drive_end": "6308-2Z",
+    "grease_per_bearing_g": 10,
+    "regrease_interval_h": 3000,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 50,
+    "max_altitude_m": 2000,
+    "insulation_min_mohm": 10,
+    "vibration_limit_mm_s": 3.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Regrease each bearing with 10 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 10 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Running in reduced-speed eco mode (normal)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A10",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 110 °C."
+    },
+    {
+     "code": "A21",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E34",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 10 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 3.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E34 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 11.0 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (11.0 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 50 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 10 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6308-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Running in reduced-speed eco mode (normal)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 10 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [],
+   "remarque": "Version 1, remplacée par la version 2."
+  },
+  {
+   "reference": "MTR205",
+   "famille": "moteur",
+   "version": 2,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR205 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 5.5,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1455,
+    "rated_current_a": 11.0,
+    "insulation_class": "F",
+    "protection": "IP65",
+    "frame_size": "132S",
+    "weight_kg": 47,
+    "bearing_drive_end": "6308-2Z",
+    "grease_per_bearing_g": 10,
+    "regrease_interval_h": 2000,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 50,
+    "max_altitude_m": 2000,
+    "insulation_min_mohm": 10,
+    "vibration_limit_mm_s": 3.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 2000 operating hours",
+     "tache": "Regrease each bearing with 10 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 10 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Running in reduced-speed eco mode (normal)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A10",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 110 °C."
+    },
+    {
+     "code": "A21",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E34",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 10 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 3.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E34 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 11.0 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (11.0 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 50 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 10 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6308-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Running in reduced-speed eco mode (normal)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 10 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [],
+   "remarque": "Version 2 : intervalle de regraissage 2000 h au lieu de 3000 h dans la version 1 (contradiction volontaire)."
+  },
+  {
+   "reference": "MTR206",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR206 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 7.5,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1460,
+    "rated_current_a": 14.8,
+    "insulation_class": "F",
+    "protection": "IP55",
+    "frame_size": "132M",
+    "weight_kg": 60,
+    "bearing_drive_end": "6308-2Z",
+    "grease_per_bearing_g": 12,
+    "regrease_interval_h": 2500,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 10,
+    "vibration_limit_mm_s": 3.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 2500 operating hours",
+     "tache": "Regrease each bearing with 12 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 10 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Maintenance due: regreasing interval reached"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A11",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A22",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E30",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 10 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 3.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E30 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 14.8 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (14.8 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 12 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6308-2Z)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Maintenance due: regreasing interval reached",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 12 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR207",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR207 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 11,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1465,
+    "rated_current_a": 21.5,
+    "insulation_class": "H",
+    "protection": "IP56",
+    "frame_size": "160M",
+    "weight_kg": 82,
+    "bearing_drive_end": "6309-C3",
+    "grease_per_bearing_g": 15,
+    "regrease_interval_h": 2500,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 45,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 20,
+    "vibration_limit_mm_s": 4.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 2500 operating hours",
+     "tache": "Regrease each bearing with 15 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 20 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Winding temperature above warning limit (not yet a trip)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A12",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C."
+    },
+    {
+     "code": "A20",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E31",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 20 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 4.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E31 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 21.5 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (21.5 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 45 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 15 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6309-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Winding temperature above warning limit (not yet a trip)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 15 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Control Panel and Status Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "MTR208",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR208 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 15,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1470,
+    "rated_current_a": 29.1,
+    "insulation_class": "F",
+    "protection": "IP55",
+    "frame_size": "160L",
+    "weight_kg": 108,
+    "bearing_drive_end": "6309-C3",
+    "grease_per_bearing_g": 15,
+    "regrease_interval_h": 2000,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1500,
+    "insulation_min_mohm": 20,
+    "vibration_limit_mm_s": 4.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 2000 operating hours",
+     "tache": "Regrease each bearing with 15 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 20 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Phase imbalance above 5 % detected"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A13",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A21",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E32",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 20 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 4.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E32 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 29.1 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (29.1 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 15 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6309-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Phase imbalance above 5 % detected",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 15 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR209",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR209 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 18.5,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1470,
+    "rated_current_a": 35.8,
+    "insulation_class": "F",
+    "protection": "IP65",
+    "frame_size": "180M",
+    "weight_kg": 130,
+    "bearing_drive_end": "6310-C3",
+    "grease_per_bearing_g": 18,
+    "regrease_interval_h": 2000,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 20,
+    "vibration_limit_mm_s": 4.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 2000 operating hours",
+     "tache": "Regrease each bearing with 18 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 20 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Communication with the drive lost"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A10",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A22",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E33",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 20 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 4.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E33 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 35.8 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (35.8 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 18 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6310-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Communication with the drive lost",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 18 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR210",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR210 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 22,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1475,
+    "rated_current_a": 42.4,
+    "insulation_class": "H",
+    "protection": "IP55",
+    "frame_size": "180L",
+    "weight_kg": 153,
+    "bearing_drive_end": "6311-C3",
+    "grease_per_bearing_g": 20,
+    "regrease_interval_h": 1800,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 55,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 50,
+    "vibration_limit_mm_s": 4.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 1800 operating hours",
+     "tache": "Regrease each bearing with 20 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 50 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Running in reduced-speed eco mode (normal)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A11",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 115 °C."
+    },
+    {
+     "code": "A20",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E34",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 50 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 4.5 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E34 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 42.4 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (42.4 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 55 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 20 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6311-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Running in reduced-speed eco mode (normal)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 20 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": [
+    {
+     "numero": "Figure 2-1",
+     "titre": "Terminal Box Connection Diagram",
+     "type": "raccordement"
+    }
+   ]
+  },
+  {
+   "reference": "MTR211",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR211 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 30,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1478,
+    "rated_current_a": 57.6,
+    "insulation_class": "F",
+    "protection": "IP56",
+    "frame_size": "200L",
+    "weight_kg": 204,
+    "bearing_drive_end": "6312-C3",
+    "grease_per_bearing_g": 25,
+    "regrease_interval_h": 1500,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 2000,
+    "insulation_min_mohm": 50,
+    "vibration_limit_mm_s": 7.1
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 1500 operating hours",
+     "tache": "Regrease each bearing with 25 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 50 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Maintenance due: regreasing interval reached"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A12",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A21",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E30",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 50 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 7.1 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E30 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 57.6 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (57.6 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 25 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6312-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Maintenance due: regreasing interval reached",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 25 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR212",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Tarvik Electric Machines",
+   "titre": "MTR212 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 37,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1480,
+    "rated_current_a": 70.9,
+    "insulation_class": "F",
+    "protection": "IP55",
+    "frame_size": "225S",
+    "weight_kg": 249,
+    "bearing_drive_end": "6313-C3",
+    "grease_per_bearing_g": 30,
+    "regrease_interval_h": 1500,
+    "grease_type": "polyurea NLGI 2",
+    "max_ambient_c": 45,
+    "max_altitude_m": 1000,
+    "insulation_min_mohm": 50,
+    "vibration_limit_mm_s": 7.1
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 1500 operating hours",
+     "tache": "Regrease each bearing with 30 g of polyurea NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 50 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Winding temperature above warning limit (not yet a trip)"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A13",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C."
+    },
+    {
+     "code": "A22",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E31",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 50 MOhm at 500 V DC."
+    },
+    {
+     "code": "E41",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 7.1 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E31 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 70.9 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (70.9 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 45 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 30 g of polyurea NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6313-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Winding temperature above warning limit (not yet a trip)",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 30 g of polyurea NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "MTR213",
+   "famille": "moteur",
+   "version": 1,
+   "fabricant": "Velmora Drives",
+   "titre": "MTR213 Three-Phase Induction Motor - Installation and Maintenance",
+   "valeurs": {
+    "rated_power_kw": 45,
+    "rated_voltage_v": "400 (delta) / 690 (star)",
+    "frequency_hz": 50,
+    "rated_speed_rpm": 1482,
+    "rated_current_a": 86.1,
+    "insulation_class": "H",
+    "protection": "IP55",
+    "frame_size": "225M",
+    "weight_kg": 300,
+    "bearing_drive_end": "6313-C3",
+    "grease_per_bearing_g": 30,
+    "regrease_interval_h": 1200,
+    "grease_type": "lithium complex NLGI 2",
+    "max_ambient_c": 40,
+    "max_altitude_m": 1500,
+    "insulation_min_mohm": 100,
+    "vibration_limit_mm_s": 7.1
+   },
+   "entretien": [
+    {
+     "intervalle": "Every week",
+     "tache": "Check for abnormal noise, vibration and temperature."
+    },
+    {
+     "intervalle": "Every 3 months",
+     "tache": "Clean the cooling fins and the fan cover."
+    },
+    {
+     "intervalle": "Every 1200 operating hours",
+     "tache": "Regrease each bearing with 30 g of lithium complex NLGI 2 grease."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure insulation resistance (minimum 100 MOhm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Motor running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Steady",
+     "signification": "Phase imbalance above 5 % detected"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Flashing",
+     "signification": "Fault: motor stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "A10",
+     "description": "Winding temperature high (PTC sensor)",
+     "action": "Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C."
+    },
+    {
+     "code": "A20",
+     "description": "Bearing temperature high",
+     "action": "Stop the motor; check grease quantity and bearing condition."
+    },
+    {
+     "code": "E32",
+     "description": "Insulation resistance below limit",
+     "action": "Do not restart. Measure insulation; minimum 100 MOhm at 500 V DC."
+    },
+    {
+     "code": "E40",
+     "description": "Vibration above limit",
+     "action": "Check alignment and fixing bolts; limit 7.1 mm/s RMS."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "Motor will not start",
+     "causes": [
+      {
+       "cause": "No supply voltage on one or more phases",
+       "solution": "Check fuses, circuit breaker and supply cables."
+      },
+      {
+       "cause": "Alarm E32 active (insulation fault)",
+       "solution": "Measure insulation resistance before any restart."
+      },
+      {
+       "cause": "Motor protection relay tripped",
+       "solution": "Check that the relay is set to 86.1 A, then reset."
+      }
+     ]
+    },
+    {
+     "symptome": "Motor overheats",
+     "causes": [
+      {
+       "cause": "Overload",
+       "solution": "Compare measured current with the rated current (86.1 A); reduce load."
+      },
+      {
+       "cause": "Cooling fins or fan cover dirty",
+       "solution": "Clean the fins and the fan cover air inlet."
+      },
+      {
+       "cause": "Ambient temperature above 40 °C",
+       "solution": "Improve ventilation of the room."
+      }
+     ]
+    },
+    {
+     "symptome": "Excessive vibration",
+     "causes": [
+      {
+       "cause": "Misalignment with the driven machine",
+       "solution": "Realign the coupling."
+      },
+      {
+       "cause": "Loose fixing bolts",
+       "solution": "Tighten the foot bolts to the specified torque."
+      }
+     ]
+    },
+    {
+     "symptome": "Bearing noise",
+     "causes": [
+      {
+       "cause": "Insufficient grease",
+       "solution": "Regrease with 30 g of lithium complex NLGI 2 grease."
+      },
+      {
+       "cause": "Worn bearing",
+       "solution": "Replace the bearing (6313-C3)."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Phase imbalance above 5 % detected",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Bearing regreasing procedure",
+    "etapes": [
+     "Disconnect and lock out the power supply, then wait until the motor has cooled down.",
+     "Clean the grease nipple and remove the grease outlet plug.",
+     "Inject 30 g of lithium complex NLGI 2 grease into each bearing.",
+     "Run the motor for 30 minutes with the outlet plug removed to expel excess grease.",
+     "Refit the outlet plug and record the date and operating hours."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage. Before any inspection or maintenance, disconnect and lock out all power supplies and check that no voltage is present. Only qualified personnel may work on this motor.",
+   "figures": []
+  },
+  {
+   "reference": "PMP301",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP301 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 6,
+    "nominal_head_m": 32,
+    "speed_rpm": 2900,
+    "motor_power_kw": 1.1,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 2.0,
+    "impeller_diameter_mm": 130,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.3,
+    "bearing_oil_change_h": 4000,
+    "oil_volume_l": 0.3,
+    "min_flow_m3h": 1.2
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Change the bearing housing oil (0.3 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.3 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Dry-run warning: suction pressure too low"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P10",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P20",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P30",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.0 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.3 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P10."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (1.2 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Dry-run warning: suction pressure too low",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 1.2 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Pump Control Panel and Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "PMP302",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP302 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 10,
+    "nominal_head_m": 28,
+    "speed_rpm": 2900,
+    "motor_power_kw": 1.5,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 2.2,
+    "impeller_diameter_mm": 140,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.3,
+    "bearing_oil_change_h": 4000,
+    "oil_volume_l": 0.3,
+    "min_flow_m3h": 2.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Change the bearing housing oil (0.3 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.3 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Mechanical seal leak detected by the leak sensor"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P11",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P21",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P31",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.2 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.3 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P11."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (2.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Mechanical seal leak detected by the leak sensor",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 2.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP303",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP303 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 12.5,
+    "nominal_head_m": 45,
+    "speed_rpm": 2900,
+    "motor_power_kw": 3.0,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 110,
+    "npsh_required_m": 2.5,
+    "impeller_diameter_mm": 165,
+    "seal_type": "cartridge seal",
+    "wear_ring_max_clearance_mm": 0.35,
+    "bearing_oil_change_h": 3000,
+    "oil_volume_l": 0.4,
+    "min_flow_m3h": 2.5
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Change the bearing housing oil (0.4 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.35 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Suction strainer clogged: differential pressure high"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P12",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P22",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P32",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.5 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.35 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the cartridge seal and check alarm P12."
+      },
+      {
+       "cause": "Fluid temperature above 110 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (2.5 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Suction strainer clogged: differential pressure high",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 2.5 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP304",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP304 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 16,
+    "nominal_head_m": 36,
+    "speed_rpm": 2900,
+    "motor_power_kw": 3.0,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 2.4,
+    "impeller_diameter_mm": 155,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.35,
+    "bearing_oil_change_h": 4000,
+    "oil_volume_l": 0.4,
+    "min_flow_m3h": 3.2
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Change the bearing housing oil (0.4 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.35 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Discharge pressure above the set limit"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P13",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P20",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P33",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.4 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.35 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P13."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (3.2 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Discharge pressure above the set limit",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 3.2 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP305",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP305 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 20,
+    "nominal_head_m": 50,
+    "speed_rpm": 2920,
+    "motor_power_kw": 5.5,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 120,
+    "npsh_required_m": 3.0,
+    "impeller_diameter_mm": 180,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.4,
+    "bearing_oil_change_h": 3000,
+    "oil_volume_l": 0.5,
+    "min_flow_m3h": 4.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Change the bearing housing oil (0.5 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.4 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Service interval reached: inspect seal and bearings"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P10",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P21",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P34",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 3.0 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.4 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P10."
+      },
+      {
+       "cause": "Fluid temperature above 120 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (4.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Service interval reached: inspect seal and bearings",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 4.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Pump Control Panel and Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "PMP306",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP306 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 25,
+    "nominal_head_m": 40,
+    "speed_rpm": 1450,
+    "motor_power_kw": 4.0,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 1.8,
+    "impeller_diameter_mm": 200,
+    "seal_type": "cartridge seal",
+    "wear_ring_max_clearance_mm": 0.4,
+    "bearing_oil_change_h": 5000,
+    "oil_volume_l": 0.6,
+    "min_flow_m3h": 5.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 5000 operating hours",
+     "tache": "Change the bearing housing oil (0.6 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.4 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Dry-run warning: suction pressure too low"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P11",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P22",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P30",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 1.8 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.4 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the cartridge seal and check alarm P11."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (5.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Dry-run warning: suction pressure too low",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 5.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP307",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP307 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 32,
+    "nominal_head_m": 55,
+    "speed_rpm": 2920,
+    "motor_power_kw": 7.5,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 110,
+    "npsh_required_m": 3.2,
+    "impeller_diameter_mm": 190,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.45,
+    "bearing_oil_change_h": 3000,
+    "oil_volume_l": 0.6,
+    "min_flow_m3h": 6.4
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Change the bearing housing oil (0.6 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.45 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Mechanical seal leak detected by the leak sensor"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P12",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P20",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P31",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 3.2 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.45 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P12."
+      },
+      {
+       "cause": "Fluid temperature above 110 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (6.4 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Mechanical seal leak detected by the leak sensor",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 6.4 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP308",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP308 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 40,
+    "nominal_head_m": 32,
+    "speed_rpm": 1450,
+    "motor_power_kw": 5.5,
+    "max_operating_pressure_bar": 10,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 2.0,
+    "impeller_diameter_mm": 220,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.45,
+    "bearing_oil_change_h": 5000,
+    "oil_volume_l": 0.8,
+    "min_flow_m3h": 8.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 5000 operating hours",
+     "tache": "Change the bearing housing oil (0.8 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.45 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Suction strainer clogged: differential pressure high"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P13",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P21",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 10 bar."
+    },
+    {
+     "code": "P32",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.0 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.45 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P13."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (8.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Suction strainer clogged: differential pressure high",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 8.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP309",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP309 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 50,
+    "nominal_head_m": 48,
+    "speed_rpm": 1460,
+    "motor_power_kw": 11,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 120,
+    "npsh_required_m": 2.8,
+    "impeller_diameter_mm": 210,
+    "seal_type": "cartridge seal",
+    "wear_ring_max_clearance_mm": 0.5,
+    "bearing_oil_change_h": 4000,
+    "oil_volume_l": 0.9,
+    "min_flow_m3h": 10.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Change the bearing housing oil (0.9 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.5 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Discharge pressure above the set limit"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P10",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P22",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P33",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.8 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.5 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the cartridge seal and check alarm P10."
+      },
+      {
+       "cause": "Fluid temperature above 120 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (10.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Discharge pressure above the set limit",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 10.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": [
+    {
+     "numero": "Figure 2-1",
+     "titre": "Typical Installation Diagram",
+     "type": "installation"
+    }
+   ]
+  },
+  {
+   "reference": "PMP310",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP310 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 63,
+    "nominal_head_m": 60,
+    "speed_rpm": 2950,
+    "motor_power_kw": 18.5,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 140,
+    "npsh_required_m": 3.5,
+    "impeller_diameter_mm": 230,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.5,
+    "bearing_oil_change_h": 2500,
+    "oil_volume_l": 1.0,
+    "min_flow_m3h": 12.6
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 2500 operating hours",
+     "tache": "Change the bearing housing oil (1.0 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.5 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Service interval reached: inspect seal and bearings"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P11",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P20",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P34",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 3.5 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.5 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P11."
+      },
+      {
+       "cause": "Fluid temperature above 140 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (12.6 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Service interval reached: inspect seal and bearings",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 12.6 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP311",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP311 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 80,
+    "nominal_head_m": 44,
+    "speed_rpm": 1460,
+    "motor_power_kw": 15,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 90,
+    "npsh_required_m": 2.6,
+    "impeller_diameter_mm": 250,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.55,
+    "bearing_oil_change_h": 4000,
+    "oil_volume_l": 1.2,
+    "min_flow_m3h": 16.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 4000 operating hours",
+     "tache": "Change the bearing housing oil (1.2 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.55 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Dry-run warning: suction pressure too low"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P12",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P21",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P30",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.6 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.55 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P12."
+      },
+      {
+       "cause": "Fluid temperature above 90 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (16.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Dry-run warning: suction pressure too low",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 16.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  },
+  {
+   "reference": "PMP312",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Corvane Fluid Systems",
+   "titre": "PMP312 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 100,
+    "nominal_head_m": 52,
+    "speed_rpm": 1470,
+    "motor_power_kw": 22,
+    "max_operating_pressure_bar": 25,
+    "max_fluid_temp_c": 120,
+    "npsh_required_m": 3.0,
+    "impeller_diameter_mm": 260,
+    "seal_type": "cartridge seal",
+    "wear_ring_max_clearance_mm": 0.55,
+    "bearing_oil_change_h": 3000,
+    "oil_volume_l": 1.4,
+    "min_flow_m3h": 20.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Change the bearing housing oil (1.4 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.55 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Mechanical seal leak detected by the leak sensor"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P13",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P22",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 25 bar."
+    },
+    {
+     "code": "P31",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P41",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 3.0 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.55 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the cartridge seal and check alarm P13."
+      },
+      {
+       "cause": "Fluid temperature above 120 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (20.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Mechanical seal leak detected by the leak sensor",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 20.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": [
+    {
+     "numero": "Figure 4-1",
+     "titre": "Pump Control Panel and Indicators",
+     "type": "panneau"
+    }
+   ]
+  },
+  {
+   "reference": "PMP313",
+   "famille": "pompe",
+   "version": 1,
+   "fabricant": "Hydronel Pump Works",
+   "titre": "PMP313 End-Suction Centrifugal Pump - Operation and Maintenance",
+   "valeurs": {
+    "nominal_flow_m3h": 125,
+    "nominal_head_m": 38,
+    "speed_rpm": 1470,
+    "motor_power_kw": 22,
+    "max_operating_pressure_bar": 16,
+    "max_fluid_temp_c": 110,
+    "npsh_required_m": 2.9,
+    "impeller_diameter_mm": 275,
+    "seal_type": "single mechanical seal",
+    "wear_ring_max_clearance_mm": 0.6,
+    "bearing_oil_change_h": 3000,
+    "oil_volume_l": 1.5,
+    "min_flow_m3h": 25.0
+   },
+   "entretien": [
+    {
+     "intervalle": "Every day",
+     "tache": "Check for leaks at the seal and unusual noise."
+    },
+    {
+     "intervalle": "Every month",
+     "tache": "Clean the suction strainer."
+    },
+    {
+     "intervalle": "Every 3000 operating hours",
+     "tache": "Change the bearing housing oil (1.5 L, ISO VG 68)."
+    },
+    {
+     "intervalle": "Every year",
+     "tache": "Measure wear ring clearance (maximum 0.6 mm)."
+    }
+   ],
+   "voyants": [
+    {
+     "voyant": "Green",
+     "etat": "Steady",
+     "signification": "Pump running normally"
+    },
+    {
+     "voyant": "Orange",
+     "etat": "Flashing",
+     "signification": "Suction strainer clogged: differential pressure high"
+    },
+    {
+     "voyant": "Red",
+     "etat": "Steady",
+     "signification": "Fault: pump stopped, see alarm code on the display"
+    }
+   ],
+   "alarmes": [
+    {
+     "code": "P10",
+     "description": "Dry running (no liquid at suction)",
+     "action": "Stop the pump; check suction valve and tank level, then prime."
+    },
+    {
+     "code": "P20",
+     "description": "Discharge pressure too high",
+     "action": "Check discharge valve; maximum operating pressure 16 bar."
+    },
+    {
+     "code": "P32",
+     "description": "Seal leak detected",
+     "action": "Stop the pump and replace the mechanical seal."
+    },
+    {
+     "code": "P40",
+     "description": "Motor overload",
+     "action": "Check impeller for clogging and the motor current."
+    }
+   ],
+   "depannage": [
+    {
+     "symptome": "No liquid delivered",
+     "causes": [
+      {
+       "cause": "Pump not primed",
+       "solution": "Fill the pump casing and suction line; vent the air."
+      },
+      {
+       "cause": "Suction valve closed",
+       "solution": "Open the suction valve fully."
+      },
+      {
+       "cause": "Wrong direction of rotation",
+       "solution": "Swap two phases of the motor supply."
+      }
+     ]
+    },
+    {
+     "symptome": "Insufficient flow or pressure",
+     "causes": [
+      {
+       "cause": "Available NPSH below 2.9 m",
+       "solution": "Raise the tank level or reduce suction losses."
+      },
+      {
+       "cause": "Worn wear rings",
+       "solution": "Replace the wear rings if clearance exceeds 0.6 mm."
+      },
+      {
+       "cause": "Impeller partly clogged",
+       "solution": "Clean the impeller."
+      }
+     ]
+    },
+    {
+     "symptome": "Seal leakage",
+     "causes": [
+      {
+       "cause": "Pump ran dry",
+       "solution": "Replace the single mechanical seal and check alarm P10."
+      },
+      {
+       "cause": "Fluid temperature above 110 °C",
+       "solution": "Reduce fluid temperature."
+      }
+     ]
+    },
+    {
+     "symptome": "Noise and vibration",
+     "causes": [
+      {
+       "cause": "Cavitation",
+       "solution": "Check suction conditions and the NPSH."
+      },
+      {
+       "cause": "Operation below minimum flow (25.0 m3/h)",
+       "solution": "Open the discharge valve or install a bypass."
+      }
+     ]
+    },
+    {
+     "symptome": "Orange indicator on",
+     "causes": [
+      {
+       "cause": "Suction strainer clogged: differential pressure high",
+       "solution": "See Table 4-1 and the alarm code on the display."
+      }
+     ]
+    }
+   ],
+   "procedure": {
+    "titre": "Priming and start-up procedure",
+    "etapes": [
+     "Check that the power supply is disconnected and locked out before opening the vent plug.",
+     "Open the suction valve fully and keep the discharge valve slightly open.",
+     "Fill the pump casing through the vent plug until liquid flows without air.",
+     "Refit the vent plug, restore the power supply and start the pump.",
+     "Open the discharge valve slowly; never run the pump below 25.0 m3/h."
+    ]
+   },
+   "securite": "WARNING: Hazardous voltage and pressurised liquid. Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.",
+   "figures": []
+  }
+ ]
+}

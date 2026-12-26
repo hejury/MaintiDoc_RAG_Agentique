@@ -218,5 +218,45 @@
   "description": "La figure illustre le processus de l'attention dans un modèle de langage à base d'attribution, en particulier la méthode du produit scalaire normalisé et les différentes étapes impliquées. Elle représente deux scénarios : une version simple avec des opérations matricielles (MatMul) suivies par SoftMax pour le calcul de probabilités, ainsi qu'une autre plus complexe qui utilise un masque optionnel (Mask), une échelle (Scale) et plusieurs répétitions d'opérations MatMul. Les flèches indiquent les directions des opérations : la première étape commence par Q et K, passe à travers des calculs de matrice avec SoftMax ou un masque optionnel, puis est multipliée par une valeur V pour produire le résultat final.",
   "legende": "Figure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several attention layers running in parallel.",
   "source": "attention_is_all_you_need.pdf"
+ },
+ "MTR201_v1_p2_img1.png#bb52bee2641de302": {
+  "description": "La figure 4-1 présente un panneau de contrôle pour le système MTR201. Il comporte une zone d'affichage centrale qui affiche \"STATUS A10\" en vert, accompagnée de trois indicateurs lumineux : un vert pour l'état « RUN », un orange pour « WARNING » et un rouge pour « FAULT ». En dessous du panneau d'indicateur, on trouve des boutons fonctionnels : START (vert), STOP (rouge) et RESET (bleu). Un indicateur de mode permet de choisir entre \"AUTO\" ou \"MANUAL\". La légende indique que cette figure représente les éléments, flèches, étapes et relations du panneau.",
+  "legende": "Figure 4-1 Control Panel and Status Indicators",
+  "source": "MTR201_v1.pdf"
+ },
+ "MTR204_v1_p2_img1.png#58ee2b73d031b063": {
+  "description": "La figure montre un panneau de contrôle MTR204 avec une interface claire pour la gestion d'un système. Le panneau affiche le statut \"STATUS A13\" en vert, indiquant que l'unité est actuellement en fonctionnement normal. Il comporte trois indicateurs lumineux : un vert pour \"RUN\", un orange pour \"WARNING\" et un rouge pour \"FAULT\". En bas du panneau se trouvent des boutons de commande : \"START\", \"STOP\" et \"RESET\", ainsi qu'un déclencheur rotatif pour le mode d'opération, qui permet de choisir entre \"AUTO\" (automatique) ou \"MANUAL\" (manuel). La disposition visuelle facilite la lecture du statut et l'intervention en cas de besoin.",
+  "legende": "Figure 4-1 Control Panel and Status Indicators",
+  "source": "MTR204_v1.pdf"
+ },
+ "MTR207_v1_p2_img1.png#fdb0c4cf5a11ebf0": {
+  "description": "La figure représente un panneau de contrôle MTR207 avec plusieurs composants clés. Le panneau affiche une zone d'indicateur de statut en vert qui indique \"STATUS A12\". À droite, trois lumières circulaires sont présentes : verte pour \"RUN\", orange pour \"WARNING\" et rouge pour \"FAULT\". En bas du panneau, on trouve des boutons rectangulaires de couleur différente : un vert pour \"START\", un rouge pour \"STOP\", et un bleu pour \"RESET\". À droite enfin, il y a une molette rotative avec deux options d'ajustement : \"AUTO\" et \"MANUAL\". La légende indique que cette figure illustre les éléments du panneau de contrôle ainsi que ses indicateurs.",
+  "legende": "Figure 4-1 Control Panel and Status Indicators",
+  "source": "MTR207_v1.pdf"
+ },
+ "MTR210_v1_p2_img1.png#ca3f707a6ea7886d": {
+  "description": "La figure 2-1 présente un schéma de connexion des bornes d'une boîte de terminaisons pour une installation électrique à trois phases. Elle compare deux configurations différentes : la configuration en étoile (STAR) et celle en triangle (DELTA). Dans le cas de l'étoile, les fils U2, V2 et W2 sont connectés entre eux par un câble rouge qui représente leur connexion directe. En revanche, dans le cas du triangle, chaque phase est reliée à une autre via des lignes verticales rouges représentant la connexion interne de chaque fil. Les étapes d'installation impliquent l'utilisation de ces connexions pour assurer un bon fonctionnement et la sécurité électrique.",
+  "legende": "Figure 2-1 Terminal Box Connection Diagram",
+  "source": "MTR210_v1.pdf"
+ },
+ "PMP301_v1_p2_img1.png#3105a4f21f3b209c": {
+  "description": "La figure montre le panneau de contrôle du système PMP301, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de détection d'état avec l'affichage \"STATUS P10\" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique un problème ou une erreur (FAULT), l'orange signifie un avertissement et le vert est utilisé pour signaler que la machine fonctionne correctement (RUN). En bas du panneau se trouvent des boutons de commande : START, STOP et RESET. Un indicateur rotatif permet d’activer les modes AUTO ou MANUEL. La légende indique qu’il s'agit d'une illustration technique détaillée du système PMP301 avec ses composants clés.",
+  "legende": "Figure 4-1 Pump Control Panel and Indicators",
+  "source": "PMP301_v1.pdf"
+ },
+ "PMP305_v1_p2_img1.png#f23ffb4dc7ad8269": {
+  "description": "La figure représente le panneau de contrôle du système PMP305, un dispositif d'automatisation pour la gestion des pompes. Le panneau est composé d'un écran central affichant \"STATUS P10\" en vert clair sur fond noir, indiquant l'état actuel du système. À droite de cet écran se trouvent trois indicateurs lumineux : un vert pour le mode « RUN », un orange pour la « WARNING » et un rouge pour le « FAULT ». En dessous, on trouve des boutons fonctionnels : \"START\" (vert), \"STOP\" (rouge) et \"RESET\" (bleu). Un indicateur de mode permet d'activer soit l'automatisme (\"AUTO\") ou la manœuvre (\"MANUAL\"). La figure illustre les éléments clés du système, notamment le statut actuel, les indicateurs de sécurité et les commandes pour contrôler son fonctionnement.",
+  "legende": "Figure 4-1 Pump Control Panel and Indicators",
+  "source": "PMP305_v1.pdf"
+ },
+ "PMP309_v1_p2_img1.png#c745c12cf4d40f74": {
+  "description": "La figure 2-1 présente un schéma de installation typique pour une pompe PMP309. Elle montre le système avec un réservoir (TANK) contenant du liquide, relié à la pompe par un tube et équipé d'un robinet de sortie (Discharge valve). Le tuyau est également connecté à un manomètre qui mesure la pression. La flèche indique que l'installation doit être configurée avec le réservoir en haut du système pour éviter les pertes de pression, ce qui signifie qu'il faut garder le tube d'entrée court et monté vers le haut par rapport à la pompe.",
+  "legende": "Figure 2-1 Typical Installation Diagram",
+  "source": "PMP309_v1.pdf"
+ },
+ "PMP312_v1_p2_img1.png#8f8f793d19658424": {
+  "description": "La figure montre le panneau de contrôle du système PMP312, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de status affichant \"STATUS P13\" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique l'état de panne (FAULT), l'orange signifie un avertissement (WARNING) et le vert est utilisé pour signaler que la machine fonctionne normalement (RUN). En bas du panneau se trouvent des boutons d'action : START, STOP et RESET. Un indicateur rotatif permet de choisir entre les modes AUTO ou MANUEL. La légende indique qu'il s'agit d'une illustration technique représentant le panneau de contrôle avec ses indicateurs lumineux et leurs états respectifs.",
+  "legende": "Figure 4-1 Pump Control Panel and Indicators",
+  "source": "PMP312_v1.pdf"
  }
 }
