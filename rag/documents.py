@@ -78,11 +78,38 @@ def libelle(source):
 
 
 # ---------- Contexte et identifiants ----------
-def contexte(source, section=""):
-    d = fiche(source)
-    equipement = " ".join(x for x in (EQUIPEMENT.get(d.get("famille"), ""), d.get("reference") or "") if x)
-    return (f"{DEBUT_CONTEXTE}{nom_court(source)} | Version: {d.get('version') or '-'} | "
+def ligne_contexte(meta, section=""):
+    """« Reference: MTR205 | Version: 2 | Equipment: motor MTR205 | Section: 3 Maintenance », à partir des
+    métadonnées d'un passage (source, reference, version, famille). Seule fonction qui écrit cette ligne : elle
+    sert à l'indexation, au jeu de données du reranker et, avec passage_complet, au reranker de l'application."""
+    source = meta.get("source")
+    reference = meta.get("reference")
+    equipement = " ".join(x for x in (EQUIPEMENT.get(meta.get("famille"), ""), reference or "") if x)
+    return (f"{DEBUT_CONTEXTE}{reference or nom_court(source)} | Version: {meta.get('version') or '-'} | "
             f"Equipment: {equipement or '-'} | Section: {section or '-'}")
+
+
+def section_du_passage(meta):
+    """Section d'un passage : celle de l'indexation ; pour le dépannage et les figures, qui n'en ont pas,
+    « Troubleshooting » ou la légende de la figure."""
+    if meta.get("section"):
+        return meta["section"]
+    if meta.get("type") == "depannage":
+        return "Troubleshooting"
+    return meta.get("legende") or ""
+
+
+def passage_complet(texte, meta):
+    """Texte d'un passage précédé de sa ligne de contexte, sans la doubler si elle y est déjà. C'est le texte
+    donné au reranker : « Troubleshooting – symptom: Insufficient flow » seul ne dit pas de quelle pompe il
+    s'agit."""
+    if texte.startswith(DEBUT_CONTEXTE):
+        return texte
+    return f"{ligne_contexte(meta, section_du_passage(meta))}\n{texte}"
+
+
+def contexte(source, section=""):
+    return ligne_contexte({**fiche(source), "source": source}, section)
 
 
 def avec_contexte(texte, source, section=""):

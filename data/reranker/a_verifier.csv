@@ -212,9 +212,11 @@ Vibration limit (RMS)
 4.5 mm/s
 Fictional document - for educational use  |  MTR209  |  Version 1
 Page 1 of 3";"autre modèle";"MTR209_v1";""
-"ent-0315";"entrainement";"panne";"moteur";"MTR201_v1";"Le moteur MTR201 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+"ent-0315";"entrainement";"panne";"moteur";"MTR201_v1";"Le moteur MTR201 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: Troubleshooting
+Troubleshooting – symptom: Bearing noise (Bruit de roulement)
 Possible cause: Insufficient grease – Check / solution: Regrease with 5 g of lithium complex NLGI 2 grease.
-Possible cause: Worn bearing – Check / solution: Replace the bearing (6205-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6205-2Z).";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
@@ -277,7 +279,8 @@ Table 4-1 Status Indicators
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
 ";"autre modèle";"MTR212_v1";""
-"ent-0330";"entrainement";"panne";"moteur";"MTR213_v1";"Le moteur MTR213 vibre trop, que vérifier ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
+"ent-0330";"entrainement";"panne";"moteur";"MTR213_v1";"Le moteur MTR213 vibre trop, que vérifier ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: Troubleshooting
+Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
 Possible cause: Misalignment with the driven machine – Check / solution: Realign the coupling.
 Possible cause: Loose fixing bolts – Check / solution: Tighten the foot bolts to the specified torque.";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
@@ -383,9 +386,11 @@ Motor overload
 Check impeller for clogging and the motor current.
 Fictional document - for educational use  |  PMP301  |  Version 1
 Page 2 of 3";"autre modèle";"PMP301_v1";""
-"ent-0322";"entrainement";"panne";"moteur";"MTR205_v2";"Le moteur MTR205 v2 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+"ent-0322";"entrainement";"panne";"moteur";"MTR205_v2";"Le moteur MTR205 v2 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Reference: MTR205 | Version: 2 | Equipment: motor MTR205 | Section: Troubleshooting
+Troubleshooting – symptom: Bearing noise (Bruit de roulement)
 Possible cause: Insufficient grease – Check / solution: Regrease with 10 g of lithium complex NLGI 2 grease.
-Possible cause: Worn bearing – Check / solution: Replace the bearing (6308-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6308-2Z).";"Reference: MTR205 | Version: 2 | Equipment: motor MTR205 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E34 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 11.0 A, then reset.";"recherche";"MTR205_v2";""
@@ -612,7 +617,8 @@ Orange indicator on
 Mechanical seal leak detected by the leak
 sensor
 See Table 4-1 and the alarm code on the
-display.";"Figure 2-1 Typical Installation Diagram
+display.";"Reference: PMP309 | Version: 1 | Equipment: pump PMP309 | Section: Figure 2-1 Typical Installation Diagram
+Figure 2-1 Typical Installation Diagram
 Description de la figure : La figure 2-1 présente un schéma de installation typique pour une pompe PMP309. Elle montre le système avec un réservoir (TANK) contenant du liquide, relié à la pompe par un tube et équipé d'un robinet de sortie (Discharge valve). Le tuyau est également connecté à un manomètre qui mesure la pression. La flèche indique que l'installation doit être configurée avec le réservoir en haut du système pour éviter les pertes de pression, ce qui signifie qu'il faut garder le tube d'entrée court et monté vers le haut par rapport à la pompe.";"recherche";"PMP309_v1";""
 "ent-0021";"entrainement";"alarme";"moteur";"MTR207_v1";"Alarme E31, que faire ?";"E31 : Insulation resistance below limit";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
@@ -730,9 +736,11 @@ Table 3-1 Maintenance Schedule
 |Every year|Measure insulation resistance (minimum 10 MOhm).|
 
 ";"recherche";"MTR206_v1";""
-"val-0059";"validation";"panne";"pompe";"PMP304_v1";"Causes possibles quand une pompe fuit au niveau de la garniture ?";"Seal leakage";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+"val-0059";"validation";"panne";"pompe";"PMP304_v1";"Causes possibles quand une pompe fuit au niveau de la garniture ?";"Seal leakage";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: Troubleshooting
+Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
 Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P13.
-Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
+Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: Troubleshooting
+Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
 Possible cause: Pump not primed – Check / solution: Fill the pump casing and suction line; vent the air.
 Possible cause: Suction valve closed – Check / solution: Open the suction valve fully.
 Possible cause: Wrong direction of rotation – Check / solution: Swap two phases of the motor supply.";"recherche";"PMP304_v1";""
@@ -1125,7 +1133,8 @@ Table 4-1 Status Indicators
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
 ";"autre modèle";"MTR209_v1";""
-"tes-0052";"test";"panne";"pompe";"PMP310_v1";"Intervention en cours : la pompe PMP310 ne débite plus rien ; qu'est-ce que le manuel conseille de contrôler ?";"No liquid delivered : Pump not primed ; Suction valve closed ; Wrong direction of rotation";"Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
+"tes-0052";"test";"panne";"pompe";"PMP310_v1";"Intervention en cours : la pompe PMP310 ne débite plus rien ; qu'est-ce que le manuel conseille de contrôler ?";"No liquid delivered : Pump not primed ; Suction valve closed ; Wrong direction of rotation";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: Troubleshooting
+Troubleshooting – symptom: No liquid delivered (Aucun liquide livré)
 Possible cause: Pump not primed – Check / solution: Fill the pump casing and suction line; vent the air.
 Possible cause: Suction valve closed – Check / solution: Open the suction valve fully.
 Possible cause: Wrong direction of rotation – Check / solution: Swap two phases of the motor supply.";"Reference: PMP310 | Version: 1 | Equipment: pump PMP310 | Section: 3 Maintenance
@@ -1253,7 +1262,8 @@ Table 4-2 Alarm Codes
 |E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
 |E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
 
-";"Figure 4-1 Control Panel and Status Indicators
+";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: Figure 4-1 Control Panel and Status Indicators
+Figure 4-1 Control Panel and Status Indicators
 Description de la figure : La figure représente un panneau de contrôle MTR207 avec plusieurs composants clés. Le panneau affiche une zone d'indicateur de statut en vert qui indique ""STATUS A12"". À droite, trois lumières circulaires sont présentes : verte pour ""RUN"", orange pour ""WARNING"" et rouge pour ""FAULT"". En bas du panneau, on trouve des boutons rectangulaires de couleur différente : un vert pour ""START"", un rouge pour ""STOP"", et un bleu pour ""RESET"". À droite enfin, il y a une molette rotative avec deux options d'ajustement : ""AUTO"" et ""MANUAL"". La légende indique que cette figure illustre les éléments du panneau de contrôle ainsi que ses indicateurs.";"recherche";"MTR207_v1";""
 "tes-0145";"test";"voyant";"pompe";"PMP313_v1";"En arrivant sur site, je vois le témoin lumineux vert fixe sur le tableau de commande de la pompe PMP313 ; que dois-je comprendre ?";"Green (Steady) : Pump running normally";"Reference: PMP313 | Version: 1 | Equipment: pump PMP313 | Section: 4 Indicators and Alarm Codes
 Table 4-1 Status Indicators
@@ -1274,10 +1284,12 @@ Table 4-1 Status Indicators
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
 ";"autre modèle";"MTR206_v1";""
-"tes-0068";"test";"panne";"moteur";"MTR206_v1";"Selon le tableau de dépannage du moteur MTR206, d'où peut venir le problème si l'équipement chauffe trop ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 40 °C";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+"tes-0068";"test";"panne";"moteur";"MTR206_v1";"Selon le tableau de dépannage du moteur MTR206, d'où peut venir le problème si l'équipement chauffe trop ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 40 °C";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: Troubleshooting
+Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
 Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
-Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E31 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 4.8 A, then reset.";"recherche";"MTR202_v1";""
@@ -1302,10 +1314,12 @@ Table 4-2 Alarm Codes
 |P41|Motor overload|Check impeller for clogging and the motor current.|
 
 ";"autre modèle";"PMP310_v1";""
-"val-0053";"validation";"panne";"moteur";"MTR209_v1";"Causes possibles quand le moteur MTR209 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E33 active (insulation fault) ; Motor protection relay tripped";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+"val-0053";"validation";"panne";"moteur";"MTR209_v1";"Causes possibles quand le moteur MTR209 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E33 active (insulation fault) ; Motor protection relay tripped";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
-Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 35.8 A, then reset.";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 35.8 A, then reset.";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: Troubleshooting
+Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (57.6 A); reduce load.
 Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
 Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR211_v1";""
@@ -2000,10 +2014,12 @@ See Table 4-1 and the alarm code on the
 display.
 Fictional document - for educational use  |  PMP308  |  Version 1
 Page 2 of 2";"recherche";"PMP308_v1";""
-"ent-0320";"entrainement";"panne";"moteur";"MTR205_v1";"Le moteur MTR205 v1 chauffe trop depuis ce matin, quelles sont les causes possibles et les solutions ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 50 °C";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+"ent-0320";"entrainement";"panne";"moteur";"MTR205_v1";"Le moteur MTR205 v1 chauffe trop depuis ce matin, quelles sont les causes possibles et les solutions ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 50 °C";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: Troubleshooting
+Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (11.0 A); reduce load.
 Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
-Possible cause: Ambient temperature above 50 °C – Check / solution: Improve ventilation of the room.";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: Ambient temperature above 50 °C – Check / solution: Improve ventilation of the room.";"Reference: MTR208 | Version: 1 | Equipment: motor MTR208 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E32 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 29.1 A, then reset.";"recherche";"MTR208_v1";""
@@ -2271,7 +2287,8 @@ Table 4-2 Alarm Codes
 |E40|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
 
 ";"recherche";"MTR213_v1";""
-"tes-0059";"test";"panne";"moteur";"MTR202_v1";"Intervention en cours : le moteur MTR202 vibre trop ; qu'est-ce que le manuel conseille de contrôler ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
+"tes-0059";"test";"panne";"moteur";"MTR202_v1";"Intervention en cours : le moteur MTR202 vibre trop ; qu'est-ce que le manuel conseille de contrôler ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: Troubleshooting
+Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
 Possible cause: Misalignment with the driven machine – Check / solution: Realign the coupling.
 Possible cause: Loose fixing bolts – Check / solution: Tighten the foot bolts to the specified torque.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
@@ -2514,7 +2531,8 @@ Table 4-1 Status Indicators
 |Orange|Flashing|Mechanical seal leak detected by the leak sensor|
 |Red|Steady|Fault: pump stopped, see alarm code on the display|
 
-";"Figure 4-1 Pump Control Panel and Indicators
+";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: Figure 4-1 Pump Control Panel and Indicators
+Figure 4-1 Pump Control Panel and Indicators
 Description de la figure : La figure montre le panneau de contrôle du système PMP301, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de détection d'état avec l'affichage ""STATUS P10"" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique un problème ou une erreur (FAULT), l'orange signifie un avertissement et le vert est utilisé pour signaler que la machine fonctionne correctement (RUN). En bas du panneau se trouvent des boutons de commande : START, STOP et RESET. Un indicateur rotatif permet d’activer les modes AUTO ou MANUEL. La légende indique qu’il s'agit d'une illustration technique détaillée du système PMP301 avec ses composants clés.";"recherche";"PMP301_v1";""
 "val-0083";"validation";"procédure";"moteur";"MTR209_v1";"D'après le manuel du moteur MTR209, que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR209 | Version: 1 | Equipment: motor MTR209 | Section: 3 Maintenance
 Velmora Drives  |  MTR209  |  Version 1
@@ -2619,7 +2637,8 @@ Table 4-1 Status Indicators
 |Orange|Flashing|Dry-run warning: suction pressure too low|
 |Red|Steady|Fault: pump stopped, see alarm code on the display|
 
-";"Figure 4-1 Pump Control Panel and Indicators
+";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: Figure 4-1 Pump Control Panel and Indicators
+Figure 4-1 Pump Control Panel and Indicators
 Description de la figure : La figure montre le panneau de contrôle du système PMP301, qui est un dispositif d'automatisation pour la gestion des pompes. Il comprend une zone de détection d'état avec l'affichage ""STATUS P10"" en vert clair sur fond noir. À droite, trois indicateurs lumineux sont présents : le rouge indique un problème ou une erreur (FAULT), l'orange signifie un avertissement et le vert est utilisé pour signaler que la machine fonctionne correctement (RUN). En bas du panneau se trouvent des boutons de commande : START, STOP et RESET. Un indicateur rotatif permet d’activer les modes AUTO ou MANUEL. La légende indique qu’il s'agit d'une illustration technique détaillée du système PMP301 avec ses composants clés.";"recherche";"PMP301_v1";""
 "ent-0388";"entrainement";"procédure";"pompe";"PMP302_v1";"Comment régler les vannes d'aspiration et de refoulement avant l'amorçage sur la pompe PMP302 ?";"Open the suction valve fully and keep the discharge valve slightly open.";"Reference: PMP302 | Version: 1 | Equipment: pump PMP302 | Section: 3 Maintenance
 Corvane Fluid Systems  |  PMP302  |  Version 1
@@ -2712,7 +2731,8 @@ Table 4-1 Status Indicators
 |Orange|Steady|Maintenance due: regreasing interval reached|
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
-";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
@@ -2838,7 +2858,8 @@ Table 2-1 Technical Data
 |Minimum insulation resistance (500 V DC)|100 MOhm|
 |Vibration limit (RMS)|7.1 mm/s|
 
-";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: Troubleshooting
+Troubleshooting – symptom: Bearing noise (Bruit de roulement)
 Possible cause: Insufficient grease – Check / solution: Regrease with 20 g of polyurea NLGI 2 grease.
 Possible cause: Worn bearing – Check / solution: Replace the bearing (6311-C3).";"recherche";"MTR210_v1";""
 "tes-0075";"test";"procédure";"moteur";"MTR202_v1";"Je suis devant le moteur MTR202 pour le regraissage et j'ai un doute : que faut-il faire du graisseur et du bouchon de sortie au début du regraissage ?";"Clean the grease nipple and remove the grease outlet plug.";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 3 Maintenance
@@ -2906,7 +2927,8 @@ Table 4-2 Alarm Codes
 |E41|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
 
 ";"recherche";"MTR202_v1";""
-"ent-0379";"entrainement";"panne";"pompe";"PMP301_v1";"Seal leakage PMP301 : causes ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+"ent-0379";"entrainement";"panne";"pompe";"PMP301_v1";"Seal leakage PMP301 : causes ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: Troubleshooting
+Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
 Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P10.
 Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Reference: PMP307 | Version: 1 | Equipment: pump PMP307 | Section: 3 Maintenance
 Operation below minimum flow (6.4 m3/h)
@@ -3172,7 +3194,8 @@ Priming and start-up procedure
 1. Check that the power supply is disconnected and locked out before opening the vent plug.
 Fictional document - for educational use  |  PMP307  |  Version 1
 Page 1 of 2";"autre modèle";"PMP307_v1";""
-"val-0062";"validation";"panne";"pompe";"PMP308_v1";"Que faire si la pompe PMP308 fuit au niveau de la garniture ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
+"val-0062";"validation";"panne";"pompe";"PMP308_v1";"Que faire si la pompe PMP308 fuit au niveau de la garniture ?";"Seal leakage : Pump ran dry ; Fluid temperature above 90 °C";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: Troubleshooting
+Troubleshooting – symptom: Seal leakage (Fuite d ' étanchéité)
 Possible cause: Pump ran dry – Check / solution: Replace the single mechanical seal and check alarm P13.
 Possible cause: Fluid temperature above 90 °C – Check / solution: Reduce fluid temperature.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
@@ -3237,7 +3260,8 @@ Table 3-1 Maintenance Schedule
 |Every 2500 operating hours|Regrease each bearing with 12 g of polyurea NLGI 2 grease.|
 |Every year|Measure insulation resistance (minimum 10 MOhm).|
 
-";"Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
+";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: Troubleshooting
+Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
 Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
 Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR206_v1";""
@@ -3594,9 +3618,11 @@ Table 2-1 Technical Data
 |Vibration limit (RMS)|4.5 mm/s|
 
 ";"autre modèle";"MTR209_v1";""
-"ent-0316";"entrainement";"panne";"moteur";"MTR203_v1";"Le moteur MTR203 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+"ent-0316";"entrainement";"panne";"moteur";"MTR203_v1";"Le moteur MTR203 a un roulement bruyant depuis ce matin, quelles sont les causes possibles et les solutions ?";"Bearing noise : Insufficient grease ; Worn bearing";"Reference: MTR203 | Version: 1 | Equipment: motor MTR203 | Section: Troubleshooting
+Troubleshooting – symptom: Bearing noise (Bruit de roulement)
 Possible cause: Insufficient grease – Check / solution: Regrease with 6 g of lithium complex NLGI 2 grease.
-Possible cause: Worn bearing – Check / solution: Replace the bearing (6206-2Z).";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+Possible cause: Worn bearing – Check / solution: Replace the bearing (6206-2Z).";"Reference: MTR204 | Version: 1 | Equipment: motor MTR204 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E33 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 8.2 A, then reset.";"recherche";"MTR204_v1";""
@@ -3721,7 +3747,8 @@ Table 2-1 Technical Data
 |Bearing housing oil volume|0.6 L|
 
 ";"autre modèle";"PMP307_v1";""
-"ent-0365";"entrainement";"panne";"moteur";"MTR201_v1";"Pourquoi le moteur MTR201 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E30 active (insulation fault) ; Motor protection relay tripped";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+"ent-0365";"entrainement";"panne";"moteur";"MTR201_v1";"Pourquoi le moteur MTR201 ne démarre pas ?";"Motor will not start : No supply voltage on one or more phases ; Alarm E30 active (insulation fault) ; Motor protection relay tripped";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E30 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 3.4 A, then reset.";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 3 Maintenance
@@ -3761,9 +3788,11 @@ Flashing
 Fault: motor stopped, see alarm code on the display
 Fictional document - for educational use  |  MTR201  |  Version 1
 Page 2 of 3";"recherche";"MTR201_v1";""
-"ent-0300";"entrainement";"panne";"pompe";"PMP306_v1";"La pompe PMP306 fait du bruit et vibre depuis ce matin, quelles sont les causes possibles et les solutions ?";"Noise and vibration : Cavitation ; Operation below minimum flow (5.0 m3/h)";"Troubleshooting – symptom: Noise and vibration (Bruit et vibrations)
+"ent-0300";"entrainement";"panne";"pompe";"PMP306_v1";"La pompe PMP306 fait du bruit et vibre depuis ce matin, quelles sont les causes possibles et les solutions ?";"Noise and vibration : Cavitation ; Operation below minimum flow (5.0 m3/h)";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: Troubleshooting
+Troubleshooting – symptom: Noise and vibration (Bruit et vibrations)
 Possible cause: Cavitation – Check / solution: Check suction conditions and the NPSH.
-Possible cause: Operation below minimum flow (5.0 m3/h) – Check / solution: Open the discharge valve or install a bypass.";"Troubleshooting – symptom: Bearing noise (Bruit de roulement)
+Possible cause: Operation below minimum flow (5.0 m3/h) – Check / solution: Open the discharge valve or install a bypass.";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: Troubleshooting
+Troubleshooting – symptom: Bearing noise (Bruit de roulement)
 Possible cause: Insufficient grease – Check / solution: Regrease with 20 g of polyurea NLGI 2 grease.
 Possible cause: Worn bearing – Check / solution: Replace the bearing (6311-C3).";"recherche";"MTR210_v1";""
 "tes-0148";"test";"voyant";"moteur";"MTR202_v1";"Sur le panneau d'un moteur, le voyant rouge est clignotant, qu'est-ce que ça indique ?";"Red : Fault: motor stopped, see alarm code on the display";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: 4 Indicators and Alarm Codes
@@ -3775,7 +3804,8 @@ Table 4-1 Status Indicators
 |Orange|Steady|Winding temperature above warning limit (not yet a trip)|
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
-";"Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
+";"Reference: MTR202 | Version: 1 | Equipment: motor MTR202 | Section: Troubleshooting
+Troubleshooting – symptom: Motor will not start (Le moteur ne démarre pas)
 Possible cause: No supply voltage on one or more phases – Check / solution: Check fuses, circuit breaker and supply cables.
 Possible cause: Alarm E31 active (insulation fault) – Check / solution: Measure insulation resistance before any restart.
 Possible cause: Motor protection relay tripped – Check / solution: Check that the relay is set to 4.8 A, then reset.";"recherche";"MTR202_v1";""

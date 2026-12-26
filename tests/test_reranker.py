@@ -49,6 +49,16 @@ def test_passages_uniquement_fictifs(jeu_donnees):
     assert all(jeu.FICTIF.match(p["source"]) for p in tous.values())
 
 
+def test_chaque_passage_commence_par_sa_reference(jeu_donnees):
+    exemples, tous, _, _ = jeu_donnees
+    assert all(p["texte"].startswith(f"Reference: {p['reference']} | Version: ") for p in tous.values())
+    for e in exemples:
+        assert e["passage_pertinent"].startswith(f"Reference: {tous[e['element_id']]['reference']} | ")
+        assert e["passage_negatif"].startswith(f"Reference: {tous[e['element_id_negatif']]['reference']} | ")
+    depannage = [p for p in tous.values() if p["type"] == "depannage"]
+    assert depannage and all(p["texte"].count("Reference: ") == 1 for p in tous.values())
+
+
 def test_mtr205_v1_et_v2_dans_la_meme_partie(jeu_donnees):
     exemples = jeu_donnees[0]
     parties = {e["partie"] for e in exemples if e["document_id"].startswith("MTR205")}
@@ -101,3 +111,13 @@ def test_a_verifier_lisible_dans_excel():
     assert len(types) == 7 and max(types.values()) - min(types.values()) <= 1
     assert {l["partie"] for l in lignes} == set(jeu.PARTIES)
     assert any("é" in l["question"] for l in lignes)
+
+
+def test_passage_complet_une_seule_ligne_de_contexte():
+    from rag.documents import passage_complet
+    meta = {"source": "PMP304_v1.pdf", "reference": "PMP304", "version": 1, "famille": "pompe", "type": "depannage"}
+    texte = passage_complet("Troubleshooting – symptom: Insufficient flow or pressure", meta)
+    assert texte.startswith("Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: Troubleshooting\n")
+    assert passage_complet(texte, meta) == texte
+    figure = passage_complet("Figure 4-1 …", {**meta, "type": "image", "legende": "Figure 4-1 Control Panel"})
+    assert figure.startswith("Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: Figure 4-1 Control Panel\n")

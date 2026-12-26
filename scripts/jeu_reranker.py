@@ -5,6 +5,8 @@ Lancer :  uv run python scripts/jeu_reranker.py            (base PGVector et Oll
 
 Sources : data/corpus/fiches.json (la réponse attendue de chaque question) et les passages réels de la base
 (table data_chunks), seulement pour les 27 documents FICTIFS (MTR2xx, PMP3xx). Aucun texte d'ABB ni de Pentair.
+Chaque passage commence par sa ligne « Reference | Version | Equipment | Section » (rag.documents.passage_complet,
+la fonction que le reranker de l'application utilisera), y compris le dépannage et les figures.
 
 Méthode (détail : docs/jeu_de_donnees.md) :
 - un « fait » = une ligne de manuel connue d'avance (valeur, voyant, alarme, panne, entretien, étape de procédure,
@@ -223,6 +225,7 @@ VALEURS_PAR_DOCUMENT = 6
 def passages():
     """Passages des documents fictifs : element_id → {texte (tel qu'indexé), norm, source, page, type, …}."""
     from sqlalchemy import text
+    from rag.documents import passage_complet
     from rag.indexation import _moteur
     with _moteur().connect() as connexion:
         lignes = connexion.execute(text(
@@ -230,6 +233,7 @@ def passages():
         )).all()
     sortie = {}
     for texte, meta in lignes:
+        texte = passage_complet(texte, meta)             # dépannage et figures : ligne de contexte ajoutée
         corps = texte.split("\n", 1)[1] if "\n" in texte else texte
         symptome = re.search(r"symptom: ([^(\n]+)", texte) if meta.get("type") == "depannage" else None
         role = corps.splitlines()[0].strip() if meta.get("type") == "tableau" else \
@@ -559,8 +563,15 @@ def controles(exemples, tous, partie_de, candidats=None):
         if not FICTIF.match(tous.get(e["element_id"], {}).get("source", "")) or \
                 not FICTIF.match(tous.get(e["element_id_negatif"], {}).get("source", "")):
             problemes.append(f"{e['id']} : passage d'un document non fictif")
+        for cle in ("element_id", "element_id_negatif"):
+            p = tous.get(e[cle])
+            texte = e["passage_pertinent" if cle == "element_id" else "passage_negatif"]
+            if p and not texte.startswith(f"Reference: {p['reference']} | "):
+                problemes.append(f"{e['id']} : le passage {e[cle]} ne commence pas par sa référence")
         if re.search(r"\bABB\b|Pentair", e["passage_pertinent"] + e["passage_negatif"], flags=re.IGNORECASE):
             problemes.append(f"{e['id']} : texte ABB ou Pentair")
+    problemes += [f"passage sans sa référence : {i}" for i, p in tous.items()
+                  if not p["texte"].startswith(f"Reference: {p['reference']} | ")]
     # Fuites entre parties : documents, questions, modèles de phrases
     docs = {p: {e["document_id"] for e in exemples if e["partie"] == p} for p in PARTIES}
     for a in PARTIES:
