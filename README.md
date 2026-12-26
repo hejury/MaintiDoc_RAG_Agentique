@@ -1,13 +1,31 @@
-# MaintiDoc — Partie 1 : RAG agentique multimodal
+# MaintiDoc — assistant de maintenance sur manuels techniques (RAG agentique multimodal)
 
-Assistant documentaire destiné aux techniciens de maintenance. Cette première partie construit un RAG agentique
-multimodal : il exploite le **texte**, les **tableaux** et les **images** de plusieurs manuels PDF, répond en citant
-**le manuel et la page** (`[MN403, p. 9]`), et peut recevoir une **photo** à comparer aux figures des manuels.
+MaintiDoc aide un technicien de maintenance à trouver vite une information fiable dans des manuels PDF de moteurs
+et de pompes, en français, alors que les manuels sont en anglais. Il exploite le **texte**, les **tableaux** et les
+**figures** de **32 documents** (5 réels, 27 fictifs, dont une référence en deux versions), et répond toujours avec
+**le manuel et la page** (`[MN403, p. 9]`, `[MTR205 v2, p. 2]`) et l'extrait utilisé. Une **photo** peut être
+comparée aux figures des manuels (CLIP).
+
+Une question passe par un agent LangChain (modèle local `qwen3-vl:2b-instruct` via Ollama) qui choisit un outil
+de recherche dans PGVector ; le code contrôle la réponse (valeurs, citations, recopies) et prend le relais si
+besoin. Chaque utilisateur se connecte à une **API FastAPI** (jeton JWT) ; son profil (technicien moteurs,
+technicien pompes, responsable) limite, dans chaque requête SQL, les documents qu'il peut voir. L'interface
+**Streamlit** n'appelle que l'API. Tout tourne en local sur un PC de 8 Go sans GPU.
 
 ## Avancement
 
 Note de cadrage (livrable L1.1) : [docs/cadrage.md](docs/cadrage.md) (objectifs, périmètre, architecture
-existante et cible, flux de données, choix techniques, risques, planning).
+existante et cible, flux de données, choix techniques, risques, planning). Rapport de tests (livrable L1.6) :
+[docs/tests_etape1.md](docs/tests_etape1.md).
+
+| Livrable | Contenu | Fichier | État |
+|---|---|---|---|
+| L1.1 | Note de cadrage | [docs/cadrage.md](docs/cadrage.md) | terminé |
+| L1.2 | Corpus de 30 à 50 documents | `data/corpus/documents.json`, `data/pdf/`, `scripts/generer_corpus.py` | terminé : 32 documents |
+| L1.3 | Métadonnées, versions et droits d'accès | `rag/documents.py`, `rag/acces.py`, `scripts/metadonnees.py` | terminé |
+| L1.4 | API FastAPI avec authentification | `api/`, `app.py` (client de l'API) | terminé |
+| L1.5 | Tests automatisés (accès, API, réponses) | `tests/` | terminé : 87 tests |
+| L1.6 | Rapport de tests | [docs/tests_etape1.md](docs/tests_etape1.md) | terminé |
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -30,11 +48,11 @@ JWT ; l'interface Streamlit n'appelle plus que l'API ([API FastAPI et authentifi
 
 | Énoncé | Réalisation | Fichier |
 |---|---|---|
-| Document avec texte, images et tableaux | 5 PDF (4 manuels de maintenance, l'article *Attention*) : texte par page, tableaux en Markdown, images et figures vectorielles extraites en PNG, OCR des images riches en texte, tableaux de dépannage. Base : 197 passages, 19 tableaux, 73 figures, 28 symptômes de dépannage | `rag/extraction.py`, `rag/depannage.py`, `indexer_tout.py` |
-| LlamaIndex, embeddings open source, PGVector | `PyMuPDFReader` et `SentenceSplitter` de LlamaIndex ; embeddings `nomic-embed-text` (Ollama) ; `PGVectorStore` dans PostgreSQL 16 (Docker), table `data_chunks` ; recherche hybride vecteurs + plein texte | `rag/indexation.py`, `rag/modeles.py`, `rag/recherche.py`, `docker-compose.yml` |
-| CLIP et descriptions d'images indexées | CLIP `ViT-B-32` (open_clip) : 44 images dans `data_images_clip`, recherche par photo ; chaque figure décrite en français par `qwen3-vl:2b-instruct` et indexée avec sa légende (73 nœuds `image`) | `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py` |
+| Document avec texte, images et tableaux | 32 documents, 187 pages : 4 manuels réels de maintenance, l'article *Attention*, 27 documents fictifs. Texte par page, tableaux en Markdown, images et figures vectorielles extraites en PNG, OCR des images riches en texte, tableaux de dépannage. Base (lue le 26/12/2026) : 278 passages, 154 tableaux, 52 figures décrites et 29 extraits OCR, 163 lignes de dépannage | `rag/extraction.py`, `rag/depannage.py`, `indexer_tout.py` |
+| LlamaIndex, embeddings open source, PGVector | `PyMuPDFReader` et `SentenceSplitter` de LlamaIndex ; embeddings `nomic-embed-text` (Ollama) ; `PGVectorStore` dans PostgreSQL 16 (Docker), table `data_chunks` (676 lignes) ; recherche hybride vecteurs + plein texte, filtrée par profil | `rag/indexation.py`, `rag/modeles.py`, `rag/recherche.py`, `docker-compose.yml` |
+| CLIP et descriptions d'images indexées | CLIP `ViT-B-32` (open_clip) : 52 images dans `data_images_clip`, recherche par photo ; chaque figure décrite en français par `qwen3-vl:2b-instruct` et indexée avec sa légende (52 nœuds `image`, plus 29 extraits OCR) | `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py` |
 | RAG avec Qwen via Ollama | `qwen3-vl:2b-instruct` via Ollama (`ChatOllama`) : rédaction à partir des extraits, citations `[manuel, p. N]`, garde-fou sur les valeurs ; mode « RAG classique » disponible | `rag/agent.py` (`repondre_rag`), `rag/garde_fou.py` |
-| Streamlit : chargement du PDF, questions et réponses | Paramètres : « Ajouter un document (PDF) » puis « Indexer ce document » ; conversation avec sources, figures et durées ; recherche par image | `app.py`, captures 04 à 08 |
+| Streamlit : chargement du PDF, questions et réponses | Connexion ; Paramètres : « Ajouter un document (PDF) » puis « Indexer ce document » (compte responsable) ; conversation avec sources, figures et durées ; recherche par image ; tout passe par l'API | `app.py`, `api/`, captures 04 à 13 |
 | Agent LangChain : choix d'outils, interrogation de l'index, contexte | `create_agent` : le modèle choisit 1 outil sur 4 (`chercher_panne`, `chercher_valeur`, `chercher_procedure`, `chercher_figure`), chacun interroge l'index PGVector ; mémoire par conversation (`InMemorySaver`), anciens appels d'outils retirés pour tenir dans 4 096 tokens ; secours par le code si le choix manque ou est incohérent | `rag/agent.py` (`AgentMaintiDoc`) |
 
 Dernières évolutions : l'agent LangChain choisit l'outil, le routage par le code sert de **secours** (sur
@@ -89,23 +107,56 @@ Question (+ photo) ──► traduction + glossaire FR→EN ──► code : pho
 | API | FastAPI + uvicorn, jetons JWT (PyJWT, HS256), mots de passe hachés (bcrypt) |
 | Interface | Streamlit, cliente de l'API (httpx) |
 
-## Installation
+## Installation depuis une machine vide
+
+Prérequis : Git, [uv](https://docs.astral.sh/uv/), Docker Desktop et [Ollama](https://ollama.com). 8 Go de RAM
+suffisent ; pas de GPU.
+
+**1. Code, modèles, base et dépendances**
 
 ```bash
+git clone https://github.com/hejury/MaintiDoc_RAG_Agentique.git
+cd MaintiDoc_RAG_Agentique
 ollama pull qwen3-vl:2b-instruct
 ollama pull nomic-embed-text
-docker compose up -d                       # PGVector sur 127.0.0.1:5434
-uv sync                                    # ou uv add ... (voir pyproject.toml)
-copy .env.example .env                     # puis remplir MAINTIDOC_JWT_SECRET et les MAINTIDOC_MDP_*
-uv run playwright install chromium         # seulement pour scripts/captures.py (dépendance de développement)
+docker compose up -d                       # PostgreSQL 16 + PGVector sur 127.0.0.1:5434
+uv sync                                    # environnement Python (.venv) et dépendances
 ```
 
-Lancer l'API, puis l'interface (deux terminaux) :
+**2. Fichier `.env`** (jamais versionné)
+
+```bash
+copy .env.example .env                     # Windows ; « cp » sous Linux ou macOS
+uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Coller la valeur affichée dans `MAINTIDOC_JWT_SECRET`, puis choisir les trois mots de passe `MAINTIDOC_MDP_MOTEURS`,
+`MAINTIDOC_MDP_POMPES` et `MAINTIDOC_MDP_RESPONSABLE` (8 à 72 caractères). Sans secret, l'API ne démarre pas.
+
+**3. Base vectorielle** : l'une des deux façons.
+- Restaurer la base remise séparément (voir [Livrer la base vectorielle](#livrer-la-base-vectorielle)) :
+  `docker exec -i rag-pgvector psql -U rag -d ragdb < ragdb_manuels.sql`
+- Ou indexer : placer les 4 manuels réels dans `data/pdf/` ([liens](#manuels-utilisés)) ; les 27 documents fictifs
+  et l'article *Attention* sont déjà dans le dépôt. Puis `uv run python indexer_tout.py` : environ une heure ;
+  les descriptions des figures sont relues dans `data/descriptions.json`.
+
+**4. Lancer l'API, puis l'interface** (deux terminaux)
 
 ```bash
 uv run python -m api                                  # API : http://127.0.0.1:8000 (documentation : /docs)
 uv run streamlit run app.py --server.port 8502        # interface : http://127.0.0.1:8502
 ```
+
+Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de passe choisi dans `.env`.
+
+**5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
+
+```bash
+uv run pytest -m "not modele"              # tests rapides : 84 tests, environ 2 min, aucun appel au modèle de rédaction
+uv run pytest -m modele                    # tests longs : 3 questions au vrai modèle à travers l'API, environ 3 min
+```
+
+Pour les captures seulement : `uv run playwright install chromium`, puis `uv run python scripts/captures.py`.
 
 ## Manuels utilisés
 
@@ -443,7 +494,7 @@ son `element_id`, un document par son `document_id`.
 - Les erreurs sont claires et sans détail interne (500 : « Erreur interne du serveur. »). Le journal note la
   route, le code, la durée et l'identifiant, jamais la question ni la photo ; la photo n'est pas gardée.
 
-**Tests.** `uv run pytest` lance 80 tests :
+**Tests.** `uv run pytest` lance 87 tests (détail et résultats : [docs/tests_etape1.md](docs/tests_etape1.md)) :
 - les 41 tests d'accès ;
 - 36 tests de l'API (`tests/test_api.py`), avec un faux modèle (vraie recherche filtrée par profil, aucune
   rédaction) :
@@ -453,15 +504,16 @@ son `element_id`, un document par son `document_id`.
   - PDF, figure et document interdits, conversation d'un autre utilisateur ;
   - ajout refusé à un technicien, fichiers invalides ou trop grands ;
   - une génération à la fois, délai maximal, erreur interne, journaux ;
+- 7 tests sur les réponses qui recopient le manuel (`tests/test_recopie.py`, cas réel ci-dessous) ;
 - 3 questions au vrai modèle à travers l'API (`tests/test_api_modele.py`, `uv run pytest -m modele`, environ
-  5 min ; `-m "not modele"` les exclut). Ces tests vérifient les droits et la forme de la réponse, pas un texte
+  3 min ; `-m "not modele"` les exclut). Ces tests vérifient les droits et la forme de la réponse, pas un texte
   attendu :
 
 | Compte | Question | Réponse réelle (relue) | Durée |
 |---|---|---|---|
-| tech.moteurs | Quantité d'huile, carcasse 210TY | Table 2-1 [MN414, p. 11] recopiée ; l'affichage écrit la ligne 210TY (2.0 à 2.5 quarts) | 190 s (chargement compris) |
-| tech.moteurs | Le moteur ne démarre pas | lignes de dépannage traduites [MN403, p. 14], [MTR207, p. 3]… et consigne de sécurité | 43 s |
-| tech.pompes | Intervalle de regraissage du MTR207 | « Je ne trouve pas cette information dans les manuels. » ; aucune source moteur | 59 s |
+| tech.moteurs | Quantité d'huile, carcasse 210TY | Table 2-1 et page recopiées par le modèle ; le code écrit la ligne 210TY (2.0 à 2.5 quarts) [MN414, p. 11] | 124 s (chargement compris) |
+| tech.moteurs | Le moteur ne démarre pas | lignes de dépannage traduites [MN403, p. 14], [MTR207, p. 3]… et consigne de sécurité | 34 s |
+| tech.pompes | Intervalle de regraissage du MTR207 | « Je ne trouve pas cette information dans les manuels. » ; aucune source moteur | 30 s |
 
 ![Page de connexion](docs/captures/11_connexion.png)
 
@@ -473,8 +525,11 @@ son `element_id`, un document par son `document_id`.
 
 ![Réponse après connexion](docs/captures/13_reponse_connecte.png)
 
-*Après connexion avec `tech.moteurs` : la bonne valeur (2,0 à 2,5 quarts, Table 2-1), puis un passage de MN403
-sans rapport, recopié par le modèle. C'est la sortie réelle, non corrigée.*
+*Après connexion avec `tech.moteurs` : la réponse courte, la source [MN414, p. 11] et la ligne 210TY de la
+Table 2-1 (2,0 à 2,5 quarts). Le modèle avait recopié tout le tableau, puis la page autour. Le code retire
+maintenant ce qui suit un séparateur de page et les blocs de 3 lignes ou plus recopiés d'un extrait, sauf les
+étapes d'une procédure (`rag.agent.sans_recopie`). Quand il ne reste rien d'utile, il écrit la ligne du tableau
+qui porte la référence demandée, sinon il montre l'extrait. La consigne du modèle n'a pas changé.*
 
 ## Utilisation
 
@@ -490,6 +545,8 @@ sans rapport, recopié par le modèle. C'est la sortie réelle, non corrigée.*
 | `scripts/metadonnees.py` | Métadonnées de `data/corpus/documents.json`, contexte et nouveaux embeddings sur les lignes déjà indexées |
 | `tests/test_acces.py` | Tests des droits d'accès : `uv run pytest` |
 | `tests/test_api.py`, `tests/test_api_modele.py` | Tests de l'API (faux modèle) et 3 questions au vrai modèle |
+| `tests/test_recopie.py` | Réponses qui recopient le manuel : blocs retirés, procédures gardées |
+| `docs/tests_etape1.md` | Rapport de tests de l'étape 1 (livrable L1.6) |
 | `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
 | `app.py` | Interface, cliente de l'API : `uv run streamlit run app.py --server.port 8502` (l'API doit tourner) |

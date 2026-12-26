@@ -1,4 +1,8 @@
-# Note technique — MaintiDoc, partie 1 : RAG agentique multimodal
+# Note technique — MaintiDoc : RAG agentique multimodal
+
+Les sections 1 à 8 décrivent la partie 1 (5 PDF). La section 9 décrit l'étape 1 de la feuille de route : corpus
+de 32 documents, droits d'accès, versions et API. Les commandes, les tableaux de résultats et les captures sont
+dans le [README](README.md) et dans [docs/tests_etape1.md](docs/tests_etape1.md).
 
 ## 1. Objectif
 
@@ -463,7 +467,75 @@ Recherche : 6 à 18 s, jusqu'à 57 s au premier appel ou après un secours (char
 rédaction (panne, figure, hors sujet, équipement) : 6 à 28 s, 52 à 57 s quand le secours relance la recherche (7, N3). Réponses rédigées : 50 à 116 s (médiane 60 s), plus
 lentes qu'à l'étape précédente (23 à 38 s de rédaction) à cause de l'appel de choix et de `repeat_penalty` 1,15.
 
-## 9. Limites observées
+## 9. Étape 1 : corpus, droits, versions et API
+
+### Corpus fictif (`scripts/generer_corpus.py`)
+
+Les manuels réels ne peuvent pas être publiés et ne sont que 4. Les 27 documents fictifs sont générés par du code,
+à partir de fiches (référence, version, fabricant inventé, valeurs) : le contenu est connu d'avance, ce qui permet
+d'écrire des questions dont la réponse et la page sont sûres (K1 à K10). Ils reprennent les difficultés des vrais
+manuels : tableaux de caractéristiques, tableaux de dépannage, voyants et codes d'alarme, figures, et une même
+référence (MTR205) en deux versions qui diffèrent sur une seule valeur. Leur limite : ils sont courts (2 à 3 pages)
+et réguliers, donc plus faciles que les vrais manuels.
+
+### Métadonnées : une seule source (`data/corpus/documents.json`, `rag/documents.py`)
+
+Les métadonnées d'un document (identifiant, titre, version, famille, modèle, groupes autorisés) ne sont écrites
+qu'une fois, puis recopiées sur chaque ligne de la base à l'indexation. Ainsi le filtre d'accès et la citation
+ne dépendent que de la ligne trouvée, sans jointure. L'`element_id` est une empreinte du contenu : il reste le même
+d'une indexation à l'autre, ce qui permet de désigner une figure dans l'API sans exposer son chemin. Deux pièges
+rencontrés : LlamaIndex réécrit la clé `document_id` à partir du document parent (corrigé par la relation
+`SOURCE`), et les nouvelles clés ne doivent pas entrer dans l'embedding, sinon tous les vecteurs changent.
+
+La ligne de contexte (« Reference | Version | Equipment | Section ») placée en tête de chaque passage et tableau
+rattache un tableau sans titre à son document : K6, K7 et K9 entrent dans les 50 premiers résultats. En
+contrepartie, elle répète les mêmes mots partout et fait baisser 6 questions ; ce compromis a été mesuré, pas réglé.
+
+### Droits d'accès : filtre dans la requête (`rag/acces.py`)
+
+Filtrer après le classement aurait deux défauts : un technicien recevrait moins de résultats (ceux des autres
+documents prennent les premières places), et un document interdit pourrait influencer la réponse par un cache ou
+par le vocabulaire du contrôle de pertinence. Le filtre est donc une condition `WHERE` sur `allowed_groups`,
+placée avant le `ORDER BY` de chaque requête : vectorielle, plein texte, CLIP, dépannage, vocabulaire, liste des
+documents, ouverture d'un PDF ou d'une image. Pour cela, la recherche vectorielle passe par une requête SQL écrite
+à la main au lieu du retriever LlamaIndex (rangs des 25 questions identiques avant et après ce changement). Un
+document interdit est traité comme un document qui n'existe pas : même message, même code 404, pour ne pas
+révéler son existence.
+
+### Versions
+
+Le libellé « MTR205 v2 » n'apparaît que si la référence existe en plusieurs versions, pour ne pas alourdir les
+autres citations. Une citation sans version qui peut désigner deux documents est retirée plutôt que devinée. Quand
+la question ne précise pas l'édition, le code compare les lignes des deux versions (même texte aux nombres près)
+parmi les plus proches de la question : si les nombres diffèrent, il montre les deux valeurs et demande l'édition,
+sans appeler le modèle.
+
+### API et authentification (`api/`)
+
+- **Profil** : le serveur ne croit que le jeton qu'il a signé, et il vérifie encore que le profil du jeton est celui
+  du compte.
+- **Conversations** : elles sont rangées par utilisateur. La mémoire de l'agent est indexée par (profil,
+  utilisateur, conversation) et effacée quand la conversation est supprimée.
+- **Une génération à la fois** : la machine n'a pas la mémoire de deux modèles en parallèle. Un verrou est rendu
+  par le travail lui-même ; après un délai dépassé (504), la génération suivante attend donc la vraie fin de la
+  précédente au lieu de surcharger Ollama.
+- **Affichage** : le bloc de réponse est mis en forme par l'API, avec le code de `rag/affichage.py` déjà utilisé.
+  L'interface garde ainsi exactement le même affichage sans lire la base ni les fichiers.
+- **Comptes** : les comptes de démonstration et le secret viennent de `.env`. Cela suffit en local ; un
+  déploiement demanderait une base de comptes, HTTPS et un secret hors du poste.
+
+### Réponses qui recopient le manuel (`rag.agent.sans_recopie`)
+
+Le modèle 2B recopie parfois un tableau entier puis la page qui l'entoure, ou ajoute une autre page après un
+séparateur. Sans changer sa consigne, le code retire :
+- tout ce qui suit une ligne de séparation (tirets, étoiles, saut de page) ;
+- les blocs de 3 lignes ou plus qui se trouvent tels quels dans un extrait.
+
+Les étapes numérotées ou à puces sont gardées : une procédure recopiée reste une réponse. S'il ne reste rien
+d'utile, la réponse devient la ligne du tableau qui porte la référence demandée, écrite par le code, sinon
+l'extrait du manuel. Le seuil de 3 lignes laisse passer une courte citation.
+
+## 10. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
   remplacé par le code), mais la rédaction reste peu fiable : valeur fausse (5), tableau recopié (9), réponse générale (C1, C6),
@@ -477,8 +549,11 @@ lentes qu'à l'étape précédente (23 à 38 s de rédaction) à cause de l'appe
   l'élément demandé (question 5) ; il ne vérifie les citations que si l'extrait cité ne contient aucun nombre.
 - **OCR** : seules les images d'au moins 40 mots sont lues ; la mise en page des tableaux est perdue.
 - **Mémoire et vitesse** : 8 Go de RAM sans GPU ; les modèles Ollama doivent être déchargés avant CLIP ou l'OCR.
+- **Étape 1** : les documents fictifs sont plus réguliers que les vrais manuels ; la ligne de contexte fait baisser
+  6 questions ; les comptes et les conversations de l'API sont en mémoire (perdus au redémarrage) ; un passage
+  recopié de moins de 3 lignes reste dans la réponse.
 
-## 10. Améliorations possibles
+## 11. Améliorations possibles
 
 - Pertinence : compter un terme absent comme bloquant seulement s'il est absent de tout le corpus ; ne pas refuser
   une question qui déclenche la demande d'équipement.
