@@ -1,0 +1,141 @@
+# MaintiDoc — Note de cadrage (livrable L1.1)
+
+## 1. Problématique
+
+> **À compléter par Hajar.**
+
+## 2. Objectifs et utilisateurs
+
+**Utilisateurs** : les techniciens de maintenance sur le terrain (moteurs électriques, pompes), puis leurs
+responsables, qui valident les interventions.
+
+**Objectifs** :
+
+- trouver vite une information dans les manuels : une valeur (quantité de graisse, couple, dégagement), une
+  procédure, un schéma ;
+- aider au dépannage : à partir d'un symptôme décrit en français, montrer les causes possibles et les
+  vérifications indiquées par le manuel, avec la consigne de sécurité ;
+- toujours donner la source (`[manuel, p. N]`) et l'extrait du manuel, pour que le technicien vérifie ;
+- dire « Je ne trouve pas cette information dans les manuels » plutôt qu'inventer.
+
+## 3. Périmètre
+
+| Inclus | Exclu |
+|---|---|
+| Questions en français sur des manuels en anglais | Pilotage ou commande d'une machine |
+| Texte, tableaux et figures des PDF | Diagnostic garanti : l'outil aide, le technicien décide |
+| Recherche par photo parmi les figures des manuels | Création d'un ticket ou d'un ordre de travail sans validation humaine |
+| Lignes des tableaux de dépannage et consignes de sécurité | Documents sans droit d'usage |
+| Ajout d'un PDF depuis l'interface | Réponse hors des manuels (connaissances générales du modèle) |
+
+## 4. Corpus
+
+Moteurs électriques et pompes.
+
+- **Aujourd'hui** : 5 PDF, 115 pages : 3 manuels Baldor (moteurs AC, immergeables, submersibles), 1 manuel
+  Pentair Berkeley (pompe centrifuge) et l'article *Attention Is All You Need* (document de départ de l'activité).
+  Base : 197 passages, 19 tableaux, 73 figures, 28 symptômes de dépannage.
+- **Objectif** : 30 à 50 documents du même domaine, avec leurs droits d'usage vérifiés.
+
+## 5. Architecture
+
+### Existant (activité Classroom, partie 1)
+
+```mermaid
+flowchart LR
+    PDF["PDF des manuels"] --> EXT["Extraction<br/>LlamaIndex + PyMuPDF"]
+    EXT --> TXT["Texte et tableaux"]
+    EXT --> IMG["Images et figures"]
+    TXT --> EMB["Embeddings<br/>nomic-embed-text"]
+    IMG --> DESC["Descriptions<br/>qwen3-vl 2B"]
+    IMG --> CLIP["Vecteurs CLIP"]
+    DESC --> EMB
+    EMB --> PG[("PostgreSQL + PGVector")]
+    CLIP --> PG
+    UI["Streamlit"] --> AG["Agent LangChain<br/>4 outils + secours"]
+    AG --> PG
+    AG --> LLM["qwen3-vl 2B<br/>via Ollama"]
+    AG --> UI
+```
+
+### Cible finale (feuille de route, à venir)
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        WEB["Interface web"]
+        AUTRE["Autres clients"]
+    end
+    subgraph Serveur
+        API["API FastAPI<br/>authentification"]
+        DROITS["Droits d'accès<br/>par document"]
+        GRAPHE["Agent LangGraph"]
+        MCP["Outils MCP"]
+    end
+    subgraph DONNEES["Données"]
+        PG[("PGVector<br/>30 à 50 documents")]
+        JOURNAL[("Journal des questions")]
+    end
+    LLM["Modèle fine-tuné<br/>maintenance"]
+    HUMAIN["Validation humaine"]
+    TICKET["Ticket de maintenance"]
+    WEB --> API
+    AUTRE --> API
+    API --> DROITS
+    DROITS --> GRAPHE
+    GRAPHE --> MCP
+    MCP --> PG
+    GRAPHE --> LLM
+    API --> JOURNAL
+    GRAPHE --> HUMAIN
+    HUMAIN --> TICKET
+```
+
+## 6. Flux de données : de l'ajout d'un PDF à la réponse
+
+1. **Ajout** : le PDF est chargé dans l'interface (« Ajouter un document ») ou placé dans `data/pdf/`.
+2. **Extraction** : texte par page, tableaux en Markdown, images et figures en PNG avec leur légende ; lecture
+   OCR des images riches en texte ; tableaux de dépannage découpés en lignes « cause → vérification ».
+3. **Enrichissement** : chaque figure est décrite en français par le modèle de vision ; les lignes de dépannage et
+   les consignes de sécurité sont traduites une fois (opus-mt-en-fr), l'original est gardé.
+4. **Indexation** : embeddings du texte, des tableaux et des descriptions dans PGVector ; vecteurs CLIP des
+   images ; index plein texte.
+5. **Question** : le technicien écrit en français, avec une photo s'il le souhaite. La question est traduite en
+   anglais avec un glossaire de maintenance.
+6. **Contrôles avant le modèle** : équipement à préciser (« moteur ou pompe ? ») ; question hors des manuels
+   refusée.
+7. **Agent** : le modèle choisit un outil (panne, valeur, procédure, figure) qui interroge l'index ; le code
+   prend le relais si le choix manque ou est incohérent.
+8. **Réponse** : réponse courte, source `[manuel, p. N]`, extrait du manuel ; contrôle des valeurs chiffrées et
+   des citations ; si une valeur n'est pas dans les extraits, l'extrait du manuel est montré à la place.
+
+## 7. Choix techniques et raisons
+
+| Choix | Raison |
+|---|---|
+| **PGVector** plutôt que Qdrant | Imposé par l'activité Classroom ; une seule base PostgreSQL pour les vecteurs, le texte intégral et les métadonnées, déjà connue et facile à sauvegarder (`pg_dump`). |
+| **Modèle 2B** (`qwen3-vl:2b-instruct`) | PC de 8 Go de RAM sans GPU : un modèle plus grand ne tient pas en mémoire avec CLIP et la base, ou prend plusieurs minutes par réponse. Comparé à `qwen2.5:3b` et `qwen3:4b-instruct` : pas meilleur sur ce PC. |
+| Modèles open source locaux (Ollama) | Les documents ne quittent pas la machine ; pas de coût par requête. |
+| LlamaIndex pour l'ingestion, LangChain pour l'agent | Demandés par l'énoncé ; chacun utilisé là où il est le plus simple. |
+| `nomic-embed-text`, CLIP ViT-B-32 | Embeddings ouverts, légers, utilisables sur CPU. |
+| `opus-mt-en-fr` pour la traduction du dépannage | Modèle dédié à la traduction, plus fiable que le modèle 2B ; consignes de sécurité relues à la main. |
+
+## 8. Risques et mesures
+
+| Risque | Mesures |
+|---|---|
+| **Réponse fausse** (valeur, page) | Source et extrait du manuel toujours affichés ; contrôle des valeurs chiffrées ; refus hors sujet ; « vérifiez la valeur dans l'extrait » ; scores mesurés sur des questions écrites à l'avance (24 anciennes : 16 justes, 4 partielles, 4 fausses). Aucune action sans validation humaine. |
+| **Traduction fausse** | Texte original toujours affiché sous la traduction ; traduction rejetée si un nombre change ; consignes de sécurité relues à la main ; liste à relire dans `docs/traductions_a_verifier.md`. |
+| **Droits des documents** | Seul l'article *Attention* est versionné ; les manuels et la base complète ne sont pas publiés. À faire : vérifier les droits de chaque document du corpus cible, droits d'accès par document dans l'API. |
+| **Données personnelles** | Aucune donnée personnelle dans les manuels ; tout reste en local. À faire : ne garder dans le journal que ce qui est nécessaire, sans nom de technicien, et fixer une durée de conservation. |
+| **Injection de prompt** (texte caché dans un PDF ou une question) | Le texte des documents est traité comme des données, pas comme des consignes ; un seul appel d'outil par question ; pas d'outil qui agit sur le monde. À faire : filtrer les documents à l'ajout et tester des attaques connues. |
+
+## 9. Planning
+
+| Étape | Contenu | État |
+|---|---|---|
+| Activité Classroom, partie 1 | RAG agentique multimodal : extraction, PGVector, CLIP, Qwen via Ollama, Streamlit, agent LangChain | **Terminée**, avec limites connues |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **En cours** |
+| Étape 2 | Fine-tuning d'un modèle sur des documents de maintenance | À venir |
+| Étape 3 | Agent LangGraph et outils MCP | À venir |
+| Étape 4 | Clients, sécurité, déploiement | À venir |
