@@ -1,19 +1,22 @@
-"""Étape 5 — Interface Streamlit de MaintiDoc.
+"""Étape 5 — Interface Streamlit de MaintiDoc, cliente de l'API (api/).
 
-Lancer :  uv run streamlit run app.py --server.port 8502
+Lancer :  uv run python -m api                                 (API sur http://127.0.0.1:8000)
+          uv run streamlit run app.py --server.port 8502      (interface)
+
+L'interface n'appelle que l'API, avec le jeton reçu à la connexion : aucun accès direct à la base, aux
+modèles ni aux fichiers. Le profil vient du jeton ; il n'est jamais envoyé par l'interface.
 """
 import html
+import os
+import time
 import uuid
 
-import pymupdf
+import httpx
 import streamlit as st
 import streamlit.components.v1 as components
 
-from rag import config
-from rag.acces import MENTION, PROFILS, DocumentIntrouvable, chemin_image, chemin_pdf
-from rag.affichage import reponse_html
-from rag.documents import libelle
-from rag.recherche import citation
+API = os.getenv("MAINTIDOC_API_URL", "http://127.0.0.1:8000").rstrip("/")
+DELAI_API = 330              # secondes : un peu plus que le délai maximal d'une génération côté API
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 
@@ -119,6 +122,16 @@ footer, #MainMenu { display: none; }
 .resultat span { font-size: 12px; color: #72243E; }
 .barre { height: 6px; background: #fff; border-radius: 999px; margin: 6px 0 2px; }
 .barre div { height: 6px; background: #111; border-radius: 999px; }
+.st-key-connexion { background: #fff; border-radius: 18px; padding: 30px 32px !important; max-width: 430px;
+    margin: 9vh auto 0; }
+.st-key-connexion h2 { font-size: 26px; font-weight: 500; margin: 6px 0 4px; padding: 0; }
+.st-key-connexion [data-testid="stForm"] { border: none; padding: 0; }
+.st-key-connexion [data-testid="stFormSubmitButton"] button { border-radius: 999px; background: #111; color: #fff;
+    border: 1px solid #111; width: 100%; }
+.st-key-connexion [data-testid="stFormSubmitButton"] button:hover { background: #72243E; border-color: #72243E; }
+.st-key-connexion input { border-radius: 10px; }
+.compte { font-size: 13.5px; margin: 2px 0 8px; }
+.compte b { display: block; font-size: 14.5px; }
 [data-testid="stChatInput"], [data-testid="stChatInput"] > div { border-radius: 26px !important; background: #fff !important; border: 1px solid #111 !important; }
 [data-testid="stChatInput"] textarea { background: #fff !important; font-size: 16px; }
 [data-testid="stChatInputSubmitButton"] { background: #111 !important; border-radius: 50%; color: #fff; }
@@ -130,67 +143,182 @@ ICONE = ('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F
          '<path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 9h1M9 13h6M9 17h6"/></svg>')
 
 
-@st.cache_resource(show_spinner="Chargement de l'assistant…")
-def charger_agent():
-    from rag.agent import AgentMaintiDoc
-    return AgentMaintiDoc()
+# ---------- Appels à l'API ----------
+class ErreurAPI(Exception):
+    """Erreur renvoyée par l'API, avec son message pour l'utilisateur."""
+
+
+def jeton():
+    return st.session_state.get("jeton")
+
+
+SANS_JETON = "-"
+
+
+def appeler(methode, chemin, jeton_=None, **options):
+    """Requête à l'API avec le jeton de la session (ou celui donné ; SANS_JETON pour /auth/login et /health).
+    401 : session terminée, retour à la page de connexion."""
+    utilise = jeton_ or jeton()
+    entetes = {"Authorization": f"Bearer {utilise}"} if utilise and utilise != SANS_JETON else {}
+    try:
+        reponse = httpx.request(methode, API + chemin, headers=entetes, timeout=DELAI_API, **options)
+    except httpx.HTTPError:
+        raise ErreurAPI("L'API MaintiDoc ne répond pas : lancez-la avec « uv run python -m api ».") from None
+    if reponse.status_code == 401 and jeton_ is None and jeton():
+        oublier_session("Votre session a expiré : reconnectez-vous.")
+        st.rerun()
+    if reponse.status_code >= 400:
+        try:
+            detail = reponse.json().get("detail")
+        except ValueError:
+            detail = None
+        raise ErreurAPI(detail if isinstance(detail, str) else f"Erreur de l'API ({reponse.status_code}).")
+    return reponse
+
+
+# Les caches ont le jeton dans leur clé : un utilisateur ne reçoit jamais le résultat d'un autre.
+@st.cache_data(ttl=60, show_spinner=False)
+def liste_manuels(jeton_):
+    """Documents indexés visibles par l'utilisateur : {document_id: fiche (libellé, titre, pages, comptes)}."""
+    try:
+        return {d["document_id"]: d for d in appeler("GET", "/documents", jeton_).json()}
+    except ErreurAPI:
+        return {}
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def modeles_utilises():
+    try:
+        return appeler("GET", "/health", SANS_JETON).json()["modeles"]
+    except (ErreurAPI, KeyError):
+        return {}
+
+
+def image_permise(figure):
+    """Octets de l'image d'une figure, si l'API la donne à cet utilisateur (sinon None : interdite ou absente)."""
+    cache = st.session_state.setdefault("images", {})
+    if figure["element_id"] not in cache:
+        try:
+            cache[figure["element_id"]] = appeler("GET", figure["url"]).content
+        except ErreurAPI:
+            cache[figure["element_id"]] = None
+    return cache[figure["element_id"]]
+
+
+def libelle(document_id):
+    fiche = liste_manuels(jeton()).get(document_id)
+    return fiche["libelle"] if fiche else document_id
+
+
+def indexer_document(pdf, decrire):
+    """Envoie le PDF à l'API (profil responsable) et affiche l'avancement de son indexation."""
+    try:
+        suivi = appeler("POST", "/documents", files={"pdf": (pdf.name, pdf.getvalue(), "application/pdf")},
+                        data={"decrire": "true" if decrire else "false"}).json()
+    except ErreurAPI as erreur:
+        st.error(str(erreur))
+        return
+    with st.status("Indexation en cours…", expanded=True) as statut:
+        vues = 0
+        while True:
+            for etape in suivi["etapes"][vues:]:
+                statut.write(etape)
+            vues = len(suivi["etapes"])
+            if suivi["statut"] != "en cours":
+                break
+            time.sleep(2)
+            suivi = appeler("GET", f"/indexations/{suivi['indexation_id']}").json()
+        if suivi["statut"] != "terminée":
+            statut.update(label="L'indexation a échoué.", state="error")
+            return
+        r = suivi.get("resultat") or {}
+        statut.update(label=f"{pdf.name} indexé : {r.get('passages', 0)} passages, {r.get('tableaux', 0)} tableaux, "
+                            f"{r.get('images', 0)} figures", state="complete")
+    liste_manuels.clear()                    # les autres manuels restent dans l'index
+    st.rerun()
 
 
 TOUS = "Tous les manuels"
 
 
-def profil_actif():
-    """Profil de démonstration choisi dans les paramètres (None : aucun document accessible)."""
-    return st.session_state.get("profil")
-
-
-# Les caches dépendent du profil : il fait partie de leur clé, un profil ne reçoit jamais le résultat d'un autre.
-@st.cache_data(ttl=60, show_spinner=False)
-def liste_manuels(profil):
-    """Manuels indexés visibles par le profil et leurs statistiques : {nom du PDF: {"texte": n, …}}."""
-    from rag.indexation import manuels_indexes
-    return manuels_indexes(profil)
-
-
-@st.cache_data(show_spinner=False)
-def infos_pdf(source, profil):
-    """Titre et nombre de pages d'un manuel, lus dans data/pdf, si le profil peut l'ouvrir."""
-    try:
-        doc = pymupdf.open(chemin_pdf(profil, source))
-    except DocumentIntrouvable:
-        return libelle(source), None
-    return (doc.metadata or {}).get("title") or libelle(source), doc.page_count
-
-
-def image_permise(figure):
-    """Chemin de l'image si le profil peut l'ouvrir (requête filtrée par profil), sinon None."""
-    try:
-        return str(chemin_image(profil_actif(), figure.get("chemin_image")))
-    except DocumentIntrouvable:
-        return None
-
-
 def manuel_choisi():
-    """Nom du PDF sélectionné dans les paramètres, ou None pour chercher dans tous les manuels visibles."""
+    """document_id du manuel sélectionné dans les paramètres, ou None pour chercher dans tous les manuels visibles."""
     choix = st.session_state.get("manuel", TOUS)
-    return None if choix == TOUS or choix not in liste_manuels(profil_actif()) else choix
+    return None if choix == TOUS or choix not in liste_manuels(jeton()) else choix
 
 
 MODES = ["Agent LangChain (secours par le code)", "RAG classique"]
+MODE_API = {MODES[0]: "agent", MODES[1]: "rag"}
 
 
-# ---------- Conversations (une par thread de l'agent) ----------
-# Chaque conversation appartient à un profil : la liste, l'affichage et la mémoire de l'agent (clé profil +
-# conversation) ne mélangent jamais deux profils. Changer de profil ouvre une nouvelle conversation.
+# ---------- Conversations ----------
+# Une conversation appartient à l'utilisateur connecté ; son identifiant est donné par l'API à la première
+# question. Se déconnecter supprime les conversations côté API (et la mémoire de l'agent).
 def _conversation_vide():
-    return {"titre": "Nouvelle conversation", "echanges": [], "profil": profil_actif()}
+    return {"titre": "Nouvelle conversation", "echanges": [], "api_id": None,
+            "utilisateur": st.session_state.get("identifiant")}
 
 
-if "conversations" not in st.session_state:
+def initialiser():
     premiere = str(uuid.uuid4())
-    st.session_state.update(conversations={premiere: _conversation_vide()},
-                            active=premiere, question=None, mode=MODES[0],
-                            page="assistant")
+    st.session_state.update(conversations={premiere: _conversation_vide()}, active=premiere, question=None,
+                            mode=st.session_state.get("mode", MODES[0]), page="assistant", manuel=TOUS, images={})
+
+
+def oublier_session(message=None):
+    for cle in ("jeton", "identifiant", "libelle_profil", "profil", "conversations", "active", "images"):
+        st.session_state.pop(cle, None)
+    liste_manuels.clear()
+    st.session_state.message_connexion = message
+
+
+def se_deconnecter():
+    for conv in st.session_state.get("conversations", {}).values():
+        if conv.get("api_id"):
+            try:
+                appeler("DELETE", f"/conversations/{conv['api_id']}")
+            except ErreurAPI:
+                pass
+    try:
+        appeler("POST", "/auth/logout")
+    except ErreurAPI:
+        pass
+    oublier_session("Vous êtes déconnecté.")
+
+
+# ---------- Page de connexion ----------
+def page_connexion():
+    _, milieu, _ = st.columns([1, 1.25, 1])
+    with milieu, st.container(key="connexion"):
+        st.markdown('<div class="logo"><b>Md</b> MaintiDoc</div><h2>Connexion</h2>'
+                    '<p style="color:#72243E;margin:0 0 14px">Assistant de maintenance sur vos manuels techniques.</p>',
+                    unsafe_allow_html=True)
+        if message := st.session_state.get("message_connexion"):
+            st.info(message)
+        with st.form("formulaire_connexion", border=False):
+            identifiant = st.text_input("Identifiant", placeholder="tech.moteurs, tech.pompes ou responsable")
+            mot_de_passe = st.text_input("Mot de passe", type="password")
+            envoyer = st.form_submit_button("Se connecter")
+        st.caption("Comptes de démonstration : chaque compte ne voit que les documents de son profil.")
+        if envoyer:
+            try:
+                donnees = appeler("POST", "/auth/login", SANS_JETON, json={"identifiant": identifiant.strip(),
+                                                                    "mot_de_passe": mot_de_passe}).json()
+            except ErreurAPI as erreur:
+                st.error(str(erreur))
+                return
+            st.session_state.update(jeton=donnees["access_token"], identifiant=donnees["identifiant"],
+                                    profil=donnees["profil"], libelle_profil=donnees["libelle_profil"],
+                                    message_connexion=None)
+            initialiser()
+            st.rerun()
+
+
+if not jeton():
+    page_connexion()
+    st.stop()
+if "conversations" not in st.session_state:
+    initialiser()
 
 
 SEUIL_RESSEMBLANCE = 0.75     # similarité CLIP minimale pour considérer qu'une photo correspond à une figure
@@ -207,12 +335,6 @@ def nouvelle_conversation(forcer=False):
     st.session_state.update(question=None, page="assistant")
 
 
-def changer_profil():
-    """Nouveau profil : nouvelle conversation, choix du manuel remis à « tous » (il peut être interdit)."""
-    st.session_state.manuel = TOUS
-    nouvelle_conversation(forcer=True)
-
-
 def ouvrir(identifiant):
     st.session_state.update(active=identifiant, page="assistant")
 
@@ -225,7 +347,7 @@ def questionner_figure(figure):
     """Depuis la recherche par image : poser une question sur la figure trouvée."""
     nouvelle_conversation()
     st.session_state.update(page="assistant",
-                            question=f"Explique la figure « {figure['legende'][:90]} » {citation(figure)}.")
+                            question=f"Explique la figure « {figure['legende'][:90]} » {figure['citation']}.")
 
 
 def choisir(question):
@@ -233,10 +355,10 @@ def choisir(question):
 
 
 conversation = st.session_state.conversations[st.session_state.active]
-if conversation.get("profil") != profil_actif():             # sécurité : jamais la conversation d'un autre profil
+if conversation.get("utilisateur") != st.session_state.identifiant:   # jamais la conversation d'un autre compte
     nouvelle_conversation(forcer=True)
     conversation = st.session_state.conversations[st.session_state.active]
-manuels = liste_manuels(profil_actif())
+manuels = liste_manuels(jeton())
 gauche, droite = st.columns([1, 3.4], gap="medium")
 
 # ---------- Colonne de gauche ----------
@@ -250,7 +372,7 @@ with gauche:
         st.markdown('<div class="titre-section">RÉCENTES</div>', unsafe_allow_html=True)
         with st.container(key="historique"):
             anciennes = [(i, c) for i, c in st.session_state.conversations.items()
-                         if c["echanges"] and c.get("profil") == profil_actif()]
+                         if c["echanges"] and c.get("utilisateur") == st.session_state.identifiant]
             if not anciennes:
                 st.markdown('<div class="aucune">Vos conversations apparaîtront ici.</div>', unsafe_allow_html=True)
             for identifiant, conv in anciennes:
@@ -260,24 +382,19 @@ with gauche:
 
         st.markdown('<div style="height:24px"></div>', unsafe_allow_html=True)
         with st.popover("⚙  Paramètres", width="stretch"):
-            st.selectbox("Profil", [None, *PROFILS], key="profil", on_change=changer_profil,
-                         format_func=lambda p: "Aucun profil" if p is None else PROFILS[p]["libelle"],
-                         help="Chaque profil ne voit que les documents de ses groupes. Changer de profil ouvre "
-                              "une nouvelle conversation.")
-            st.caption(MENTION)
+            st.markdown(f'<div class="compte"><b>{html.escape(st.session_state.libelle_profil)}</b>'
+                        f'Connecté : {html.escape(st.session_state.identifiant)}</div>', unsafe_allow_html=True)
+            st.button("Se déconnecter", key="deconnexion", on_click=se_deconnecter, width="stretch")
             st.markdown(f'<div class="titre-section">MANUELS INDEXÉS ({len(manuels)})</div>', unsafe_allow_html=True)
             if not manuels:
-                st.markdown('<div class="aucune">' + ("Aucun document : choisissez un profil." if profil_actif() is None
-                            else "Aucun manuel indexé pour le moment.") + '</div>', unsafe_allow_html=True)
+                st.markdown('<div class="aucune">Aucun manuel indexé pour le moment.</div>', unsafe_allow_html=True)
             cartes = []
-            for source, compte in manuels.items():
-                titre, nb_pages = infos_pdf(source, profil_actif())
-                pages = f" · {nb_pages} pages" if nb_pages else ""
-                chiffres = (f"{compte.get('texte', 0)} passages · {compte.get('tableau', 0)} tableaux · "
-                            f"{compte.get('image', 0)} figures")
+            for fiche in manuels.values():
+                pages = f" · {fiche['pages']} pages" if fiche.get("pages") else ""
+                chiffres = f"{fiche['passages']} passages · {fiche['tableaux']} tableaux · {fiche['figures']} figures"
                 cartes.append(f"""
 <div class="doc"><div class="carre">{ICONE}</div>
-  <div><p>{html.escape(libelle(source))}</p><span>{html.escape(titre[:48])}{pages}</span>
+  <div><p>{html.escape(fiche['libelle'])}</p><span>{html.escape(fiche['titre'][:48])}{pages}</span>
   <span>{chiffres}</span></div></div>""")
             if cartes:
                 st.markdown(f'<div class="manuels">{"".join(cartes)}</div>', unsafe_allow_html=True)
@@ -285,29 +402,21 @@ with gauche:
                          format_func=lambda choix: choix if choix == TOUS else libelle(choix),
                          help="Limite les réponses et la recherche par image à un seul manuel.")
             st.radio("Mode de réponse", MODES, key="mode")
-            st.caption(f"Rédaction : {config.LLM_TEXTE} · Vision : {config.LLM} · Traduction du dépannage : opus-mt-en-fr · Embeddings : {config.EMBED} "
-                       "· Base : PGVector")
+            m = modeles_utilises()
+            if m:
+                st.caption(f"Rédaction : {m['redaction']} · Vision : {m['vision']} · Traduction du dépannage : "
+                           f"{m['traduction']} · Embeddings : {m['embeddings']} · Base : {m['base']}")
             st.divider()
-            if profil_actif() != "responsable":
+            responsable = st.session_state.profil == "responsable"
+            if not responsable:
                 st.caption("L'ajout de documents est réservé au profil responsable.")
-            pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf",
-                                   disabled=profil_actif() != "responsable")
+            pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf", disabled=not responsable)
             decrire = st.checkbox("Décrire les images (plus lent)", value=True)
-            if pdf and pdf.name in manuels:
-                st.caption(f"{libelle(pdf.name)} est déjà indexé : seules ses lignes seront remplacées.")
-            if pdf and profil_actif() == "responsable" and st.button("Indexer ce document", width="stretch"):
-                config.DOSSIER_PDF.mkdir(parents=True, exist_ok=True)
-                chemin = config.DOSSIER_PDF / pdf.name
-                chemin.write_bytes(pdf.getvalue())
-                from rag.indexation import indexer_pdf
-                with st.status("Indexation en cours…", expanded=True) as statut:
-                    compte = indexer_pdf(chemin, decrire=decrire, progression=statut.write)
-                    statut.update(label=f"{libelle(pdf.name)} indexé : {compte['passages']} passages, "
-                                        f"{compte['tableaux']} tableaux, {compte['images']} figures",
-                                  state="complete")
-                liste_manuels.clear()                    # les autres manuels restent dans l'index
-                infos_pdf.clear()
-                st.rerun()
+            deja = next((f for f in manuels.values() if f["fichier"] == (pdf.name if pdf else None)), None)
+            if deja:
+                st.caption(f"{deja['libelle']} est déjà indexé : seules ses lignes seront remplacées.")
+            if pdf and responsable and st.button("Indexer ce document", width="stretch"):
+                indexer_document(pdf, decrire)
 
 
 # ---------- Zone de conversation ----------
@@ -316,23 +425,22 @@ def afficher(echange):
     st.markdown(f'<div class="q"><p>{html.escape(echange["question"])}{photo}</p></div>', unsafe_allow_html=True)
     if "reponse" not in echange:
         return
-    st.html(reponse_html(echange))
+    st.html(echange["affichage_html"])          # bloc mis en forme par l'API (rag/affichage.py)
     figures = echange.get("figures") or []
     if not figures:
         return
     # La figure la plus proche en grand ; les autres dans un volet fermé
-    titre = lambda f: f.get("titre_court") or f["legende"][:80]
-    figures = [f for f in figures if image_permise(f)]       # ouverture de l'image vérifiée pour le profil
+    figures = [f for f in figures if image_permise(f)]       # image donnée par l'API pour cet utilisateur
     if not figures:
         return
     principale, *autres = figures
-    st.image(image_permise(principale), caption=f"{titre(principale)} {citation(principale)}",
-             width="stretch", alt=titre(principale))
+    st.image(image_permise(principale), caption=f"{principale['titre']} {principale['citation']}",
+             width="stretch", alt=principale["titre"])
     if autres:
         with st.expander(f"Autres figures proches ({len(autres[:3])})"):
             for figure in autres[:3]:
-                st.image(image_permise(figure), caption=f"{titre(figure)} {citation(figure)}",
-                         width="stretch", alt=titre(figure))
+                st.image(image_permise(figure), caption=f"{figure['titre']} {figure['citation']}",
+                         width="stretch", alt=figure["titre"])
 
 
 def montrer_derniere_question():
@@ -354,17 +462,16 @@ def carte_figure(figure):
     st.image(chemin, width="stretch", alt=figure["legende"][:120])
     pourcentage = max(0, min(100, round(figure["score"] * 100)))
     st.html(f"""<div class="resultat"><b>{html.escape(figure['legende'][:90])}</b>
-<span>{html.escape(libelle(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
+<span>{html.escape(figure['libelle'])} · page {figure['page']} · ressemblance {pourcentage} %</span>
 <div class="barre"><div style="width:{pourcentage}%"></div></div></div>""")
     if figure.get("description"):
         with st.expander("Description"):
             st.caption(figure["description"])
-    st.button("Poser une question", key=f"q_{figure['chemin_image']}", on_click=questionner_figure,
+    st.button("Poser une question", key=f"q_{figure['element_id']}", on_click=questionner_figure,
               args=(figure,), width="stretch")
 
 
 def page_recherche_image():
-    from rag.recherche import figures_par_photo
     with st.container(key="page_image"):
         st.markdown("<h2>Recherche par image</h2><p style='color:#72243E'>Ajoutez une photo ou une capture : "
                     "MaintiDoc retrouve les figures des manuels qui lui ressemblent le plus (CLIP).</p>",
@@ -372,15 +479,16 @@ def page_recherche_image():
         photo = st.file_uploader("Photo à rechercher", type=["png", "jpg", "jpeg"], key="photo_recherche")
         if not photo:
             return
-        dossier = config.RACINE / "data" / "uploads"
-        dossier.mkdir(parents=True, exist_ok=True)
-        chemin = dossier / photo.name
-        chemin.write_bytes(photo.getvalue())
-
         source = manuel_choisi()
         perimetre = libelle(source) if source else "tous les manuels"
         with st.spinner(f"Comparaison avec les figures ({perimetre})…"):
-            resultats = figures_par_photo(chemin, k=3, source=source, profil=profil_actif())
+            try:
+                resultats = appeler("POST", "/recherche-image",
+                                    files={"photo": ("photo", photo.getvalue(), photo.type or "image/png")},
+                                    data={"k": "3", **({"document_id": source} if source else {})}).json()
+            except ErreurAPI as erreur:
+                st.error(str(erreur))
+                return
         if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
             st.warning("Aucune figure des manuels ne ressemble vraiment à cette photo. "
                        "Les plus proches sont affichées à titre indicatif.")
@@ -415,7 +523,7 @@ with droite:
         if not conversation["echanges"] and not question:
             st.markdown('<div class="accueil"><h2>Bonjour, comment puis-je vous aider ?</h2>'
                         + (f'<p>Posez une question sur {html.escape("le manuel " + libelle(manuel_choisi()) if manuel_choisi() else "vos manuels")}, procédures et schémas, ou utilisez la recherche par image.</p>'
-                           if profil_actif() else '<p>Choisissez d\'abord un profil dans ⚙ Paramètres : sans profil, aucun document n\'est accessible.</p>')
+                           if manuels else '<p>Aucun manuel n\'est accessible avec ce compte.</p>')
                         + '</div>', unsafe_allow_html=True)
             with st.container(key="suggestions"):
                 for colonne, (nom_bouton, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
@@ -430,14 +538,15 @@ with droite:
             st.session_state.question = None
             afficher({"question": question})
             with st.status("MaintiDoc consulte la documentation…") as statut:
-                if st.session_state.mode == MODES[0]:
-                    resultat = charger_agent().demander(question, st.session_state.active, source=manuel_choisi(),
-                                                        profil=profil_actif())
-                else:
-                    from rag.agent import repondre_rag
-                    resultat = {**repondre_rag(question, source=manuel_choisi(), profil=profil_actif()),
-                                "outils": ["RAG classique"]}
+                try:
+                    resultat = appeler("POST", "/questions", json={
+                        "question": question, "conversation_id": conversation["api_id"],
+                        "document_id": manuel_choisi(), "mode": MODE_API[st.session_state.mode]}).json()
+                except ErreurAPI as erreur:
+                    statut.update(label=str(erreur), state="error")
+                    st.stop()
                 statut.update(label=f"Réponse trouvée en {resultat['duree']} s", state="complete")
+            conversation["api_id"] = resultat["conversation_id"]
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")
             conversation["echanges"].append({"question": question, **resultat})

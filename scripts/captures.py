@@ -4,8 +4,10 @@ Lancer :  uv run python scripts/captures.py          (toutes les captures)
           uv run python scripts/captures.py 09       (seulement celles dont le numéro est donné)
           (une fois : uv run playwright install chromium)
 
-Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), pose de vraies questions
-à l'agent, attend la fin réelle de chaque réponse (jusqu'à 10 minutes), puis enregistre :
+Le script démarre l'API sur le port 8000 et l'application sur le port 8502 (sauf si elles tournent déjà),
+se connecte avec les comptes de démonstration (mots de passe lus dans les variables MAINTIDOC_MDP_* ou .env,
+jamais affichés ni saisis avant une capture), pose de vraies questions à l'agent, attend la fin réelle de
+chaque réponse (jusqu'à 10 minutes), puis enregistre :
   docs/captures/04_question_reponse.png   question de maintenance, réponse, source et extrait du manuel
   docs/captures/05_figure.png             réponse qui affiche une figure
   docs/captures/06_recherche_image.png    recherche par image et ses résultats
@@ -14,15 +16,20 @@ Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), 
   docs/captures/09_documents.png          liste des documents indexés (corpus réel et fictif)
   docs/captures/10_profil_moteurs.png     même question posée par le technicien moteurs…
   docs/captures/10_profil_pompes.png      … et par le technicien pompes (document interdit)
-Les captures 04 à 09 sont faites avec le profil responsable (tous les documents).
-Il arrête à la fin l'application qu'il a démarrée.
+  docs/captures/11_connexion.png          page de connexion (identifiant saisi, mot de passe vide)
+  docs/captures/12_api_docs.png           documentation de l'API (/docs)
+  docs/captures/13_reponse_connecte.png   réponse après connexion du technicien moteurs
+Les captures 04 à 09 sont faites avec le compte responsable (tous les documents).
+Il arrête à la fin l'API et l'application qu'il a démarrées.
 """
+import os
 import subprocess
 import sys
 import time
 import urllib.request
 from pathlib import Path
 
+from dotenv import load_dotenv
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
@@ -30,6 +37,9 @@ RACINE = Path(__file__).resolve().parent.parent
 DOSSIER = RACINE / "docs" / "captures"
 PORT = 8502
 URL = f"http://127.0.0.1:{PORT}"
+URL_API = "http://127.0.0.1:8000"
+COMPTES = {"tech.moteurs": "MAINTIDOC_MDP_MOTEURS", "tech.pompes": "MAINTIDOC_MDP_POMPES",
+           "responsable": "MAINTIDOC_MDP_RESPONSABLE"}
 ATTENTE_REPONSE = 10 * 60 * 1000          # 10 minutes, en millisecondes
 QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?"
 QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
@@ -45,6 +55,28 @@ def application_prete():
         return urllib.request.urlopen(f"{URL}/_stcore/health", timeout=2).read() == b"ok"
     except OSError:
         return False
+
+
+def api_prete():
+    try:
+        return urllib.request.urlopen(f"{URL_API}/health", timeout=5).status == 200
+    except OSError:
+        return False
+
+
+def demarrer_api():
+    if api_prete():
+        return None
+    processus = subprocess.Popen([sys.executable, "-m", "api"], cwd=RACINE,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(180):
+        if api_prete():
+            return processus
+        if processus.poll() is not None:
+            raise RuntimeError("L'API n'a pas démarré : vérifiez MAINTIDOC_JWT_SECRET dans .env")
+        time.sleep(1)
+    processus.terminate()
+    raise RuntimeError("L'API n'a pas démarré sur le port 8000")
 
 
 def demarrer_application():
@@ -90,14 +122,21 @@ def montrer(page, selecteur, bloc="start"):
     page.wait_for_timeout(800)
 
 
-def choisir_profil(page, libelle):
-    """Paramètres → Profil → libellé du profil (l'application ouvre une nouvelle conversation), puis fermeture."""
-    page.get_by_role("button", name="Paramètres").click()
-    page.locator("[data-testid='stPopoverBody'] [data-testid='stSelectbox']").first.click()
-    page.get_by_role("option", name=libelle, exact=True).click()
+def se_connecter(page, identifiant):
+    """Page de connexion : identifiant, mot de passe (variable d'environnement), « Se connecter »."""
+    page.get_by_label("Identifiant").fill(identifiant)
+    page.get_by_label("Mot de passe", exact=True).fill(os.environ[COMPTES[identifiant]])
+    page.get_by_role("button", name="Se connecter").click()
+    page.wait_for_selector(".st-key-panneau", timeout=60_000)
     attendre_application(page)
-    page.keyboard.press("Escape")
-    page.wait_for_timeout(800)
+
+
+def se_deconnecter(page):
+    page.keyboard.press("Escape")                     # volet des paramètres resté ouvert : refermé d'abord
+    page.wait_for_timeout(500)
+    page.get_by_role("button", name="Paramètres").click()
+    page.get_by_role("button", name="Se déconnecter").click()
+    page.wait_for_selector(".st-key-connexion", timeout=60_000)
     attendre_application(page)
 
 
@@ -109,15 +148,21 @@ def main(voulues=()):
     l, h = image.size
     image.crop((int(l * .12), int(h * .12), int(l * .88), int(h * .88))).save(PHOTO)
 
+    load_dotenv(RACINE / ".env")
+    api = demarrer_api()
     processus = demarrer_application()
     try:
         with sync_playwright() as p:
             navigateur = p.chromium.launch(headless=True)
             page = navigateur.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+            if voulu("12"):
+                capture_12(page)
             page.goto(URL)
             attendre_application(page)
+            if voulu("11"):
+                capture_11(page)
             if any(voulu(n) for n in ("04", "05", "06", "07", "08", "09")):
-                choisir_profil(page, "Responsable (tout)")
+                se_connecter(page, "responsable")
 
             if voulu("04"):
                 capture_04(page)
@@ -133,11 +178,14 @@ def main(voulues=()):
                 capture_09(page)
             if voulu("10"):
                 capture_10(page)
+            if voulu("13"):
+                capture_13(page)
             navigateur.close()
     finally:
-        if processus:                       # n'arrêter que l'application démarrée par ce script
-            processus.terminate()
-            processus.wait(timeout=30)
+        for demarre in (processus, api):     # n'arrêter que ce que ce script a démarré
+            if demarre:
+                demarre.terminate()
+                demarre.wait(timeout=30)
     print("Captures enregistrées dans", DOSSIER)
 
 
@@ -183,7 +231,7 @@ def capture_06(page):
 
 def capture_07(page):
     print("07 : paramètres")
-    page.set_viewport_size({"width": 1440, "height": 1450})
+    page.set_viewport_size({"width": 1440, "height": 1600})
     page.get_by_role("button", name="Nouvelle conversation").click()
     attendre_application(page)
     page.get_by_role("button", name="Paramètres").click()
@@ -216,11 +264,41 @@ def capture_09(page):
 def capture_10(page):
     print("10 : même question, deux profils")
     page.set_viewport_size({"width": 1440, "height": 900})
-    for libelle, fichier in (("Technicien moteurs", "10_profil_moteurs.png"), ("Technicien pompes", "10_profil_pompes.png")):
-        choisir_profil(page, libelle)               # nouvelle conversation à chaque changement de profil
+    for identifiant, fichier in (("tech.moteurs", "10_profil_moteurs.png"), ("tech.pompes", "10_profil_pompes.png")):
+        if page.locator(".st-key-panneau").count():
+            se_deconnecter(page)
+        se_connecter(page, identifiant)             # nouvelle conversation à chaque connexion
         poser(page, QUESTION_PROFILS, 1)
         montrer(page, ".st-key-chat .q")
         page.screenshot(path=DOSSIER / fichier)
+
+
+def capture_11(page):
+    print("11 : page de connexion")
+    page.get_by_label("Identifiant").fill("tech.moteurs")     # le mot de passe reste vide sur la capture
+    page.wait_for_timeout(500)
+    page.screenshot(path=DOSSIER / "11_connexion.png")
+    page.get_by_label("Identifiant").fill("")
+
+
+def capture_12(page):
+    print("12 : documentation de l'API")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.goto(f"{URL_API}/docs")
+    page.wait_for_selector(".opblock", timeout=60_000)
+    page.wait_for_timeout(1500)
+    page.screenshot(path=DOSSIER / "12_api_docs.png", full_page=True)
+
+
+def capture_13(page):
+    print("13 : réponse après connexion")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    if page.locator(".st-key-panneau").count():
+        se_deconnecter(page)
+    se_connecter(page, "tech.moteurs")
+    poser(page, QUESTION_MAINTENANCE, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / "13_reponse_connecte.png")
 
 
 if __name__ == "__main__":
