@@ -39,7 +39,7 @@ from langchain.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 
 
-from rag import modeles
+from rag import modeles, prompts
 from rag.acces import clause, visible
 from rag.documents import fiche, libelle
 from rag.garde_fou import verifier
@@ -52,20 +52,10 @@ PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
 AUCUN_MANUEL = "(aucun manuel)"         # filtre « source » d'un manuel interdit : aucune ligne ne correspond
 SANS_PROFIL = "Connectez-vous : sans profil, aucun document n'est accessible."
 
-# Aucune conversion d'unité : un petit modèle ajoute des conversions fausses (« 2,0 quarts (7,6 litres) »).
-SANS_CONVERSION = ("N'écris aucune conversion d'unité, même entre parenthèses : pas de mètres pour des pieds, "
-                   "pas de litres pour des quarts ou des gallons, pas de millimètres pour des pouces, pas de °C "
-                   "pour des °F. N'écris aucun nombre qui n'est pas dans les extraits.")
-
-CONSIGNE = (
-    "Tu es MaintiDoc, un assistant documentaire pour les techniciens de maintenance. Réponds en français, "
-    "brièvement et précisément, uniquement à partir des extraits fournis. Chaque extrait commence par son "
-    "origine [manuel, p. N] : cite chaque information exactement sous cette forme, par exemple [MN403, p. 9]. "
-    "Le N de « p. N » est le numéro de page de l'extrait, pas un numéro de figure ou de tableau. "
-    "Recopie chaque valeur avec l'unité de l'extrait. " + SANS_CONVERSION + " "
-    "Si les extraits ne contiennent pas l'information, réponds seulement : « " + PHRASE_VIDE + " »"
-)
-CONSIGNE_PROCEDURE = " Présente la procédure en étapes numérotées, dans l'ordre du manuel."
+# Consignes du modèle : prompts/redaction.yaml et prompts/agent.yaml (versionnés, rag/prompts.py).
+# La consigne interdit aussi les conversions d'unité : un petit modèle ajoute des conversions fausses.
+CONSIGNE = prompts.texte("redaction", "consigne")
+CONSIGNE_PROCEDURE = prompts.texte("redaction", "procedure")
 
 MOTS_VISUELS = r"sch[ée]ma|figure|diagramme|\bimage|montre|photo|illustration|\bvue\b|dessin|plan de"
 MOTS_PANNE = (r"chauff|ne (?:d[ée]marre|marche|fonctionne|tourne|d[ée]bite|donne|s'arr[êe]te)|tourne mais|"
@@ -120,9 +110,9 @@ def requete_anglaise(question):
     """Les manuels sont en anglais : traduction de la question pour la recherche, avec les termes du glossaire."""
     termes = consigne_traduction(question)
     return modeles.llm().invoke(
-        "Traduis cette question en anglais pour une recherche dans une documentation technique. "
-        + (f"Utilise ces termes techniques : {termes}. " if termes else "")
-        + f"Donne uniquement la traduction.\nQuestion : {question}").content.strip()
+        prompts.texte("traduction", "debut")
+        + (prompts.texte("traduction", "termes", termes=termes) if termes else "")
+        + prompts.texte("traduction", "fin", question=question)).content.strip()
 
 
 # ---------- Contrôles du code sur une rédaction ----------
@@ -593,10 +583,7 @@ def repondre_rag(question, k=5, prioritaires=None, source=None, profil=None):
 
 
 # ---------- Agent LangChain ----------
-CONSIGNE_AGENT = (
-    "Tu es MaintiDoc, l'assistant des techniciens de maintenance. Appelle toujours exactement un outil : "
-    "chercher_panne pour une panne ou un symptôme, chercher_figure pour voir une figure ou un schéma, "
-    "chercher_procedure pour une façon de faire, chercher_valeur pour une valeur ou un produit.")
+CONSIGNE_AGENT = prompts.texte("agent", "consigne")
 TYPE_OUTIL = {"chercher_panne": "panne", "chercher_figure": "figure", "chercher_valeur": "valeur",
               "chercher_procedure": "procédure"}
 

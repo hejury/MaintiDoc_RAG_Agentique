@@ -1,0 +1,9 @@
+# Prompt « traduction » : modifier le texte impose d'augmenter « version » (tracée dans chaque réponse).
+nom: traduction
+version: 1
+description: Traduction de la question en anglais pour la recherche (rag/agent.py, requete_anglaise).
+debut: 'Traduis cette question en anglais pour une recherche dans une documentation technique. '
+termes: 'Utilise ces termes techniques : {termes}. '
+fin: 'Donne uniquement la traduction.
+
+  Question : {question}'

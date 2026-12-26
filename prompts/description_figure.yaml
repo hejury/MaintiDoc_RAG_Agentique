@@ -1,0 +1,6 @@
+# Prompt « description_figure » : modifier le texte impose d'augmenter « version » (tracée dans chaque réponse).
+nom: description_figure
+version: 1
+description: Description d'une figure à l'indexation (rag/modeles.py, decrire_image).
+texte: 'Décris précisément cette figure d''un document technique en 3 à 5 phrases, en français : éléments, flèches,
+  étapes et relations. Légende : {legende}'

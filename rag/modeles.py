@@ -8,7 +8,7 @@ from langchain_ollama import ChatOllama
 from llama_index.embeddings.ollama import OllamaEmbedding
 from PIL import Image
 
-from rag import config
+from rag import config, prompts
 
 
 @lru_cache
@@ -97,8 +97,7 @@ def decrire_image(chemin_image, legende=""):
     image.save(chemin_reduit)
     image_b64 = base64.b64encode(open(chemin_reduit, "rb").read()).decode()
     message = HumanMessage(content=[
-        {"type": "text", "text": "Décris précisément cette figure d'un document technique en 3 à 5 phrases, en "
-                                 f"français : éléments, flèches, étapes et relations. Légende : {legende}"},
+        {"type": "text", "text": prompts.texte("description_figure", legende=legende)},
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
     ])
     return llm_vision().invoke([message]).content
