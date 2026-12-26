@@ -12,7 +12,7 @@ existante et cible, flux de données, choix techniques, risques, planning).
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
-| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **en cours** : corpus (32 documents), métadonnées, droits d'accès et tests d'accès faits ; API FastAPI à venir |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | à venir |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
@@ -22,8 +22,9 @@ vérifiés dans le code, la base et l'application (tableau ci-dessous). La limit
 réponses rédigées par un modèle de 2 milliards de paramètres sur un PC sans GPU : sur les 24 questions de test,
 16 justes, 4 partielles, 4 fausses ; sur 8 questions inédites, 4 justes, 1 partielle, 3 fausses (voir
 [Résultats](#assistant-de-technicien--résultats) et la [note technique](NOTE_TECHNIQUE.md)). **L'étape 1 de la
-feuille de route est en cours** : le corpus (32 documents), les métadonnées, les droits d'accès et leurs tests
-sont faits ([Métadonnées et droits d'accès](#métadonnées-et-droits-daccès)) ; l'API FastAPI reste à faire.
+feuille de route est terminée** : corpus (32 documents), métadonnées, droits d'accès et leurs tests
+([Métadonnées et droits d'accès](#métadonnées-et-droits-daccès)), puis API FastAPI avec authentification par jeton
+JWT ; l'interface Streamlit n'appelle plus que l'API ([API FastAPI et authentification](#api-fastapi-et-authentification)).
 
 ### Énoncé → réalisation → fichier
 
@@ -45,6 +46,11 @@ douteuse est proposée parmi 2 ou 3 candidates.
 ## Architecture
 
 ```
+Streamlit (page de connexion) ──HTTP + jeton JWT──► API FastAPI (api/, 127.0.0.1:8000)
+                                                      │  profil lu dans le jeton vérifié
+                                                      ▼
+                                                    RAG (rag/) : recherche, agent, PDF et figures autorisés
+
 PDF ──► Extraction (LlamaIndex + PyMuPDF)
           ├─ texte    ──► chunks (SentenceSplitter) ──┐
           ├─ tableaux ──► Markdown ───────────────────┤   « search_document: »
@@ -55,7 +61,7 @@ PDF ──► Extraction (LlamaIndex + PyMuPDF)
 
           └─ tableaux de dépannage (Markdown + OCR) ──► nœuds « depannage » (lignes traduites, consigne)
 
-Profil ──► filtre SQL sur allowed_groups dans chaque recherche (rag/acces.py) ; sans profil : aucun résultat
+Profil (du jeton) ──► filtre SQL sur allowed_groups dans chaque recherche (rag/acces.py) ; sans profil : aucun résultat
 
 Question (+ photo) ──► traduction + glossaire FR→EN ──► code : photo (CLIP), équipement à préciser,
                    (manuel nommé ou choisi : filtre)        hors sujet (pertinence) ──► « Je ne trouve pas… »
@@ -80,7 +86,8 @@ Question (+ photo) ──► traduction + glossaire FR→EN ──► code : pho
 | LLM de rédaction | `qwen3-vl:2b-instruct` via Ollama (`OLLAMA_LLM_TEXTE`), température 0 ; comparé à `qwen2.5:3b` et `qwen3:4b-instruct` |
 | Agent | LangChain `create_agent` (4 outils, un appel, mémoire `InMemorySaver`) ; secours : routage par le code |
 | Traduction du dépannage | `Helsinki-NLP/opus-mt-en-fr` (transformers, CPU), une fois à l'indexation, avec le glossaire |
-| Interface | Streamlit |
+| API | FastAPI + uvicorn, jetons JWT (PyJWT, HS256), mots de passe hachés (bcrypt) |
+| Interface | Streamlit, cliente de l'API (httpx) |
 
 ## Installation
 
@@ -89,8 +96,15 @@ ollama pull qwen3-vl:2b-instruct
 ollama pull nomic-embed-text
 docker compose up -d                       # PGVector sur 127.0.0.1:5434
 uv sync                                    # ou uv add ... (voir pyproject.toml)
-copy .env.example .env
+copy .env.example .env                     # puis remplir MAINTIDOC_JWT_SECRET et les MAINTIDOC_MDP_*
 uv run playwright install chromium         # seulement pour scripts/captures.py (dépendance de développement)
+```
+
+Lancer l'API, puis l'interface (deux terminaux) :
+
+```bash
+uv run python -m api                                  # API : http://127.0.0.1:8000 (documentation : /docs)
+uv run streamlit run app.py --server.port 8502        # interface : http://127.0.0.1:8502
 ```
 
 ## Manuels utilisés
@@ -273,10 +287,11 @@ règles (`rag.indexation.preparer_noeud`).
 | Technicien moteurs | groupe `moteurs` | 17 : MN403, MN408, MN414, MTR201 à MTR213, MTR205 v1 et v2 |
 | Technicien pompes | groupe `pompes` | 14 : f00637, PMP301 à PMP313 |
 | Responsable | tout, y compris les documents sans groupe | 32 (l'article *Attention* n'a pas de groupe) |
-| Aucun profil | rien | 0 : « Choisissez un profil dans Paramètres… » |
+| Aucun profil | rien | 0 : « Connectez-vous : sans profil, aucun document n'est accessible. » |
 
-Le profil se choisit dans **Paramètres**, avec la mention « Profil de démonstration, authentification à venir ».
-Changer de profil ouvre une nouvelle conversation. L'historique ne montre que les conversations du profil actif.
+Le profil est celui du compte connecté, lu dans le jeton JWT vérifié par l'API (voir
+[API FastAPI et authentification](#api-fastapi-et-authentification)). Se reconnecter avec un autre compte ouvre une
+nouvelle conversation ; l'historique ne montre que les conversations du compte connecté.
 
 Le filtre (`rag/acces.py`) est une condition `WHERE` sur `allowed_groups`, placée **dans** chaque requête SQL, avant
 le `ORDER BY` de la distance vectorielle ou du `ts_rank` : le classement ne voit que les lignes autorisées. La
@@ -285,8 +300,8 @@ LlamaIndex : les 25 rangs mesurés avant le changement sont identiques). Le filt
 - la recherche vectorielle, la recherche plein texte, CLIP (texte et photo) et le dépannage ;
 - la liste des documents, le message « moteur ou pompe ? » et la référence nommée dans la question ;
 - le vocabulaire utilisé par le contrôle de pertinence et l'ouverture des PDF et des images ;
-- les caches Streamlit, dont le profil fait partie de la clé, et la mémoire des conversations, rangée sous
-  (profil, conversation).
+- les caches Streamlit, dont le jeton fait partie de la clé, et la mémoire des conversations, rangée sous
+  (profil, utilisateur, conversation).
 
 Un document interdit est traité comme un document qui n'existe pas : il n'est pas reconnu dans la question, il
 n'apparaît dans aucun résultat, et son ouverture donne la même erreur `DocumentIntrouvable` qu'un fichier absent.
@@ -325,7 +340,8 @@ uv run pytest          # base PGVector et Ollama démarrés ; CLIP est chargé p
   de profil (aucun résultat, aucun appel au modèle) ;
 - les citations avec version et le conflit de versions ;
 - la mémoire des conversations, puis les caches et la liste des documents de l'application Streamlit (`AppTest`)
-  après plusieurs changements de profil.
+  après plusieurs déconnexions et connexions avec un autre compte (l'application appelle une API de test servie
+  en HTTP).
 
 ### Rang du bon extrait, avant et après le contexte
 
@@ -377,6 +393,89 @@ le nom de sa section, ce qui rapproche des passages qui ne contiennent pas la r�
 pompes ; la réponse est celle d'un document qui n'existe pas : « Je ne trouve pas cette information dans les
 manuels. » L'historique de chaque profil ne montre que sa propre conversation.*
 
+## API FastAPI et authentification
+
+Livrable L1.4. L'API (`api/`) écoute sur `127.0.0.1:8000` seulement. Elle appelle le RAG (`rag/`) ; l'interface
+Streamlit n'appelle que l'API, avec le jeton reçu à la connexion : plus d'accès direct à la base, aux modèles ni
+aux fichiers. L'affichage des réponses est inchangé : le bloc de réponse est mis en forme par `rag/affichage.py`
+côté API (`affichage_html`) et les figures sont lues par `GET /figures/{element_id}`.
+
+```bash
+uv run python -m api                                  # échoue si MAINTIDOC_JWT_SECRET manque dans .env
+uv run streamlit run app.py --server.port 8502
+```
+
+| Méthode | Route | Rôle | Accès |
+|---|---|---|---|
+| POST | `/auth/login` | identifiant + mot de passe → jeton JWT (durée limitée) | public ; 401, 429 après 5 échecs en 5 min |
+| POST | `/auth/logout` | révoque le jeton | connecté |
+| GET | `/health` | état de l'API et de la base, modèles utilisés | public |
+| POST | `/questions` | question à l'agent (ou au RAG classique), dans une conversation | connecté ; 503 si une génération est en cours, 504 après 300 s |
+| DELETE | `/conversations/{id}` | supprime la conversation et la mémoire de l'agent | propriétaire seulement |
+| POST | `/recherche-image` | figures proches d'une photo (CLIP) | connecté ; PNG ou JPEG, 5 Mo |
+| GET | `/documents` | documents visibles par le profil | connecté |
+| GET | `/documents/{document_id}/pdf` | PDF du document | document visible |
+| GET | `/figures/{element_id}` | image d'une figure | figure visible |
+| POST | `/documents` | ajout d'un PDF (30 Mo, format vérifié) et indexation en arrière-plan | responsable (403 sinon) |
+| GET | `/indexations/{id}` | avancement de l'indexation | responsable qui l'a lancée |
+
+Les entrées et les sorties sont des modèles Pydantic (`api/schemas.py`) ; un champ inconnu, par exemple
+`profil`, est refusé (422). Aucune réponse ne contient de chemin de fichier local : une figure est désignée par
+son `element_id`, un document par son `document_id`.
+
+**Comptes de démonstration** (mots de passe dans `.env`, jamais dans le dépôt) :
+
+| Identifiant | Profil | Variable du mot de passe |
+|---|---|---|
+| `tech.moteurs` | Technicien moteurs | `MAINTIDOC_MDP_MOTEURS` |
+| `tech.pompes` | Technicien pompes | `MAINTIDOC_MDP_POMPES` |
+| `responsable` | Responsable | `MAINTIDOC_MDP_RESPONSABLE` |
+
+**Sécurité.**
+- Les mots de passe sont hachés au démarrage (bcrypt) ; seule l'empreinte reste en mémoire.
+- Le jeton est signé en HS256 (`MAINTIDOC_JWT_SECRET`, 32 caractères au moins) et dure 60 minutes par défaut
+  (`MAINTIDOC_JWT_MINUTES`).
+- Le profil vient seulement du jeton vérifié, et il doit encore être celui du compte. Un jeton expiré, modifié,
+  signé par un autre secret, « alg: none » ou révoqué est refusé (401).
+- Les droits sont ceux de `rag/acces.py`. Une conversation appartient à un seul utilisateur. Un document, une
+  figure ou une conversation interdits reçoivent la même réponse 404 qu'un élément inexistant.
+- Une seule génération à la fois (PC de 8 Go) : réponse, recherche par image ou indexation.
+- Les erreurs sont claires et sans détail interne (500 : « Erreur interne du serveur. »). Le journal note la
+  route, le code, la durée et l'identifiant, jamais la question ni la photo ; la photo n'est pas gardée.
+
+**Tests.** `uv run pytest` lance 80 tests :
+- les 41 tests d'accès ;
+- 36 tests de l'API (`tests/test_api.py`), avec un faux modèle (vraie recherche filtrée par profil, aucune
+  rédaction) :
+  - connexion juste et fausse ;
+  - jeton absent sur chaque route, expiré ou modifié ;
+  - tentative de changer de profil (champ, paramètre, en-tête, jeton re-signé) ;
+  - PDF, figure et document interdits, conversation d'un autre utilisateur ;
+  - ajout refusé à un technicien, fichiers invalides ou trop grands ;
+  - une génération à la fois, délai maximal, erreur interne, journaux ;
+- 3 questions au vrai modèle à travers l'API (`tests/test_api_modele.py`, `uv run pytest -m modele`, environ
+  5 min ; `-m "not modele"` les exclut). Ces tests vérifient les droits et la forme de la réponse, pas un texte
+  attendu :
+
+| Compte | Question | Réponse réelle (relue) | Durée |
+|---|---|---|---|
+| tech.moteurs | Quantité d'huile, carcasse 210TY | Table 2-1 [MN414, p. 11] recopiée ; l'affichage écrit la ligne 210TY (2.0 à 2.5 quarts) | 190 s (chargement compris) |
+| tech.moteurs | Le moteur ne démarre pas | lignes de dépannage traduites [MN403, p. 14], [MTR207, p. 3]… et consigne de sécurité | 43 s |
+| tech.pompes | Intervalle de regraissage du MTR207 | « Je ne trouve pas cette information dans les manuels. » ; aucune source moteur | 59 s |
+
+![Page de connexion](docs/captures/11_connexion.png)
+
+*Page de connexion : identifiant saisi, mot de passe vide. Le profil n'est plus choisi dans l'interface.*
+
+![Documentation de l'API](docs/captures/12_api_docs.png)
+
+*Documentation interactive de l'API (`/docs`) : routes et modèles Pydantic ; « Authorize » reçoit le jeton.*
+
+![Réponse après connexion](docs/captures/13_reponse_connecte.png)
+
+*Après connexion avec `tech.moteurs` : la bonne valeur (2,0 à 2,5 quarts, Table 2-1), puis un passage de MN403
+sans rapport, recopié par le modèle. C'est la sortie réelle, non corrigée.*
+
 ## Utilisation
 
 | Fichier | Rôle |
@@ -390,13 +489,17 @@ manuels. » L'historique de chaque profil ne montre que sa propre conversation.*
 | `scripts/rangs.py` | Rang du bon extrait pour chaque question, sans LLM (`docs/rangs.json`) |
 | `scripts/metadonnees.py` | Métadonnées de `data/corpus/documents.json`, contexte et nouveaux embeddings sur les lignes déjà indexées |
 | `tests/test_acces.py` | Tests des droits d'accès : `uv run pytest` |
+| `tests/test_api.py`, `tests/test_api_modele.py` | Tests de l'API (faux modèle) et 3 questions au vrai modèle |
+| `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
-| `app.py` | Interface : `uv run streamlit run app.py --server.port 8502` |
+| `app.py` | Interface, cliente de l'API : `uv run streamlit run app.py --server.port 8502` (l'API doit tourner) |
 
 Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`,
 `rag/glossaire.py` (termes de maintenance français-anglais), `rag/garde_fou.py` (vérification des valeurs),
 `rag/depannage.py` (tableaux de dépannage), `rag/traduction.py` (opus-mt-en-fr), `rag/figures.py` (choix des figures),
-`rag/documents.py` (métadonnées, contexte, versions), `rag/acces.py` (profils, filtre SQL).
+`rag/documents.py` (métadonnées, contexte, versions), `rag/acces.py` (profils, filtre SQL) ; `api/main.py` (routes),
+`api/securite.py` (connexion, jetons), `api/reglages.py` (`.env`, limites), `api/schemas.py` (modèles Pydantic),
+`api/assistant.py` (appels au RAG).
 
 ## Extraction des figures
 
@@ -773,7 +876,7 @@ autres figures (51 %, 50 %).*
 
 ![Paramètres](docs/captures/07_parametres.png)
 
-*Paramètres (profil responsable) : choix du profil de démonstration, avec la mention « authentification à venir », liste des documents indexés, choix du manuel et du mode de réponse (agent LangChain ou RAG classique), modèles
+*Paramètres (compte responsable) : compte connecté et « Se déconnecter », liste des documents indexés, choix du manuel et du mode de réponse (agent LangChain ou RAG classique), modèles
 utilisés, et chargement d'un PDF : le fichier est choisi, l'application signale qu'il est déjà indexé et propose
 « Indexer ce document » (non cliqué pour la capture).*
 

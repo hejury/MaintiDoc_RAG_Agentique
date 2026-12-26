@@ -63,6 +63,21 @@ flowchart LR
     AG --> UI
 ```
 
+### Actuelle (étape 1 : API FastAPI et authentification)
+
+```mermaid
+flowchart LR
+    UI["Streamlit<br/>connexion"] -- "HTTP + jeton JWT" --> API["API FastAPI<br/>127.0.0.1:8000"]
+    API --> AUTH["Jeton vérifié<br/>profil du compte"]
+    AUTH --> DROITS["Droits d'accès<br/>rag/acces.py"]
+    DROITS --> AG["Agent LangChain<br/>4 outils + secours"]
+    AG --> PG[("PostgreSQL + PGVector")]
+    AG --> LLM["qwen3-vl 2B<br/>via Ollama"]
+    API --> FICHIERS["PDF et figures<br/>autorisés"]
+```
+
+L'interface n'accède plus ni à la base, ni aux modèles, ni aux fichiers : elle n'appelle que l'API.
+
 ### Cible finale (feuille de route, à venir)
 
 ```mermaid
@@ -100,7 +115,8 @@ flowchart LR
 
 ## 6. Flux de données : de l'ajout d'un PDF à la réponse
 
-1. **Ajout** : le PDF est chargé dans l'interface (« Ajouter un document ») ou placé dans `data/pdf/`.
+1. **Ajout** : le PDF est envoyé par le compte responsable (interface ou `POST /documents`, format et taille
+   vérifiés) ou placé dans `data/pdf/`.
 2. **Extraction** : texte par page, tableaux en Markdown, images et figures en PNG avec leur légende ; lecture
    OCR des images riches en texte ; tableaux de dépannage découpés en lignes « cause → vérification ».
 3. **Enrichissement** : chaque figure est décrite en français par le modèle de vision ; les lignes de dépannage et
@@ -108,8 +124,8 @@ flowchart LR
 4. **Indexation** : métadonnées du document sur chaque ligne ; ligne de contexte « Reference | Version |
    Equipment | Section » en tête de chaque passage et tableau ; embeddings du texte, des tableaux et des
    descriptions dans PGVector ; vecteurs CLIP des images ; index plein texte.
-5. **Question** : le technicien écrit en français, avec une photo s'il le souhaite, sous un profil (technicien
-   moteurs, technicien pompes, responsable). La question est traduite en anglais avec un glossaire de maintenance.
+5. **Question** : le technicien, connecté, écrit en français, avec une photo s'il le souhaite. Son profil
+   (technicien moteurs, technicien pompes, responsable) vient du jeton JWT vérifié par l'API. La question est traduite en anglais avec un glossaire de maintenance.
    Chaque recherche porte le filtre du profil dans sa requête SQL, avant le classement ; sans profil, aucun résultat.
 6. **Contrôles avant le modèle** : équipement à préciser (« moteur ou pompe ? », parmi les seuls documents
    visibles) ; édition à préciser si deux versions donnent des valeurs différentes ; question hors des manuels
@@ -128,8 +144,8 @@ flowchart LR
 | Responsable | tous, y compris les documents sans groupe | 32 |
 | Aucun profil | aucun | 0 |
 
-- Le profil se choisit dans Paramètres (« profil de démonstration, authentification à venir ») ; changer de profil
-  ouvre une nouvelle conversation.
+- Le profil vient du compte connecté (tâche 5 ci-dessous) ; se reconnecter avec un autre compte ouvre une
+  nouvelle conversation.
 - Le filtre couvre la recherche vectorielle, plein texte, CLIP et dépannage, la liste des documents, le message
   « moteur ou pompe ? », l'ouverture des PDF et des images, les caches Streamlit et la mémoire des conversations.
 - Une référence en plusieurs versions est citée `[MTR205 v2, p. N]`.
@@ -138,12 +154,29 @@ flowchart LR
   9 (8 → 11), 3, C6 et K1. K10 affiche désormais les deux versions et demande l'édition, au lieu de donner la
   valeur de la v1.
 
+### API et authentification (étape 1, tâche 5, livrable L1.4)
+
+- **API FastAPI** (`api/`, 127.0.0.1:8000) : connexion, questions, conversations, recherche par image, liste et
+  PDF des documents, figures, ajout et indexation (responsable seulement, avec suivi de l'avancement). Modèles
+  Pydantic en entrée et en sortie ; aucun chemin de fichier local dans les réponses.
+- **Authentification** : trois comptes de démonstration (un par profil), mots de passe hachés (bcrypt), jeton
+  JWT signé et à durée limitée (60 min par défaut), révoqué à la déconnexion. Le secret et les mots de passe
+  viennent de `.env` ; sans secret, l'API ne démarre pas. Le profil vient seulement du jeton vérifié.
+- **Droits** : `rag/acces.py` réutilisé. Une conversation appartient à un seul utilisateur. Document, figure ou
+  conversation interdits : même 404 qu'un élément inexistant.
+- **Limites** : photo 5 Mo (PNG ou JPEG vérifiés), PDF 30 Mo (vérifié), question de 1 000 caractères, une seule
+  génération à la fois (503 sinon), délai maximal de 300 s (504), erreurs sans détail interne. Les journaux ne
+  contiennent ni question ni photo.
+- **Résultats** : 36 tests de l'API (faux modèle) et les 41 tests d'accès passent ; 3 questions posées au vrai
+  modèle à travers l'API respectent les droits (pour le technicien pompes, MTR207 n'apparaît nulle part).
+
 ## 7. Choix techniques et raisons
 
 | Choix | Raison |
 |---|---|
 | **PGVector** plutôt que Qdrant | Imposé par l'activité Classroom ; une seule base PostgreSQL pour les vecteurs, le texte intégral et les métadonnées, déjà connue et facile à sauvegarder (`pg_dump`). |
 | **Modèle 2B** (`qwen3-vl:2b-instruct`) | PC de 8 Go de RAM sans GPU : un modèle plus grand ne tient pas en mémoire avec CLIP et la base, ou prend plusieurs minutes par réponse. Comparé à `qwen2.5:3b` et `qwen3:4b-instruct` : pas meilleur sur ce PC. |
+| **FastAPI**, JWT (PyJWT, HS256), bcrypt | Modèles Pydantic et documentation `/docs` automatiques ; jeton sans état côté serveur, signé et daté ; empreintes de mots de passe lentes à attaquer. Comptes de démonstration dans `.env` : suffisant pour une machine locale. |
 | Modèles open source locaux (Ollama) | Les documents ne quittent pas la machine ; pas de coût par requête. |
 | LlamaIndex pour l'ingestion, LangChain pour l'agent | Demandés par l'énoncé ; chacun utilisé là où il est le plus simple. |
 | `nomic-embed-text`, CLIP ViT-B-32 | Embeddings ouverts, légers, utilisables sur CPU. |
@@ -155,8 +188,8 @@ flowchart LR
 |---|---|
 | **Réponse fausse** (valeur, page) | Source et extrait du manuel toujours affichés ; contrôle des valeurs chiffrées ; refus hors sujet ; « vérifiez la valeur dans l'extrait » ; scores mesurés sur des questions écrites à l'avance (24 anciennes : 16 justes, 4 partielles, 4 fausses). Aucune action sans validation humaine. |
 | **Traduction fausse** | Texte original toujours affiché sous la traduction ; traduction rejetée si un nombre change ; consignes de sécurité relues à la main ; liste à relire dans `docs/traductions_a_verifier.md`. |
-| **Droits des documents** | Seuls l'article *Attention* et les documents fictifs sont versionnés ; les manuels réels et la base complète ne sont pas publiés. Droits d'accès par document (`allowed_groups`), filtrés dans chaque requête SQL ; un document interdit est traité comme inexistant ; 41 tests d'accès (`tests/test_acces.py`). À faire : vrai login (les profils actuels sont des profils de démonstration), même filtre dans l'API FastAPI. |
-| **Données personnelles** | Aucune donnée personnelle dans les manuels ; tout reste en local. À faire : ne garder dans le journal que ce qui est nécessaire, sans nom de technicien, et fixer une durée de conservation. |
+| **Droits des documents** | Seuls l'article *Attention* et les documents fictifs sont versionnés ; les manuels réels et la base complète ne sont pas publiés. Droits d'accès par document (`allowed_groups`), filtrés dans chaque requête SQL ; un document interdit est traité comme inexistant ; 41 tests d'accès (`tests/test_acces.py`). Connexion par jeton JWT, profil lu dans le jeton vérifié, même filtre dans l'API, 36 tests de l'API (`tests/test_api.py`). À faire : comptes dans une base, HTTPS et secret hors du poste pour un déploiement (étape 4). |
+| **Données personnelles** | Aucune donnée personnelle dans les manuels ; tout reste en local. Le journal de l'API ne contient ni question ni photo (route, code, durée, identifiant du compte) ; les photos envoyées ne sont pas gardées. À faire : durée de conservation du journal. |
 | **Injection de prompt** (texte caché dans un PDF ou une question) | Le texte des documents est traité comme des données, pas comme des consignes ; un seul appel d'outil par question ; pas d'outil qui agit sur le monde. À faire : filtrer les documents à l'ajout et tester des attaques connues. |
 
 ## 9. Planning
@@ -164,7 +197,7 @@ flowchart LR
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal : extraction, PGVector, CLIP, Qwen via Ollama, Streamlit, agent LangChain | **Terminée**, avec limites connues |
-| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **En cours** : corpus, métadonnées, droits et tests faits ; API FastAPI à venir |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **Terminée** : corpus (32 documents), métadonnées, droits, API FastAPI avec authentification, tests |
 | Étape 2 | Photo, sorties structurées et adaptation d'un petit reranker multilingue (le modèle de vision reste inchangé) | À venir |
 | Étape 3 | Agent LangGraph et outils MCP | À venir |
 | Étape 4 | Clients, sécurité, déploiement | À venir |
