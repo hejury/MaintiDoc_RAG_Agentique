@@ -34,7 +34,9 @@ Moteurs électriques et pompes.
 
 - **Aujourd'hui** : 5 PDF, 115 pages : 3 manuels Baldor (moteurs AC, immergeables, submersibles), 1 manuel
   Pentair Berkeley (pompe centrifuge) et l'article *Attention Is All You Need* (document de départ de l'activité).
-  Base : 197 passages, 19 tableaux, 73 figures, 28 symptômes de dépannage.
+  Base : 197 passages, 19 tableaux, 44 figures, 28 symptômes de dépannage.
+- **Corpus élargi (étape 1, tâche 3)** : 27 PDF fictifs ajoutés, générés depuis `data/corpus/fiches.json`
+  (13 moteurs dont un en deux versions contradictoires, 13 pompes, 8 figures) : 32 documents au total.
 - **Objectif** : 30 à 50 documents du même domaine, avec leurs droits d'usage vérifiés.
 
 ## 5. Architecture
@@ -64,7 +66,7 @@ flowchart LR
 flowchart LR
     subgraph Clients
         WEB["Interface web"]
-        AUTRE["Autres clients"]
+        TG["Bot Telegram"]
     end
     subgraph Serveur
         API["API FastAPI<br/>authentification"]
@@ -76,16 +78,18 @@ flowchart LR
         PG[("PGVector<br/>30 à 50 documents")]
         JOURNAL[("Journal des questions")]
     end
-    LLM["Modèle fine-tuné<br/>maintenance"]
+    LLM["Modèle de rédaction<br/>et de vision, Ollama"]
+    RERANK["Petit reranker multilingue<br/>adapté à la maintenance"]
     HUMAIN["Validation humaine"]
     TICKET["Ticket de maintenance"]
     WEB --> API
-    AUTRE --> API
+    TG --> API
     API --> DROITS
     DROITS --> GRAPHE
     GRAPHE --> MCP
     MCP --> PG
-    GRAPHE --> LLM
+    GRAPHE --> RERANK
+    RERANK --> LLM
     API --> JOURNAL
     GRAPHE --> HUMAIN
     HUMAIN --> TICKET
@@ -136,6 +140,6 @@ flowchart LR
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal : extraction, PGVector, CLIP, Qwen via Ollama, Streamlit, agent LangChain | **Terminée**, avec limites connues |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **En cours** |
-| Étape 2 | Fine-tuning d'un modèle sur des documents de maintenance | À venir |
+| Étape 2 | Photo, sorties structurées et adaptation d'un petit reranker multilingue (le modèle de vision reste inchangé) | À venir |
 | Étape 3 | Agent LangGraph et outils MCP | À venir |
 | Étape 4 | Clients, sécurité, déploiement | À venir |
