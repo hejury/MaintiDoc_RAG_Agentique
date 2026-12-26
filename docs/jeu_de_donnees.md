@@ -146,7 +146,7 @@ vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas l
 
 ## 6. Contrôles automatiques
 
-`tests/test_reranker.py` (12 tests, dans la suite rapide) et le mode `--controles` vérifient :
+`tests/test_reranker.py` (11 tests, dans la suite rapide) et le mode `--controles` vérifient :
 - 1 000 à 1 200 exemples ; aucun identifiant, question ou triplet (question, positif, négatif) en double ;
 - chaque `element_id` existe, et le passage est le texte exact de la base ;
 - le positif contient la réponse, **le négatif ne la contient pas** et n'est pas pertinent ;
