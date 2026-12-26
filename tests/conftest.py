@@ -59,17 +59,11 @@ def fausse_vision(allume="orange"):
         for c, l in (("vert", "RUN"), ("orange", "WARNING"), ("rouge", "FAULT"))]})
 
 
-def fausse_redaction(prompt):
-    """Faux modèle de rédaction pour une photo : reprend la première ligne d'extrait du prompt (avec sa citation)."""
-    extraits = prompt.split("Extraits du manuel :\n", 1)[1].split("\n\nQuestion", 1)[0]
-    return f"D'après le manuel : {extraits.splitlines()[0]}"
-
-
 class FauxAssistant:
     """Faux modèle de rédaction : la vraie recherche filtrée par le profil reçu de l'API, une phrase fixe à la
     place de la rédaction, et aucune écriture dans la base à « l'indexation ». Une photo passe par le vrai
     pipeline (rag/photo.py : contrôle, OCR, décision, recherche) avec une fausse vision (voyant orange allumé),
-    une fausse rédaction et sans CLIP."""
+    sans CLIP."""
 
     def __init__(self, pause=0.0):
         self.pause = pause
@@ -81,11 +75,9 @@ class FauxAssistant:
         cle = (fil, profil)
         if photo is not None:
             self.photos_recues.append(Path(photo).exists())
-            r = module_photo.repondre_photo(photo, question, profil, source, vision=fausse_vision(),
-                                            redaction=fausse_redaction, clip=lambda *a: [])
+            r = module_photo.repondre_photo(photo, question, profil, source, vision=fausse_vision(), clip=lambda *a: [])
         else:
-            r = module_photo.reprendre(self.photos[cle], question, profil, source, redaction=fausse_redaction,
-                                       clip=lambda *a: [])
+            r = module_photo.reprendre(self.photos[cle], question, profil, source, clip=lambda *a: [])
             if r is None:
                 self.photos.pop(cle)
                 return None

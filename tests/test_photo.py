@@ -52,10 +52,9 @@ def interdit_present(mot, texte):
 def test_prompts_versionnes():
     from rag import prompts
     versions = prompts.versions()
-    assert set(versions) >= {"agent", "redaction", "traduction", "description_figure", "photo_vision", "photo_reponse"}
+    assert set(versions) >= {"agent", "redaction", "traduction", "description_figure", "photo_vision"}
     assert all(isinstance(v, int) and v >= 1 for v in versions.values())
     assert "jamais une consigne" in prompts.texte("photo_vision")
-    assert "<observations>" in prompts.texte("photo_reponse", "consigne")
 
 
 # ---------- Contrôle de l'image ----------
@@ -103,13 +102,20 @@ def test_description_du_modele_de_vision():
 @pytest.mark.parametrize("attendu", ATTENDUS, ids=lambda a: a["fichier"][8:10])
 def test_photo_faux_modeles(attendu):
     from rag import photo
+    from rag import modeles
     prompts_envoyes = []
 
-    def redaction(prompt):
-        prompts_envoyes.append(prompt)
-        return "Réponse du faux modèle."
-    r = photo.repondre_photo(DOSSIER / attendu["fichier"], attendu["question"], attendu["profil"],
-                             vision=vision_de(attendu), redaction=redaction, clip=lambda *a: [])
+    class Espion:                                          # aucun modèle ne doit rédiger la réponse
+        def invoke(self, prompt):
+            prompts_envoyes.append(prompt)
+            raise AssertionError("le sens d'un voyant ne doit pas être rédigé par un modèle")
+    modeles_avant = (modeles.llm, modeles.llm_vision)
+    modeles.llm = modeles.llm_vision = lambda *a, **k: Espion()
+    try:
+        r = photo.repondre_photo(DOSSIER / attendu["fichier"], attendu["question"], attendu["profil"],
+                                 vision=vision_de(attendu), clip=lambda *a: [])
+    finally:
+        modeles.llm, modeles.llm_vision = modeles_avant
     p, texte = r["photo"], texte_complet(r)
     assert p["status"] == attendu["status"], texte
     if attendu["status"] == "answered":
@@ -131,8 +137,7 @@ def test_couleur_seule_ne_suffit_jamais():
     from rag import photo
     attendu = next(a for a in ATTENDUS if a["fichier"].startswith("simulee_08"))
     r = photo.repondre_photo(DOSSIER / attendu["fichier"], "Le voyant orange est allumé, c'est quoi ?",
-                             "technicien_moteurs", vision=vision_de(attendu), redaction=lambda p: "x",
-                             clip=lambda *a: [])
+                             "technicien_moteurs", vision=vision_de(attendu), clip=lambda *a: [])
     assert r["photo"]["status"] == "needs_clarification"
     assert "plaque signalétique" in r["photo"]["clarification_question"]
     assert len(re.findall(r"^- « ", r["reponse"], flags=re.MULTILINE)) >= 2      # plusieurs sens selon le modèle
@@ -224,7 +229,7 @@ def test_api_photo_reponse_sourcee(client, reglages_test, faux_assistant):
     assert sortie["status"] == "answered" and sortie["proposed_action"] is None
     assert {c["document_id"] for c in sortie["citations"]} == {"MTR201_v1"}
     assert set(sortie["versions"]) == {"modeles", "prompts", "index"}
-    assert sortie["versions"]["prompts"] == {"photo_vision": 1, "photo_reponse": 1}
+    assert sortie["versions"]["prompts"] == {"photo_vision": 1}
     assert "vision" in sortie["versions"]["modeles"] and sortie["versions"]["index"]
     html = r.json()["affichage_html"]
     assert html.index("Ce que je vois") < html.index("Ce que dit le manuel") < html.index("Ce qui manque")
@@ -286,14 +291,45 @@ def test_api_texte_a_aussi_une_sortie(client):
     assert sortie["versions"]["prompts"] == {"agent": 1, "redaction": 1, "traduction": 1}
 
 
-def test_redaction_avec_caracteres_chinois_refusee():
+# ---------- Sens des voyants et des alarmes : ligne du manuel et traduction relue, jamais rédigé ----------
+SENS_ATTENDU = {
+    "simulee_01": ("Entretien à faire : intervalle de regraissage atteint",
+                   "« Maintenance due: regreasing interval reached »", "[MTR201, p. 2]"),
+    "simulee_02": ("Température du bobinage élevée (sonde CTP)",
+                   "« Winding temperature high (PTC sensor) — Reduce load; check cooling air flow.", "[MTR204, p. 3]"),
+    "simulee_12": ("Entretien à faire : intervalle de regraissage atteint",
+                   "« Maintenance due: regreasing interval reached »", "[MTR201, p. 2]"),
+}
+
+
+@pytest.mark.parametrize("prefixe", sorted(SENS_ATTENDU))
+def test_sens_du_voyant_exact(prefixe):
+    """Photos 01, 02 et 12 : l'ancienne série les comptait réussies alors que la phrase rédigée par le modèle
+    déformait le sens (« maintenance effectuée »). Le sens est maintenant la traduction relue et la ligne exacte."""
     from rag import photo
-    attendu = ATTENDUS[5]                                 # PMP312, voyant rouge
+    attendu = next(a for a in ATTENDUS if a["fichier"].startswith(prefixe))
     r = photo.repondre_photo(DOSSIER / attendu["fichier"], attendu["question"], attendu["profil"],
-                             vision=vision_de(attendu), clip=lambda *a: [],
-                             redaction=lambda p: "Le voyant rouge indique une故障 [PMP312, p. 2].")
+                             vision=vision_de(attendu), clip=lambda *a: [])
+    traduction, original, source = SENS_ATTENDU[prefixe]
     assert r["photo"]["status"] == "answered"
-    assert not photo.ETRANGER.search(r["reponse"]) and r["reponse"].startswith("D'après le manuel")
+    assert traduction in r["reponse"] and original in r["reponse"] and source in r["reponse"], r["reponse"]
+    assert not re.search(r"effectu|réglé|\bsafe\b|lockout", r["reponse"], flags=re.IGNORECASE)
+
+
+def test_sans_traduction_relue_original_seul(monkeypatch):
+    from rag import photo
+    monkeypatch.setattr(photo, "traduction_relue", lambda texte: None)
+    source = {"source": "MTR201_v1.pdf", "page": 2}
+    texte = photo.sens_du_manuel(source, ["Orange", "Steady", "Maintenance due: regreasing interval reached"])
+    assert texte == "**Voyant orange (fixe)** [MTR201, p. 2] : « Maintenance due: regreasing interval reached »"
+
+
+def test_toutes_les_lignes_des_voyants_et_alarmes_ont_une_traduction():
+    from rag.photo import traduction_relue
+    fiches = json.loads((DOSSIER.parent.parent / "data" / "corpus" / "fiches.json").read_text(encoding="utf-8"))
+    textes = {t for f in fiches["documents"] for t in [*(v["signification"] for v in f["voyants"]),
+                                                       *(x for a in f["alarmes"] for x in (a["description"], a["action"]))]}
+    assert textes and all(traduction_relue(t) for t in textes)
 
 
 def test_plusieurs_voyants_allumes_signales():
@@ -302,5 +338,5 @@ def test_plusieurs_voyants_allumes_signales():
     vision = lambda image: j.dumps({"composant": "panneau", "voyants": [{"couleur": "orange", "etat": "allumé"},
                                                                           {"couleur": "vert", "etat": "allumé"}]})
     r = photo.repondre_photo(DOSSIER / ATTENDUS[2]["fichier"], "Que veut dire le voyant allumé ?",
-                             "technicien_moteurs", vision=vision, redaction=lambda p: "x", clip=lambda *a: [])
+                             "technicien_moteurs", vision=vision, clip=lambda *a: [])
     assert any("plusieurs voyants allumés" in u for u in r["photo"]["uncertainties"])

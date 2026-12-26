@@ -14,7 +14,9 @@
    (inexistante ou interdite) reçoit la même réponse « not_found », sans rien en dire ;
 6. recherche hybride dans les manuels autorisés avec ces indices, fusionnée par RRF avec le classement CLIP ;
    la ligne du tableau des voyants (et du tableau des codes) est extraite par le code ;
-7. rédaction (prompts/photo_reponse.yaml) à partir de ces lignes, avec les contrôles de rag/agent.py.
+7. réponse écrite par le code, sans modèle : la ligne exacte du manuel et sa traduction relue
+   (rag/traductions_relues.json) ; sans traduction relue, l'original seul. Le modèle 2B ne rédige plus le sens
+   d'un voyant ou d'une alarme : il le déformait (« regreasing interval reached » devenu « entretien effectué »).
 
 Une clarification garde l'analyse de la photo : la réponse de l'utilisateur (« C'est un MTR207 ») reprend la
 même conversation sans renvoyer la photo (reprendre()).
@@ -33,8 +35,8 @@ from rag import modeles, prompts
 COTE_MIN = 320           # pixels : plus grand côté minimal (un recadrage serré sur les voyants reste lisible)
 PETIT_COTE_MIN = 120
 NETTETE_MIN = 100.0      # variance du laplacien (gris, 800 px) : photo floue 2,4 ; photos nettes de test ≥ 697
-LONGUEUR_REPONSE = 250   # tokens : 2 ou 3 phrases ; une rédaction plus longue dépassait le délai de l'API (350 s)
-ETRANGER = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")   # caractères chinois, japonais, coréens
+COULEUR_FR = {"green": "vert", "orange": "orange", "red": "rouge"}
+ETAT_FR = {"steady": "fixe", "flashing": "clignotant"}
 TAILLE_VISION = 512      # pixels : plus grand côté de la photo donnée au modèle de vision (CPU : temps de calcul)
 COULEURS = {"vert": "Green", "orange": "Orange", "rouge": "Red"}          # couleur → colonne « Indicator » du manuel
 SYNONYMES = {"green": "vert", "verte": "vert", "vert": "vert", "orange": "orange", "amber": "orange",
@@ -332,10 +334,10 @@ def _clarifier(analyse, explication, question, incertitudes=()):
 
 
 # ---------- 5-7. Décision, recherche et réponse ----------
-def repondre(analyse, profil, source=None, chemin=None, redaction=None, clip=None):
+def repondre(analyse, profil, source=None, chemin=None, clip=None):
     """Résultat (même forme que l'agent, plus « photo ») à partir de l'analyse et des précisions reçues.
-    source : manuel choisi par l'utilisateur (déjà vérifié visible). redaction et clip : remplacés par des
-    faux dans les tests rapides."""
+    source : manuel choisi par l'utilisateur (déjà vérifié visible). clip : remplacé par un faux dans les
+    tests rapides."""
     from rag.documents import fiche, libelle
     question = " ".join([analyse["question"], *analyse["precisions"]])
     precisions = " ".join(analyse["precisions"])
@@ -435,17 +437,17 @@ def repondre(analyse, profil, source=None, chemin=None, redaction=None, clip=Non
         pris = [r for r in fusion if r.get("type") == "tableau" and titre in r.get("texte", "")]
         return pris[0] if pris else next(iter(tableaux(profil, titre, source)), None)   # repli : lecture directe
 
-    lignes = []                                     # (extrait du manuel, texte de la ligne)
+    lignes = []                                     # (extrait du manuel, en-tête, cellules de la ligne)
     t_voyants, t_codes = tableau(TITRE_VOYANTS), tableau(TITRE_CODES)
     if couleur in COULEURS and t_voyants and (l := ligne(t_voyants, COULEURS[couleur])):
-        lignes.append((t_voyants, texte_ligne(*l)))
+        lignes.append((t_voyants, *l))
         rouge = couleur == "rouge"
     else:
         rouge = False
     if (sur_le_code or rouge or not lignes) and t_codes:
         for code in codes:
             if l := ligne(t_codes, code):
-                lignes.append((t_codes, texte_ligne(*l)))
+                lignes.append((t_codes, *l))
             else:
                 incertitudes.append(f"Le code {code} lu sur la photo n'est pas dans le tableau des codes de {libelle(source)}.")
 
@@ -460,11 +462,12 @@ def repondre(analyse, profil, source=None, chemin=None, redaction=None, clip=Non
                           if len(couleurs_manuel) > 1 else "Quelle est la couleur du voyant allumé ?",
                           ["Couleur du voyant allumé", *incertitudes])
 
-    reponse = rediger(analyse, question, reference, couleur, codes, lignes, redaction)
+    reponse = "\n".join(sens_du_manuel(s, cellules) for s, _, cellules in lignes)
     if any(v["allume"] for v in (analyse.get("vision") or {}).get("voyants", [])) or couleur:
         incertitudes.append("Vérifiez sur l'équipement que le voyant décrit est bien celui qui est allumé.")
-    return _resultat(analyse, "answered", reponse, identifiee=True, citations=lignes,
-                     sources=_uniques([s for s, _ in lignes]), figures=figures, incertitudes=incertitudes)
+    return _resultat(analyse, "answered", reponse, identifiee=True,
+                     citations=[(s, texte_ligne(e, c)) for s, e, c in lignes],
+                     sources=_uniques([s for s, _, _ in lignes]), figures=figures, incertitudes=incertitudes)
 
 
 def _uniques(sources):
@@ -476,43 +479,44 @@ def _uniques(sources):
     return sortie
 
 
-def _modele_redaction():
-    """Même modèle que la vision (qwen3-vl:2b-instruct) : on garde son réglage (contexte de 8192 tokens), sinon
-    Ollama le recharge entre la description de la photo et la rédaction (une minute de plus sur CPU)."""
-    from rag import config
-    return modeles.llm_vision(num_predict=LONGUEUR_REPONSE) if config.LLM_TEXTE == config.LLM else modeles.llm()
+def _relues(_date):
+    from rag.traduction import FICHIER_RELUES
+    return json.loads(FICHIER_RELUES.read_text(encoding="utf-8")) if FICHIER_RELUES.exists() else {}
 
 
-def rediger(analyse, question, reference, couleur, codes, lignes, redaction=None):
-    """Rédaction à partir des seules lignes du manuel, puis contrôles du code (citations, valeurs, recopie).
-    Les observations transmises au modèle sont écrites par le code : référence, couleur, code."""
-    from rag.agent import controler
+def traduction_relue(texte):
+    """Traduction relue d'un texte du manuel (rag/traductions_relues.json), ou None : l'original est alors affiché
+    seul. Le fichier est relu s'il change."""
+    from rag.traduction import FICHIER_RELUES
+    date = FICHIER_RELUES.stat().st_mtime if FICHIER_RELUES.exists() else 0
+    if getattr(traduction_relue, "_date", None) != date:
+        traduction_relue._date, traduction_relue._cache = date, _relues(date)
+    valeur = traduction_relue._cache.get(" ".join((texte or "").split()))
+    return valeur if isinstance(valeur, str) else None
+
+
+def sens_du_manuel(source, cellules):
+    """Sens d'un voyant ou d'une alarme écrit par le code : la traduction relue et, dessous, la ligne exacte du
+    manuel ; sans traduction relue, la ligne du manuel seule. Aucun modèle ne reformule ce sens."""
     from rag.recherche import citation
-    observations = [f"Équipement : {reference}"]
-    if couleur:
-        observations.append(f"Voyant allumé : {couleur}")
-    if codes:
-        observations.append(f"Code affiché : {', '.join(codes)}")
-    extraits = "\n".join(f"{citation(s)} {t}" for s, t in lignes)
-    prompt = prompts.texte("photo_reponse", "gabarit", consigne=prompts.texte("photo_reponse", "consigne"),
-                           observations="\n".join(observations), extraits=extraits, question=question)
-    analyse["prompts"].append("photo_reponse")
-    sources = _uniques([s for s, _ in lignes])
-    secours = " ".join(f"D'après le manuel : « {t} » {citation(s)}." for s, t in lignes)
-    try:
-        brut = redaction(prompt) if redaction else _modele_redaction().invoke(prompt).content
-    except Exception:
-        return secours
-    mots = set(re.findall(r"[a-z]{4,}", " ".join(t for _, t in lignes).lower()))
-    texte, direct, _ = controler(brut, sources, mots, question, sources[0].get("source"))
-    # le modèle 2B glisse parfois des mots chinois (« 故障 ») : rédaction refusée, comme une valeur fausse
-    if (direct or texte.strip().startswith(PHRASE_VIDE) or not re.search(r"\[[^\]]+, p\. \d+\]", texte)
-            or ETRANGER.search(texte)):
-        return secours                              # rédaction refusée ou sans source : la ligne du manuel
-    return texte
+    cellules = [" ".join(c.split()) for c in cellules]
+    if len(cellules) >= 3 and cellules[0].lower() in COULEUR_FR:          # tableau 4-1 : voyant, état, sens
+        voyant, etat, original = cellules[0], cellules[1], cellules[2]
+        titre = f"**Voyant {COULEUR_FR[voyant.lower()]} ({ETAT_FR.get(etat.lower(), etat)})** {citation(source)}"
+        francais = traduction_relue(original)
+    else:                                                                # tableau 4-2 : code, description, action
+        code, description, action = (cellules + ["", "", ""])[:3]
+        titre = f"**Code {code}** {citation(source)}"
+        original = " — ".join(x for x in (description, action) if x)
+        fr_description, fr_action = traduction_relue(description), traduction_relue(action) if action else ""
+        francais = (f"{fr_description}. Action : {fr_action}" if action else fr_description) \
+            if fr_description and fr_action is not None else None
+    if francais:
+        return f"{titre} : {francais}\n  ↳ manuel : « {original} »"
+    return f"{titre} : « {original} »"
 
 
-def reprendre(analyse, precision, profil, source=None, redaction=None, clip=None):
+def reprendre(analyse, precision, profil, source=None, clip=None):
     """Réponse de l'utilisateur à une clarification, sans nouvelle photo. None si le message ne répond pas à la
     question posée (aucune référence, couleur, code ni version) : c'est alors une nouvelle question."""
     from rag.agent import version_demandee
@@ -522,15 +526,15 @@ def reprendre(analyse, precision, profil, source=None, redaction=None, clip=None
     analyse = {**analyse, "precisions": [*analyse["precisions"], precision], "prompts": list(analyse["prompts"])}
     if analyse["probleme"] in ("floue", "petite"):
         analyse["probleme_initial"], analyse["probleme"] = analyse["probleme"], None
-    return repondre(analyse, profil, source=source, chemin=None, redaction=redaction, clip=clip)
+    return repondre(analyse, profil, source=source, chemin=None, clip=clip)
 
 
-def repondre_photo(chemin, question, profil, source=None, vision=None, redaction=None, clip=None):
+def repondre_photo(chemin, question, profil, source=None, vision=None, clip=None):
     """Question avec photo : analyse puis réponse."""
     debut = time.time()
     analyse = analyser(chemin, question, profil, vision=vision)
     try:
-        r = repondre(analyse, profil, source=source, chemin=chemin, redaction=redaction, clip=clip)
+        r = repondre(analyse, profil, source=source, chemin=chemin, clip=clip)
     except Exception as erreur:
         r = _resultat(analyse, "error", "L'analyse de la photo a échoué : réessayez ou décrivez le voyant.",
                       incertitudes=[f"Erreur pendant l'analyse ({type(erreur).__name__})."])

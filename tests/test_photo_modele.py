@@ -1,4 +1,5 @@
-"""Les 12 photos simulées avec les vrais modèles : OCR, CLIP, qwen3-vl:2b-instruct (vision et rédaction).
+"""Les 12 photos simulées avec les vrais modèles : OCR, CLIP, qwen3-vl:2b-instruct (vision seulement :
+le sens du voyant ou du code est écrit par le code, avec les traductions relues).
 
 Lancer :  uv run pytest tests/test_photo_modele.py -m modele -s        (environ 15 minutes sur CPU)
 

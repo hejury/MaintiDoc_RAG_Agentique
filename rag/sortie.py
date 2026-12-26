@@ -106,7 +106,7 @@ def structurer(r, mode="agent"):
             citations=[citation_de(s, e) for s, e in photo["citations"]],
             observations=photo["observations"], uncertainties=photo["uncertainties"],
             clarification_question=photo.get("clarification_question"),
-            versions=versions(photo["prompts"], ("redaction", "vision", "embeddings", "ocr", "clip")))
+            versions=versions(photo["prompts"], ("vision", "embeddings", "ocr", "clip")))
 
     reponse, sources, type_ = r.get("reponse", ""), r.get("sources") or [], r.get("type")
     incertitudes = []

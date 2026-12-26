@@ -3,15 +3,13 @@
  "date": "2026-12-26",
  "versions": {
   "modeles": {
-   "redaction": "qwen3-vl:2b-instruct@afc393e3572c",
    "vision": "qwen3-vl:2b-instruct@afc393e3572c",
    "embeddings": "nomic-embed-text@0a109f422b47",
    "ocr": "rapidocr-onnxruntime 1.4.4",
    "clip": "ViT-B-32 laion2b_s34b_b79k"
   },
   "prompts": {
-   "photo_vision": 1,
-   "photo_reponse": 1
+   "photo_vision": 1
   },
   "index": "1c88eefe91c5"
  },
@@ -35,7 +33,7 @@
     "documents": [
      "MTR201_v1"
     ],
-    "answer": "Le voyant orange est allumé sur ce panneau, il indique que la maintenance de régler l'huile a été effectuée à un intervalle. [MTR201, p. 2]",
+    "answer": "**Voyant orange (fixe)** [MTR201, p. 2] : Entretien à faire : intervalle de regraissage atteint\n  ↳ manuel : « Maintenance due: regreasing interval reached »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR201.",
@@ -61,7 +59,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 190.6,
+   "duree_s": 167.8,
    "reussi": true
   },
   {
@@ -82,7 +80,7 @@
     "documents": [
      "MTR204_v1"
     ],
-    "answer": "Le code A13 indique une température élevée du winding (sous la forme d'un signal de détection PTC sensor). Selon les instructions, il faut réduire la charge et vérifier le flux d'air de refroidissement. Le moteur peut reprendre fonctionnement après que la température ait diminué sous 100 °C.\n\n Code: A13 · Description: Winding temperature high (PTC sensor) · Action: Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C. [MTR204, p. 3]",
+    "answer": "**Voyant rouge (clignotant)** [MTR204, p. 2] : Défaut : moteur arrêté, voir le code d'alarme sur l'afficheur\n  ↳ manuel : « Fault: motor stopped, see alarm code on the display »\n**Code A13** [MTR204, p. 3] : Température du bobinage élevée (sonde CTP). Action : Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 100 °C.\n  ↳ manuel : « Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 100 °C. »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR204.",
@@ -114,7 +112,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 160.5,
+   "duree_s": 106.7,
    "reussi": true
   },
   {
@@ -134,7 +132,7 @@
     "documents": [
      "MTR207_v1"
     ],
-    "answer": "Le voyant allumé indique une température de winding élevée (PTC sensor), selon l'information du manuel [MTR207, p. 3]. L'action recommandée est de réduire la charge et d’inspecter le flux d’air de refroidissement; le moteur peut être redémarré après que la température soit tombée sous 105 °C.",
+    "answer": "**Code A12** [MTR207, p. 3] : Température du bobinage élevée (sonde CTP). Action : Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 105 °C.\n  ↳ manuel : « Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C. »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR207.",
@@ -161,7 +159,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 75.6,
+   "duree_s": 135.4,
    "reussi": true
   },
   {
@@ -181,7 +179,7 @@
     "documents": [
      "PMP301_v1"
     ],
-    "answer": "Le voyant orange clignote indique une alerte de détection d'une pression de aspiration trop basse. [PMP301, p. 2] L'action à prendre est de vérifier la pression de suction et de réparer l'aspiration si nécessaire.",
+    "answer": "**Voyant orange (clignotant)** [PMP301, p. 2] : Alerte de marche à sec : pression d'aspiration trop basse\n  ↳ manuel : « Dry-run warning: suction pressure too low »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : PMP301.",
@@ -207,7 +205,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 81.4,
+   "duree_s": 154.7,
    "reussi": true
   },
   {
@@ -228,7 +226,7 @@
     "documents": [
      "PMP305_v1"
     ],
-    "answer": "D'après le manuel : « Indicator : Red · State : Steady · Meaning : Fault: pump stopped, see alarm code on the display » [PMP305, p. 2]. D'après le manuel : « Code : P10 · Description : Dry running (no liquid at suction) · Action : Stop the pump; check suction valve and tank level, then prime. » [PMP305, p. 2].",
+    "answer": "**Voyant rouge (fixe)** [PMP305, p. 2] : Défaut : pompe arrêtée, voir le code d'alarme sur l'afficheur\n  ↳ manuel : « Fault: pump stopped, see alarm code on the display »\n**Code P10** [PMP305, p. 2] : Marche à sec (pas de liquide à l'aspiration). Action : Arrêter la pompe ; vérifier la vanne d'aspiration et le niveau du réservoir, puis amorcer.\n  ↳ manuel : « Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime. »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : PMP305.",
@@ -261,7 +259,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 120.1,
+   "duree_s": 156.9,
    "reussi": true
   },
   {
@@ -281,7 +279,7 @@
     "documents": [
      "PMP312_v1"
     ],
-    "answer": "D'après le manuel : « Indicator : Red · State : Steady · Meaning : Fault: pump stopped, see alarm code on the display » [PMP312, p. 2]. D'après le manuel : « Code : P13 · Description : Dry running (no liquid at suction) · Action : Stop the pump; check suction valve and tank level, then prime. » [PMP312, p. 2].",
+    "answer": "**Voyant rouge (fixe)** [PMP312, p. 2] : Défaut : pompe arrêtée, voir le code d'alarme sur l'afficheur\n  ↳ manuel : « Fault: pump stopped, see alarm code on the display »\n**Code P13** [PMP312, p. 2] : Marche à sec (pas de liquide à l'aspiration). Action : Arrêter la pompe ; vérifier la vanne d'aspiration et le niveau du réservoir, puis amorcer.\n  ↳ manuel : « Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime. »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : PMP312.",
@@ -313,7 +311,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 110.4,
+   "duree_s": 114.4,
    "reussi": true
   },
   {
@@ -380,7 +378,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 84.1,
+   "duree_s": 105.6,
    "reussi": true
   },
   {
@@ -415,7 +413,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 112.2,
+   "duree_s": 104.1,
    "reussi": true
   },
   {
@@ -451,7 +449,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 125.7,
+   "duree_s": 101.1,
    "reussi": true
   },
   {
@@ -473,8 +471,9 @@
     "documents": [],
     "answer": "Je ne trouve pas cette information dans les manuels. Aucun manuel accessible ne correspond à l'équipement de la photo.",
     "observations": [
+     "Composant : CONTROL PANEL (modèle de vision).",
      "Une référence est lue sur la photo (OCR).",
-     "Le modèle de vision n'a pas donné de description exploitable.",
+     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
      "Code affiché (OCR) : P13.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
@@ -489,7 +488,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 13144.1,
+   "duree_s": 99.0,
    "reussi": true
   },
   {
@@ -516,7 +515,7 @@
     "documents": [
      "MTR201_v1"
     ],
-    "answer": "Le voyant orange indique que la maintenance de régler est nécessaire à l'intervalle de réglement. [MTR201, p. 2]",
+    "answer": "**Voyant orange (fixe)** [MTR201, p. 2] : Entretien à faire : intervalle de regraissage atteint\n  ↳ manuel : « Maintenance due: regreasing interval reached »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR201.",
@@ -543,7 +542,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 12485.3,
+   "duree_s": 101.6,
    "reussi": true
   }
  ]
