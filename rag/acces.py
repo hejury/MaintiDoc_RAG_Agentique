@@ -1,6 +1,6 @@
 """Droits d'accès : profils de démonstration et filtre placé DANS les requêtes SQL.
 
-Trois profils (démonstration, authentification à venir) :
+Trois profils, donnés par le jeton JWT de l'API (api/, un compte de démonstration par profil) :
 - technicien_moteurs : documents du groupe « moteurs » ;
 - technicien_pompes : documents du groupe « pompes » ;
 - responsable : tous les documents, y compris ceux sans groupe.
@@ -22,7 +22,7 @@ PROFILS = {
     "technicien_pompes": {"libelle": "Technicien pompes", "groupes": ["pompes"]},
     "responsable": {"libelle": "Responsable (tout)", "groupes": None},          # None : tous les documents
 }
-MENTION = "Profil de démonstration, authentification à venir."
+MENTION = "Comptes de démonstration : le profil vient du jeton de connexion vérifié par l'API."
 
 
 class DocumentIntrouvable(FileNotFoundError):

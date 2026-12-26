@@ -50,7 +50,7 @@ from rag.recherche import (citation, citations, figures_par_photo, figures_par_t
 
 PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
 AUCUN_MANUEL = "(aucun manuel)"         # filtre « source » d'un manuel interdit : aucune ligne ne correspond
-SANS_PROFIL = "Choisissez un profil dans Paramètres : sans profil, aucun document n'est accessible."
+SANS_PROFIL = "Connectez-vous : sans profil, aucun document n'est accessible."
 
 # Aucune conversion d'unité : un petit modèle ajoute des conversions fausses (« 2,0 quarts (7,6 litres) »).
 SANS_CONVERSION = ("N'écris aucune conversion d'unité, même entre parenthèses : pas de mètres pour des pieds, "
@@ -555,6 +555,7 @@ class AgentMaintiDoc:
         self.en_attente = {}                 # conversation → question qui attend la précision de l'équipement
         self.utilisations = Counter()        # combien de fois l'agent ou le secours a servi
         self.etat = {}                       # question en cours : traduction, mots, résultat de l'outil
+        self.memoire = InMemorySaver()       # messages de chaque conversation (clé : conversation())
 
         def preparer(nom, argument):
             e = self.etat
@@ -604,7 +605,7 @@ class AgentMaintiDoc:
 
         self.agent = create_agent(
             modeles.llm(), tools=[chercher_panne, chercher_figure, chercher_valeur, chercher_procedure],
-            system_prompt=CONSIGNE_AGENT, checkpointer=InMemorySaver(),
+            system_prompt=CONSIGNE_AGENT, checkpointer=self.memoire,
             middleware=[ToolCallLimitMiddleware(run_limit=1), _oublier_anciens_outils])
 
     # ----- secours : routage par le code -----
@@ -628,6 +629,12 @@ class AgentMaintiDoc:
     def conversation(profil, thread_id):
         """Clé de la mémoire d'une conversation : un profil ne reprend jamais la conversation d'un autre."""
         return f"{profil or 'aucun'}::{thread_id}"
+
+    def oublier(self, thread_id, profil):
+        """Conversation supprimée : sa mémoire et la question en attente sont effacées."""
+        cle = self.conversation(profil, thread_id)
+        self.en_attente.pop(cle, None)
+        self.memoire.delete_thread(cle)
 
     def reprendre(self, question, thread_id, profil):
         """Question complétée par la précision attendue (« moteur ou pompe ? », « quelle édition ? ») dans la

@@ -8,6 +8,9 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "bcrypt>=5.1.0",
+    "fastapi>=0.168.5",
+    "httpx>=0.28.1",
     "ipykernel>=7.4.0",
     "langchain>=1.5.2",
     "langchain-ollama>=1.2.0",
@@ -19,8 +22,10 @@ dependencies = [
     "open-clip-torch>=4.2.2",
     "pillow>=13.0.0",
     "psycopg2-binary>=2.9.13",
+    "pyjwt>=2.15.1",
     "pymupdf>=2.2",
     "python-dotenv>=1.2.4",
+    "python-multipart>=0.0.34",
     "rapidocr-onnxruntime>=1.4.4",
     "sacremoses>=0.2.0",
     "sentencepiece>=0.2.3",
@@ -28,6 +33,7 @@ dependencies = [
     "streamlit>=1.67.0",
     "torch>=2.15.0",
     "transformers>=5.27.1",
+    "uvicorn>=0.54",
 ]
 
 [project.scripts]

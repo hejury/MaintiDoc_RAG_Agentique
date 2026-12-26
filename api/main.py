@@ -1,0 +1,475 @@
+"""Routes de l'API MaintiDoc.
+
+Lancer :  uv run python -m api        (http://127.0.0.1:8000 ; documentation interactive sur /docs)
+
+Le profil de l'utilisateur vient uniquement du jeton JWT vérifié par le serveur (Authorization: Bearer …) ;
+aucun champ, paramètre ni en-tête envoyé par le client ne peut le changer. Les droits sont ceux de
+rag/acces.py : un document ou une figure interdit reçoit la même réponse 404 qu'un élément inexistant.
+Une seule génération (réponse, recherche par image, indexation) à la fois : le PC n'a que 8 Go de RAM.
+Les journaux ne contiennent ni question ni photo : route, code de retour, durée et identifiant seulement.
+"""
+import io
+import logging
+import re
+import tempfile
+import threading
+import time
+import uuid
+from collections import OrderedDict
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import text
+
+from api import schemas
+from api.assistant import Assistant
+from api.reglages import charger_reglages
+from api.securite import Authentification, AuthentificationRefusee, TropDEssais, Utilisateur
+
+journal = logging.getLogger("maintidoc.api")
+
+INTROUVABLE = "Élément introuvable."
+CONVERSATIONS_MAX = 50                   # par utilisateur : les plus anciennes sont oubliées
+FORMATS_PHOTO = {"PNG": "image/png", "JPEG": "image/jpeg"}
+NOM_PDF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.pdf")
+CHEMIN_LOCAL = re.compile(r"(?:[A-Za-z]:[\\/]|/(?:home|Users|tmp|mnt)/)[^\s'\"]*")
+
+ERREURS = {401: {"model": schemas.Erreur, "description": "Jeton absent, expiré, modifié ou révoqué"},
+           404: {"model": schemas.Erreur, "description": "Élément inexistant ou interdit (même réponse)"}}
+
+
+class Occupe(Exception):
+    pass
+
+
+class DelaiDepasse(Exception):
+    pass
+
+
+class Generation:
+    """Un seul calcul lourd à la fois. Le verrou est rendu par le travail lui-même : après un délai dépassé,
+    la génération suivante attend la vraie fin de la précédente."""
+
+    def __init__(self, reglages):
+        self.reglages = reglages
+        self.verrou = threading.Lock()
+
+    def lancer(self, travail, delai=None, attendre=True):
+        if not self.verrou.acquire(timeout=self.reglages.attente_generation_s):
+            raise Occupe()
+        fin, sortie = threading.Event(), {}
+
+        def executer():
+            try:
+                sortie["valeur"] = travail()
+            except BaseException as erreur:          # transmis à la requête
+                sortie["erreur"] = erreur
+            finally:
+                self.verrou.release()
+                fin.set()
+        threading.Thread(target=executer, daemon=True, name="generation").start()
+        if not attendre:
+            return None
+        if not fin.wait(delai or self.reglages.delai_generation_s):
+            raise DelaiDepasse()
+        if "erreur" in sortie:
+            raise sortie["erreur"]
+        return sortie["valeur"]
+
+
+class Conversations:
+    """Conversation → propriétaire. Une conversation appartient à un seul utilisateur."""
+
+    def __init__(self):
+        self._c, self._verrou = OrderedDict(), threading.Lock()
+
+    def creer(self, identifiant):
+        with self._verrou:
+            cle = uuid.uuid4()
+            self._c[cle] = identifiant
+            siennes = [c for c, p in self._c.items() if p == identifiant]
+            for ancienne in siennes[:-CONVERSATIONS_MAX]:
+                del self._c[ancienne]
+            return cle
+
+    def appartient(self, cle, identifiant):
+        with self._verrou:
+            return self._c.get(cle) == identifiant
+
+    def supprimer(self, cle, identifiant):
+        with self._verrou:
+            if self._c.get(cle) != identifiant:
+                return False
+            del self._c[cle]
+            return True
+
+
+def sans_chemin(texte):
+    return CHEMIN_LOCAL.sub("[fichier]", str(texte))
+
+
+def creer_app(reglages=None, assistant=None):
+    """Application FastAPI. Sans réglages, ils sont lus dans l'environnement : sans secret JWT, le démarrage
+    échoue (ConfigurationInvalide)."""
+    reglages = reglages or charger_reglages()
+    assistant = assistant or Assistant()
+    auth = Authentification(reglages)
+    generation = Generation(reglages)
+    conversations = Conversations()
+    indexations = {}
+
+    app = FastAPI(title="MaintiDoc API", version="1.0",
+                  description="Assistant de maintenance sur manuels techniques (RAG agentique). "
+                              "Connectez-vous avec POST /auth/login, puis « Authorize » avec le jeton reçu.")
+    app.state.reglages, app.state.assistant, app.state.generation = reglages, assistant, generation
+
+    # ---------- Journal et erreurs : jamais de question, de photo ni de détail interne ----------
+    @app.middleware("http")
+    async def journaliser(request: Request, suivant):
+        debut = time.time()
+        longueur = request.headers.get("content-length")
+        if request.method == "POST" and longueur and longueur.isdigit() \
+                and int(longueur) > max(reglages.pdf_max_octets, reglages.photo_max_octets) + 1_000_000:
+            reponse = JSONResponse({"detail": "Fichier trop volumineux."}, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        else:
+            reponse = await suivant(request)
+        route = request.scope.get("route")
+        journal.info("%s %s %s %.0f ms utilisateur=%s", request.method, getattr(route, "path", "?"),
+                     reponse.status_code, 1000 * (time.time() - debut),
+                     getattr(request.state, "identifiant", "-"))
+        return reponse
+
+    @app.exception_handler(RequestValidationError)
+    async def requete_invalide(request, erreur):
+        messages = []
+        for e in erreur.errors():
+            champ = ".".join(str(x) for x in e.get("loc", ())[1:]) or "requête"
+            messages.append(f"{champ} : {'champ non autorisé' if e.get('type') == 'extra_forbidden' else e.get('msg')}")
+        return JSONResponse({"detail": "Requête invalide. " + " ; ".join(messages)}, 422)
+
+    @app.exception_handler(Exception)
+    async def erreur_interne(request, erreur):
+        journal.error("erreur interne %s sur %s", type(erreur).__name__, request.url.path)
+        return JSONResponse({"detail": "Erreur interne du serveur."}, 500)
+
+    # ---------- Authentification ----------
+    porteur = HTTPBearer(auto_error=False)
+
+    def utilisateur(request: Request,
+                    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(porteur)]) -> Utilisateur:
+        if credentials is None:
+            raise HTTPException(401, "Authentification requise.", headers={"WWW-Authenticate": "Bearer"})
+        try:
+            u = auth.verifier(credentials.credentials)
+        except AuthentificationRefusee:
+            raise HTTPException(401, "Jeton invalide ou expiré : reconnectez-vous.",
+                                headers={"WWW-Authenticate": "Bearer"}) from None
+        request.state.identifiant = u.identifiant
+        return u
+
+    Connecte = Annotated[Utilisateur, Depends(utilisateur)]
+
+    def responsable(u: Connecte) -> Utilisateur:
+        if u.profil != "responsable":
+            raise HTTPException(403, "Action réservée au profil responsable.")
+        return u
+
+    @app.post("/auth/login", summary="Connexion : jeton JWT", response_model=schemas.Jeton, tags=["authentification"],
+              responses={401: {"model": schemas.Erreur}, 429: {"model": schemas.Erreur}})
+    def connexion(donnees: schemas.Connexion, request: Request):
+        """Identifiant et mot de passe d'un compte de démonstration → jeton JWT à durée limitée."""
+        from rag.acces import PROFILS
+        try:
+            compte = auth.connecter(donnees.identifiant, donnees.mot_de_passe)
+        except TropDEssais:
+            raise HTTPException(429, "Trop d'essais : réessayez dans quelques minutes.") from None
+        except AuthentificationRefusee:
+            raise HTTPException(401, "Identifiant ou mot de passe incorrect.") from None
+        request.state.identifiant = compte.identifiant
+        jeton, duree = auth.emettre(compte)
+        return schemas.Jeton(access_token=jeton, expire_dans=duree, identifiant=compte.identifiant,
+                             profil=compte.profil, libelle_profil=PROFILS[compte.profil]["libelle"])
+
+    @app.post("/auth/logout", summary="Déconnexion : jeton révoqué", status_code=204, tags=["authentification"], responses=ERREURS)
+    def deconnexion(u: Connecte):
+        """Révoque le jeton jusqu'à son expiration."""
+        auth.revoquer(u)
+        return Response(status_code=204)
+
+    @app.get("/health", summary="État de l'API et de la base", response_model=schemas.Sante, tags=["état"])
+    def sante():
+        base = assistant.base_disponible()
+        return schemas.Sante(statut="ok" if base else "dégradé", base=base, modeles=assistant.modeles())
+
+    # ---------- Documents et figures ----------
+    def source_du_document(document_id, profil):
+        """Nom du PDF d'un document visible par le profil (requête filtrée), sinon 404 comme un inexistant."""
+        from rag.documents import fiche
+        from rag.indexation import manuels_indexes
+        for source in manuels_indexes(profil):
+            if fiche(source)["document_id"] == document_id:
+                return source
+        raise HTTPException(404, INTROUVABLE)
+
+    def figure_publique(f):
+        from rag.documents import fiche, libelle
+        from rag.recherche import citation
+        legende = f.get("legende") or ""
+        return schemas.Figure(
+            element_id=f["element_id"], url=f"/figures/{f['element_id']}", document_id=fiche(f.get("source"))["document_id"],
+            libelle=libelle(f.get("source")), page=_entier(f.get("page")), legende=legende,
+            titre=f.get("titre_court") or legende[:80], citation=citation(f), description=f.get("description"),
+            score=f.get("score"))
+
+    @app.get("/documents", summary="Documents visibles par le profil", response_model=list[schemas.Document], tags=["documents"], responses=ERREURS)
+    def liste_documents(u: Connecte):
+        """Documents indexés visibles par le profil du jeton."""
+        from rag.documents import fiche, libelle
+        from rag.indexation import manuels_indexes
+        sortie = []
+        for source, compte in manuels_indexes(u.profil).items():
+            d = fiche(source)
+            titre, pages = _infos_pdf(reglages.dossier_pdf / source)
+            sortie.append(schemas.Document(
+                document_id=d["document_id"], fichier=Path(source).name, libelle=libelle(source), titre=titre or libelle(source),
+                version=None if d.get("version") is None else str(d["version"]), famille=d.get("famille"),
+                pages=pages, passages=compte.get("texte", 0), tableaux=compte.get("tableau", 0),
+                figures=compte.get("image", 0)))
+        return sortie
+
+    @app.get("/documents/{document_id}/pdf", summary="PDF d'un document", response_class=FileResponse, tags=["documents"], responses=ERREURS)
+    def pdf(document_id: str, u: Connecte):
+        """Le PDF du document, si le profil peut le voir."""
+        from rag.acces import DocumentIntrouvable, chemin_pdf
+        source = source_du_document(document_id, u.profil)
+        try:
+            chemin = chemin_pdf(u.profil, source)
+        except DocumentIntrouvable:
+            raise HTTPException(404, INTROUVABLE) from None
+        return FileResponse(chemin, media_type="application/pdf", filename=f"{document_id}.pdf")
+
+    @app.get("/figures/{element_id}", summary="Image d'une figure", response_class=FileResponse, tags=["documents"], responses=ERREURS)
+    def figure(element_id: str, u: Connecte):
+        """Image d'une figure désignée par son element_id, si une ligne visible par le profil la référence."""
+        from rag import config
+        from rag.acces import DocumentIntrouvable, chemin_image, clause
+        from rag.indexation import _moteur
+        condition, parametres = clause(u.profil)
+        with _moteur().connect() as connexion:
+            chemin = connexion.execute(text(
+                f"SELECT metadata_->>'chemin_image' FROM data_{config.TABLE_CHUNKS} "
+                f"WHERE metadata_->>'element_id' = :e AND {condition} "
+                f"UNION ALL SELECT metadata_->>'chemin_image' FROM data_{config.TABLE_CLIP} "
+                f"WHERE metadata_->>'element_id' = :e AND {condition} LIMIT 1"),
+                {"e": element_id, **parametres}).scalar()
+        try:
+            chemin = chemin_image(u.profil, chemin) if chemin else None
+        except DocumentIntrouvable:
+            chemin = None
+        if not chemin or not Path(chemin).resolve().is_relative_to(reglages.dossier_images.resolve()):
+            raise HTTPException(404, INTROUVABLE)
+        return FileResponse(chemin, media_type="image/png" if chemin.suffix.lower() == ".png" else "image/jpeg")
+
+    # ---------- Questions et conversations ----------
+    def source_publique(s):
+        from rag.documents import fiche, libelle
+        from rag.recherche import citation
+        return schemas.Source(document_id=fiche(s.get("source"))["document_id"], libelle=libelle(s.get("source")),
+                              page=_entier(s.get("page")), type=s.get("type"), citation=citation(s),
+                              element_id=s.get("element_id"), texte=sans_chemin(s.get("texte", "")))
+
+    @app.post("/questions", summary="Poser une question", response_model=schemas.Reponse, tags=["questions"],
+              responses={**ERREURS, 503: {"model": schemas.Erreur, "description": "Une génération est en cours"},
+                         504: {"model": schemas.Erreur, "description": "Délai maximal dépassé"}})
+    def poser_question(donnees: schemas.Question, u: Connecte):
+        """Question posée à l'agent (ou au RAG classique) avec le profil du jeton. Sans conversation_id, une
+        nouvelle conversation est créée ; celle d'un autre utilisateur reçoit 404."""
+        from rag.affichage import reponse_html
+        question = donnees.question.strip()
+        if len(question) > reglages.question_max:
+            raise HTTPException(422, f"Question trop longue : {reglages.question_max} caractères au plus.")
+        if not question:
+            raise HTTPException(422, "La question est vide.")
+        if donnees.conversation_id is None:
+            conversation = conversations.creer(u.identifiant)
+        elif conversations.appartient(donnees.conversation_id, u.identifiant):
+            conversation = donnees.conversation_id
+        else:
+            raise HTTPException(404, INTROUVABLE)
+        source = source_du_document(donnees.document_id, u.profil) if donnees.document_id else None
+        fil = f"{u.identifiant}:{conversation}"
+        r = _generer(lambda: assistant.demander(question, fil, source, u.profil, donnees.mode))
+        html = reponse_html({"question": question, **r})
+        return schemas.Reponse(
+            conversation_id=conversation, reponse=sans_chemin(r.get("reponse", "")), type=r.get("type"),
+            choix=r.get("choix", ""), citations=r.get("citations", []),
+            sources=[source_publique(s) for s in r.get("sources", [])],
+            figures=[figure_publique(f) for f in r.get("figures", []) if f.get("element_id")],
+            figures_incertaines=bool(r.get("figures_incertaines")), extrait_direct=bool(r.get("extrait_direct")),
+            avertissement=r.get("avertissement", ""), duree=r.get("duree", 0.0),
+            duree_recherche=r.get("duree_recherche"), duree_redaction=r.get("duree_redaction"),
+            affichage_html=sans_chemin(html))
+
+    @app.delete("/conversations/{conversation_id}", summary="Supprimer une conversation", status_code=204, tags=["questions"], responses=ERREURS)
+    def supprimer_conversation(conversation_id: uuid.UUID, u: Connecte):
+        """Supprime une conversation de l'utilisateur et la mémoire de l'agent qui lui correspond."""
+        if not conversations.supprimer(conversation_id, u.identifiant):
+            raise HTTPException(404, INTROUVABLE)
+        assistant.oublier(f"{u.identifiant}:{conversation_id}", u.profil)
+        return Response(status_code=204)
+
+    def _generer(travail):
+        try:
+            return generation.lancer(travail)
+        except Occupe:
+            raise HTTPException(503, "Une autre génération est en cours : réessayez dans un instant.",
+                                headers={"Retry-After": "10"}) from None
+        except DelaiDepasse:
+            raise HTTPException(504, f"Délai maximal dépassé ({reglages.delai_generation_s:.0f} s) : "
+                                     "réessayez ou reformulez la question.") from None
+
+    # ---------- Recherche par image ----------
+    @app.post("/recherche-image", summary="Recherche par photo (CLIP)", response_model=list[schemas.Figure], tags=["questions"],
+              responses={**ERREURS, 413: {"model": schemas.Erreur}, 415: {"model": schemas.Erreur}})
+    def recherche_image(u: Connecte, photo: Annotated[UploadFile, File(description="Photo PNG ou JPEG")],
+                        document_id: Annotated[str | None, Form(max_length=120)] = None,
+                        k: Annotated[int, Form(ge=1, le=6)] = 3):
+        """Figures des manuels visibles par le profil les plus ressemblantes à la photo (CLIP)."""
+        octets = _lire(photo, reglages.photo_max_octets)
+        format_ = _verifier_photo(octets)
+        source = source_du_document(document_id, u.profil) if document_id else None
+        reglages.dossier_temp.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(suffix=".png" if format_ == "PNG" else ".jpg",
+                                         dir=reglages.dossier_temp, delete=False) as fichier:
+            fichier.write(octets)
+        chemin = Path(fichier.name)
+        try:
+            figures = _generer(lambda: assistant.figures_par_photo(chemin, source, u.profil, k))
+        finally:
+            chemin.unlink(missing_ok=True)                  # la photo n'est pas gardée
+        return [figure_publique(f) for f in figures if f.get("element_id")]
+
+    def _verifier_photo(octets):
+        from PIL import Image
+        try:
+            with Image.open(io.BytesIO(octets)) as image:
+                format_, taille = image.format, image.size
+                image.verify()
+        except Exception:
+            raise HTTPException(415, "La photo doit être une image PNG ou JPEG valide.") from None
+        if format_ not in FORMATS_PHOTO:
+            raise HTTPException(415, "La photo doit être une image PNG ou JPEG valide.")
+        if taille[0] * taille[1] > reglages.pixels_max:
+            raise HTTPException(413, "Image trop grande (nombre de pixels).")
+        return format_
+
+    # ---------- Ajout et indexation d'un document (responsable) ----------
+    @app.post("/documents", summary="Ajouter et indexer un PDF (responsable)", response_model=schemas.Indexation, status_code=202, tags=["documents"],
+              responses={**ERREURS, 403: {"model": schemas.Erreur}, 413: {"model": schemas.Erreur},
+                         415: {"model": schemas.Erreur}, 503: {"model": schemas.Erreur}})
+    def ajouter_document(u: Annotated[Utilisateur, Depends(responsable)],
+                         pdf: Annotated[UploadFile, File(description="Manuel PDF")],
+                         decrire: Annotated[bool, Form(description="Décrire les images (plus lent)")] = True):
+        """Enregistre le PDF et lance son indexation ; l'avancement se lit sur GET /indexations/{id}."""
+        nom = pdf.filename or ""
+        if not NOM_PDF.fullmatch(nom):                      # refuse aussi « ../ », « \ » et les chemins
+            raise HTTPException(422, "Nom de fichier invalide : lettres, chiffres, « . », « _ », « - », et .pdf.")
+        octets = _lire(pdf, reglages.pdf_max_octets)
+        _verifier_pdf(octets)
+        from rag.documents import fiche
+        identifiant = uuid.uuid4()
+        suivi = {"indexation_id": identifiant, "statut": "en cours", "document_id": fiche(nom)["document_id"],
+                 "etapes": ["Fichier reçu, indexation en attente."], "resultat": None, "proprietaire": u.identifiant}
+
+        def indexer():
+            try:
+                reglages.dossier_pdf.mkdir(parents=True, exist_ok=True)
+                chemin = reglages.dossier_pdf / nom
+                chemin.write_bytes(octets)
+                compte = assistant.indexer(chemin, decrire, lambda m: suivi["etapes"].append(sans_chemin(m)))
+                suivi["resultat"] = {c: v for c, v in compte.items() if isinstance(v, (int, float))}
+                suivi["statut"] = "terminée"
+            except Exception as erreur:
+                journal.error("indexation en erreur : %s", type(erreur).__name__)
+                suivi["etapes"].append("L'indexation a échoué.")
+                suivi["statut"] = "erreur"
+        try:
+            generation.lancer(indexer, attendre=False)
+        except Occupe:
+            raise HTTPException(503, "Une autre génération est en cours : réessayez dans un instant.",
+                                headers={"Retry-After": "30"}) from None
+        indexations[identifiant] = suivi
+        return _suivi(suivi)
+
+    @app.get("/indexations/{indexation_id}", summary="Avancement d'une indexation", response_model=schemas.Indexation, tags=["documents"],
+             responses={**ERREURS, 403: {"model": schemas.Erreur}})
+    def avancement(indexation_id: uuid.UUID, u: Annotated[Utilisateur, Depends(responsable)]):
+        """Avancement d'une indexation lancée par cet utilisateur."""
+        suivi = indexations.get(indexation_id)
+        if not suivi or suivi["proprietaire"] != u.identifiant:
+            raise HTTPException(404, INTROUVABLE)
+        return _suivi(suivi)
+
+    def _verifier_pdf(octets):
+        import pymupdf
+        if not octets.startswith(b"%PDF-"):
+            raise HTTPException(415, "Le fichier n'est pas un PDF valide.")
+        try:
+            with pymupdf.open(stream=octets, filetype="pdf") as doc:
+                valide = doc.page_count > 0 and not doc.needs_pass
+        except Exception:
+            valide = False
+        if not valide:
+            raise HTTPException(415, "Le fichier n'est pas un PDF valide (ou il est protégé par mot de passe).")
+
+    return app
+
+
+def _entier(valeur):
+    try:
+        return int(valeur)
+    except (TypeError, ValueError):
+        return None
+
+
+def _suivi(suivi):
+    return schemas.Indexation(**{c: v for c, v in suivi.items() if c != "proprietaire"}, )
+
+
+def _lire(fichier, maximum):
+    """Octets d'un fichier envoyé, 413 au-delà de la taille maximale."""
+    octets = fichier.file.read(maximum + 1)
+    if len(octets) > maximum:
+        raise HTTPException(413, f"Fichier trop volumineux : {maximum // (1024 * 1024)} Mo au plus.")
+    if not octets:
+        raise HTTPException(422, "Le fichier est vide.")
+    return octets
+
+
+def _infos_pdf(chemin, _cache={}):
+    """(titre, nombre de pages) lus dans le PDF, mis en cache selon la date du fichier."""
+    import pymupdf
+    try:
+        cle = (str(chemin), chemin.stat().st_mtime)
+    except OSError:
+        return None, None
+    if cle not in _cache:
+        try:
+            with pymupdf.open(chemin) as doc:
+                _cache[cle] = ((doc.metadata or {}).get("title") or None, doc.page_count)
+        except Exception:
+            _cache[cle] = (None, None)
+    return _cache[cle]
+
+
+def __getattr__(nom):
+    """« uvicorn api.main:app » : l'application est créée au premier accès (les réglages sont lus à ce moment,
+    et le démarrage échoue sans secret JWT)."""
+    if nom == "app":
+        globals()["app"] = creer_app()
+        return globals()["app"]
+    raise AttributeError(nom)
