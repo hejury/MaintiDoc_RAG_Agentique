@@ -10,8 +10,10 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from rag import config
+from rag.acces import MENTION, PROFILS, DocumentIntrouvable, chemin_image, chemin_pdf
 from rag.affichage import reponse_html
-from rag.recherche import citation, nom_manuel
+from rag.documents import libelle
+from rag.recherche import citation
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
 
@@ -137,36 +139,56 @@ def charger_agent():
 TOUS = "Tous les manuels"
 
 
+def profil_actif():
+    """Profil de démonstration choisi dans les paramètres (None : aucun document accessible)."""
+    return st.session_state.get("profil")
+
+
+# Les caches dépendent du profil : il fait partie de leur clé, un profil ne reçoit jamais le résultat d'un autre.
 @st.cache_data(ttl=60, show_spinner=False)
-def liste_manuels():
-    """Manuels indexés et leurs statistiques : {nom du PDF: {"texte": n, "tableau": n, "image": n}}."""
+def liste_manuels(profil):
+    """Manuels indexés visibles par le profil et leurs statistiques : {nom du PDF: {"texte": n, …}}."""
     from rag.indexation import manuels_indexes
-    return manuels_indexes()
+    return manuels_indexes(profil)
 
 
 @st.cache_data(show_spinner=False)
-def infos_pdf(source):
-    """Titre et nombre de pages d'un manuel, lus dans data/pdf (s'il y est encore)."""
-    chemin = config.DOSSIER_PDF / source
-    if not chemin.exists():
-        return nom_manuel(source), None
-    doc = pymupdf.open(chemin)
-    return (doc.metadata or {}).get("title") or nom_manuel(source), doc.page_count
+def infos_pdf(source, profil):
+    """Titre et nombre de pages d'un manuel, lus dans data/pdf, si le profil peut l'ouvrir."""
+    try:
+        doc = pymupdf.open(chemin_pdf(profil, source))
+    except DocumentIntrouvable:
+        return libelle(source), None
+    return (doc.metadata or {}).get("title") or libelle(source), doc.page_count
+
+
+def image_permise(figure):
+    """Chemin de l'image si le profil peut l'ouvrir (requête filtrée par profil), sinon None."""
+    try:
+        return str(chemin_image(profil_actif(), figure.get("chemin_image")))
+    except DocumentIntrouvable:
+        return None
 
 
 def manuel_choisi():
-    """Nom du PDF sélectionné dans les paramètres, ou None pour chercher dans tous les manuels."""
+    """Nom du PDF sélectionné dans les paramètres, ou None pour chercher dans tous les manuels visibles."""
     choix = st.session_state.get("manuel", TOUS)
-    return None if choix == TOUS else choix
+    return None if choix == TOUS or choix not in liste_manuels(profil_actif()) else choix
 
 
 MODES = ["Agent LangChain (secours par le code)", "RAG classique"]
 
 
 # ---------- Conversations (une par thread de l'agent) ----------
+# Chaque conversation appartient à un profil : la liste, l'affichage et la mémoire de l'agent (clé profil +
+# conversation) ne mélangent jamais deux profils. Changer de profil ouvre une nouvelle conversation.
+def _conversation_vide():
+    return {"titre": "Nouvelle conversation", "echanges": [], "profil": profil_actif()}
+
+
 if "conversations" not in st.session_state:
     premiere = str(uuid.uuid4())
-    st.session_state.update(conversations={premiere: {"titre": "Nouvelle conversation", "echanges": []}},
+    st.session_state.update(conversations={premiere: _conversation_vide()},
                             active=premiere, question=None, mode=MODES[0],
                             page="assistant")
 
@@ -174,14 +196,21 @@ if "conversations" not in st.session_state:
 SEUIL_RESSEMBLANCE = 0.75     # similarité CLIP minimale pour considérer qu'une photo correspond à une figure
 
 
-def nouvelle_conversation():
+def nouvelle_conversation(forcer=False):
     active = st.session_state.conversations[st.session_state.active]
-    if active["echanges"]:                                   # on ne crée pas deux conversations vides
+    if active["echanges"] or forcer:                         # on ne crée pas deux conversations vides
         identifiant = str(uuid.uuid4())
-        st.session_state.conversations = {identifiant: {"titre": "Nouvelle conversation", "echanges": []},
-                                           **st.session_state.conversations}
+        st.session_state.conversations = {identifiant: _conversation_vide(),
+                                           **{i: c for i, c in st.session_state.conversations.items()
+                                              if c["echanges"]}}
         st.session_state.active = identifiant
     st.session_state.update(question=None, page="assistant")
+
+
+def changer_profil():
+    """Nouveau profil : nouvelle conversation, choix du manuel remis à « tous » (il peut être interdit)."""
+    st.session_state.manuel = TOUS
+    nouvelle_conversation(forcer=True)
 
 
 def ouvrir(identifiant):
@@ -204,7 +233,10 @@ def choisir(question):
 
 
 conversation = st.session_state.conversations[st.session_state.active]
-manuels = liste_manuels()
+if conversation.get("profil") != profil_actif():             # sécurité : jamais la conversation d'un autre profil
+    nouvelle_conversation(forcer=True)
+    conversation = st.session_state.conversations[st.session_state.active]
+manuels = liste_manuels(profil_actif())
 gauche, droite = st.columns([1, 3.4], gap="medium")
 
 # ---------- Colonne de gauche ----------
@@ -217,7 +249,8 @@ with gauche:
 
         st.markdown('<div class="titre-section">RÉCENTES</div>', unsafe_allow_html=True)
         with st.container(key="historique"):
-            anciennes = [(i, c) for i, c in st.session_state.conversations.items() if c["echanges"]]
+            anciennes = [(i, c) for i, c in st.session_state.conversations.items()
+                         if c["echanges"] and c.get("profil") == profil_actif()]
             if not anciennes:
                 st.markdown('<div class="aucune">Vos conversations apparaîtront ici.</div>', unsafe_allow_html=True)
             for identifiant, conv in anciennes:
@@ -227,40 +260,49 @@ with gauche:
 
         st.markdown('<div style="height:24px"></div>', unsafe_allow_html=True)
         with st.popover("⚙  Paramètres", width="stretch"):
+            st.selectbox("Profil", [None, *PROFILS], key="profil", on_change=changer_profil,
+                         format_func=lambda p: "Aucun profil" if p is None else PROFILS[p]["libelle"],
+                         help="Chaque profil ne voit que les documents de ses groupes. Changer de profil ouvre "
+                              "une nouvelle conversation.")
+            st.caption(MENTION)
             st.markdown(f'<div class="titre-section">MANUELS INDEXÉS ({len(manuels)})</div>', unsafe_allow_html=True)
             if not manuels:
-                st.markdown('<div class="aucune">Aucun manuel indexé pour le moment.</div>', unsafe_allow_html=True)
+                st.markdown('<div class="aucune">' + ("Aucun document : choisissez un profil." if profil_actif() is None
+                            else "Aucun manuel indexé pour le moment.") + '</div>', unsafe_allow_html=True)
             cartes = []
             for source, compte in manuels.items():
-                titre, nb_pages = infos_pdf(source)
+                titre, nb_pages = infos_pdf(source, profil_actif())
                 pages = f" · {nb_pages} pages" if nb_pages else ""
                 chiffres = (f"{compte.get('texte', 0)} passages · {compte.get('tableau', 0)} tableaux · "
                             f"{compte.get('image', 0)} figures")
                 cartes.append(f"""
 <div class="doc"><div class="carre">{ICONE}</div>
-  <div><p>{html.escape(nom_manuel(source))}</p><span>{html.escape(titre[:48])}{pages}</span>
+  <div><p>{html.escape(libelle(source))}</p><span>{html.escape(titre[:48])}{pages}</span>
   <span>{chiffres}</span></div></div>""")
             if cartes:
                 st.markdown(f'<div class="manuels">{"".join(cartes)}</div>', unsafe_allow_html=True)
             st.selectbox("Manuel interrogé", [TOUS, *manuels], key="manuel",
-                         format_func=lambda choix: choix if choix == TOUS else nom_manuel(choix),
+                         format_func=lambda choix: choix if choix == TOUS else libelle(choix),
                          help="Limite les réponses et la recherche par image à un seul manuel.")
             st.radio("Mode de réponse", MODES, key="mode")
             st.caption(f"Rédaction : {config.LLM_TEXTE} · Vision : {config.LLM} · Traduction du dépannage : opus-mt-en-fr · Embeddings : {config.EMBED} "
                        "· Base : PGVector")
             st.divider()
-            pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf")
+            if profil_actif() != "responsable":
+                st.caption("L'ajout de documents est réservé au profil responsable.")
+            pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf",
+                                   disabled=profil_actif() != "responsable")
             decrire = st.checkbox("Décrire les images (plus lent)", value=True)
             if pdf and pdf.name in manuels:
-                st.caption(f"{nom_manuel(pdf.name)} est déjà indexé : seules ses lignes seront remplacées.")
-            if pdf and st.button("Indexer ce document", width="stretch"):
+                st.caption(f"{libelle(pdf.name)} est déjà indexé : seules ses lignes seront remplacées.")
+            if pdf and profil_actif() == "responsable" and st.button("Indexer ce document", width="stretch"):
                 config.DOSSIER_PDF.mkdir(parents=True, exist_ok=True)
                 chemin = config.DOSSIER_PDF / pdf.name
                 chemin.write_bytes(pdf.getvalue())
                 from rag.indexation import indexer_pdf
                 with st.status("Indexation en cours…", expanded=True) as statut:
                     compte = indexer_pdf(chemin, decrire=decrire, progression=statut.write)
-                    statut.update(label=f"{nom_manuel(pdf.name)} indexé : {compte['passages']} passages, "
+                    statut.update(label=f"{libelle(pdf.name)} indexé : {compte['passages']} passages, "
                                         f"{compte['tableaux']} tableaux, {compte['images']} figures",
                                   state="complete")
                 liste_manuels.clear()                    # les autres manuels restent dans l'index
@@ -280,13 +322,16 @@ def afficher(echange):
         return
     # La figure la plus proche en grand ; les autres dans un volet fermé
     titre = lambda f: f.get("titre_court") or f["legende"][:80]
+    figures = [f for f in figures if image_permise(f)]       # ouverture de l'image vérifiée pour le profil
+    if not figures:
+        return
     principale, *autres = figures
-    st.image(principale["chemin_image"], caption=f"{titre(principale)} {citation(principale)}",
+    st.image(image_permise(principale), caption=f"{titre(principale)} {citation(principale)}",
              width="stretch", alt=titre(principale))
     if autres:
         with st.expander(f"Autres figures proches ({len(autres[:3])})"):
             for figure in autres[:3]:
-                st.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}",
+                st.image(image_permise(figure), caption=f"{titre(figure)} {citation(figure)}",
                          width="stretch", alt=titre(figure))
 
 
@@ -303,10 +348,13 @@ const placer = () => {{ const q = fil && [...fil.querySelectorAll('.q')].pop();
 
 def carte_figure(figure):
     """Figure trouvée par la recherche par image : image, légende, ressemblance, description et question."""
-    st.image(figure["chemin_image"], width="stretch", alt=figure["legende"][:120])
+    chemin = image_permise(figure)
+    if not chemin:
+        return
+    st.image(chemin, width="stretch", alt=figure["legende"][:120])
     pourcentage = max(0, min(100, round(figure["score"] * 100)))
     st.html(f"""<div class="resultat"><b>{html.escape(figure['legende'][:90])}</b>
-<span>{html.escape(nom_manuel(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
+<span>{html.escape(libelle(figure.get('source')))} · page {figure['page']} · ressemblance {pourcentage} %</span>
 <div class="barre"><div style="width:{pourcentage}%"></div></div></div>""")
     if figure.get("description"):
         with st.expander("Description"):
@@ -330,9 +378,9 @@ def page_recherche_image():
         chemin.write_bytes(photo.getvalue())
 
         source = manuel_choisi()
-        perimetre = nom_manuel(source) if source else "tous les manuels"
+        perimetre = libelle(source) if source else "tous les manuels"
         with st.spinner(f"Comparaison avec les figures ({perimetre})…"):
-            resultats = figures_par_photo(chemin, k=3, source=source)
+            resultats = figures_par_photo(chemin, k=3, source=source, profil=profil_actif())
         if not resultats or resultats[0]["score"] < SEUIL_RESSEMBLANCE:
             st.warning("Aucune figure des manuels ne ressemble vraiment à cette photo. "
                        "Les plus proches sont affichées à titre indicatif.")
@@ -366,11 +414,12 @@ with droite:
     with chat:
         if not conversation["echanges"] and not question:
             st.markdown('<div class="accueil"><h2>Bonjour, comment puis-je vous aider ?</h2>'
-                        f'<p>Posez une question sur {html.escape("le manuel " + nom_manuel(manuel_choisi()) if manuel_choisi() else "vos manuels")}, procédures et schémas, ou utilisez la recherche par image.</p>'
-                        '</div>', unsafe_allow_html=True)
+                        + (f'<p>Posez une question sur {html.escape("le manuel " + libelle(manuel_choisi()) if manuel_choisi() else "vos manuels")}, procédures et schémas, ou utilisez la recherche par image.</p>'
+                           if profil_actif() else '<p>Choisissez d\'abord un profil dans ⚙ Paramètres : sans profil, aucun document n\'est accessible.</p>')
+                        + '</div>', unsafe_allow_html=True)
             with st.container(key="suggestions"):
-                for colonne, (libelle, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
-                    colonne.button(libelle, on_click=choisir, args=(texte,), width="stretch")
+                for colonne, (nom_bouton, texte) in zip(st.columns(len(SUGGESTIONS)), SUGGESTIONS.items()):
+                    colonne.button(nom_bouton, on_click=choisir, args=(texte,), width="stretch")
 
         for echange in conversation["echanges"]:
             afficher(echange)
@@ -382,10 +431,12 @@ with droite:
             afficher({"question": question})
             with st.status("MaintiDoc consulte la documentation…") as statut:
                 if st.session_state.mode == MODES[0]:
-                    resultat = charger_agent().demander(question, st.session_state.active, source=manuel_choisi())
+                    resultat = charger_agent().demander(question, st.session_state.active, source=manuel_choisi(),
+                                                        profil=profil_actif())
                 else:
                     from rag.agent import repondre_rag
-                    resultat = {**repondre_rag(question, source=manuel_choisi()), "outils": ["RAG classique"]}
+                    resultat = {**repondre_rag(question, source=manuel_choisi(), profil=profil_actif()),
+                                "outils": ["RAG classique"]}
                 statut.update(label=f"Réponse trouvée en {resultat['duree']} s", state="complete")
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")

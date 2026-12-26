@@ -12,6 +12,9 @@ Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), 
   docs/captures/07_parametres.png         manuels indexés et chargement d'un PDF (fichier choisi, non réindexé)
   docs/captures/08_panne.png              question de panne : lignes du tableau de dépannage et consigne
   docs/captures/09_documents.png          liste des documents indexés (corpus réel et fictif)
+  docs/captures/10_profil_moteurs.png     même question posée par le technicien moteurs…
+  docs/captures/10_profil_pompes.png      … et par le technicien pompes (document interdit)
+Les captures 04 à 09 sont faites avec le profil responsable (tous les documents).
 Il arrête à la fin l'application qu'il a démarrée.
 """
 import subprocess
@@ -31,6 +34,7 @@ ATTENTE_REPONSE = 10 * 60 * 1000          # 10 minutes, en millisecondes
 QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?"
 QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
 QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
+QUESTION_PROFILS = "Quel est l'intervalle de regraissage du moteur MTR207 ?"
 PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
 FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
 PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
@@ -86,6 +90,17 @@ def montrer(page, selecteur, bloc="start"):
     page.wait_for_timeout(800)
 
 
+def choisir_profil(page, libelle):
+    """Paramètres → Profil → libellé du profil (l'application ouvre une nouvelle conversation), puis fermeture."""
+    page.get_by_role("button", name="Paramètres").click()
+    page.locator("[data-testid='stPopoverBody'] [data-testid='stSelectbox']").first.click()
+    page.get_by_role("option", name=libelle, exact=True).click()
+    attendre_application(page)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(800)
+    attendre_application(page)
+
+
 def main(voulues=()):
     voulu = lambda numero: not voulues or numero in voulues
     DOSSIER.mkdir(parents=True, exist_ok=True)
@@ -101,6 +116,8 @@ def main(voulues=()):
             page = navigateur.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
             page.goto(URL)
             attendre_application(page)
+            if any(voulu(n) for n in ("04", "05", "06", "07", "08", "09")):
+                choisir_profil(page, "Responsable (tout)")
 
             if voulu("04"):
                 capture_04(page)
@@ -114,6 +131,8 @@ def main(voulues=()):
                 capture_07(page)
             if voulu("09"):
                 capture_09(page)
+            if voulu("10"):
+                capture_10(page)
             navigateur.close()
     finally:
         if processus:                       # n'arrêter que l'application démarrée par ce script
@@ -192,6 +211,16 @@ def capture_09(page):
     page.set_viewport_size({"width": 1440, "height": int(hauteur) + 900})
     page.wait_for_timeout(1500)
     page.locator(".manuels").screenshot(path=DOSSIER / "09_documents.png")
+
+
+def capture_10(page):
+    print("10 : même question, deux profils")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    for libelle, fichier in (("Technicien moteurs", "10_profil_moteurs.png"), ("Technicien pompes", "10_profil_pompes.png")):
+        choisir_profil(page, libelle)               # nouvelle conversation à chaque changement de profil
+        poser(page, QUESTION_PROFILS, 1)
+        montrer(page, ".st-key-chat .q")
+        page.screenshot(path=DOSSIER / fichier)
 
 
 if __name__ == "__main__":
