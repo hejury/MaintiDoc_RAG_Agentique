@@ -18,8 +18,12 @@ class Assistant:
             self._agent = AgentMaintiDoc()
         return self._agent
 
-    def demander(self, question, fil, source, profil, mode):
-        """Résultat de l'agent (mode « agent ») ou du RAG classique, pour ce profil et cette conversation."""
+    def demander(self, question, fil, source, profil, mode, photo=None):
+        """Résultat de l'agent (mode « agent ») ou du RAG classique, pour ce profil et cette conversation. Une
+        photo jointe, ou la précision attendue pour la photo précédente, passe par l'analyse de photo de l'agent
+        (rag/photo.py) dans les deux modes."""
+        if photo is not None or (self._agent is not None and self._agent.photo_en_attente(fil, profil)):
+            return self.agent().demander(question, fil, chemin_photo=photo, source=source, profil=profil)
         if mode == "rag":
             from rag.agent import repondre_rag
             return repondre_rag(question, source=source, profil=profil)
@@ -40,7 +44,7 @@ class Assistant:
         from rag import figures, recherche
         from rag.indexation import indexer_pdf
         compte = indexer_pdf(chemin, decrire=decrire, progression=progression)
-        for module in (recherche, figures):         # vocabulaire et figures mis en cache : relus
+        for module in (recherche, figures):         # vocabulaire, figures et version de l'index : relus
             for objet in vars(module).values():
                 if hasattr(objet, "cache_clear") and getattr(objet, "__module__", "") == module.__name__:
                     objet.cache_clear()

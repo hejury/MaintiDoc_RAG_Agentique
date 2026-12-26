@@ -107,6 +107,11 @@ footer, #MainMenu { display: none; }
 .passage em { color: #72243E; margin-left: 4px; }
 .passage p { margin: 4px 0 0; color: #444; overflow-wrap: anywhere; }
 .r .technique { margin: 10px 0 0; color: #72243E; }
+.rubrique { background: #fff; border-radius: 12px; padding: 10px 16px; margin-bottom: 10px; }
+.rubrique ul { margin: 0 0 4px; padding-left: 20px; }
+.rubrique li { margin: 2px 0; line-height: 1.5; }
+.rubrique .meta { margin: 8px 0 6px; }
+.rubrique .precision { margin: 8px 0 2px; font-size: 16px; }
 .alerte { background: #FFF4D6; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; color: #5C3D00; }
 .st-key-chat [data-testid="stImage"] img { max-height: max(300px, calc(100vh - 27rem)); width: auto !important; max-width: 100%; margin: 0 auto; display: block; }
 .st-key-chat [data-testid="stImageCaption"] { text-align: center; color: #333; font-size: 14px; }
@@ -423,6 +428,8 @@ with gauche:
 def afficher(echange):
     photo = f" 📎 {html.escape(echange['photo'])}" if echange.get("photo") else ""
     st.markdown(f'<div class="q"><p>{html.escape(echange["question"])}{photo}</p></div>', unsafe_allow_html=True)
+    if echange.get("photo_octets"):             # la photo envoyée, puis ce que je vois / dit le manuel / manque
+        st.image(echange["photo_octets"], width=380, caption="Votre photo", alt="Photo jointe à la question")
     if "reponse" not in echange:
         return
     st.html(echange["affichage_html"])          # bloc mis en forme par l'API (rag/affichage.py)
@@ -516,8 +523,11 @@ if st.session_state.page == "image":
 with droite:
     chat = st.container(height=640, key="chat", border=False)
 
-    saisie = st.chat_input("Décrivez votre problème ou posez votre question…")
-    question = saisie or st.session_state.question
+    saisie = st.chat_input("Décrivez votre problème ou posez votre question… (photo PNG ou JPEG possible)",
+                           accept_file=True, file_type=["png", "jpg", "jpeg"], max_upload_size=5)
+    photo = saisie.files[0] if saisie and saisie.files else None
+    question = (saisie.text.strip() if saisie and saisie.text else "") or (
+        "Que signifie ce que montre cette photo ?" if photo else st.session_state.question)
 
     with chat:
         if not conversation["echanges"] and not question:
@@ -536,12 +546,20 @@ with droite:
 
         if question:
             st.session_state.question = None
-            afficher({"question": question})
-            with st.status("MaintiDoc consulte la documentation…") as statut:
+            envoi = {"question": question, "photo": photo.name if photo else None,
+                     "photo_octets": photo.getvalue() if photo else None}
+            afficher(envoi)
+            champs = {"question": question, "conversation_id": conversation["api_id"],
+                      "document_id": manuel_choisi(), "mode": MODE_API[st.session_state.mode]}
+            with st.status("MaintiDoc analyse la photo et consulte la documentation…" if photo
+                           else "MaintiDoc consulte la documentation…") as statut:
                 try:
-                    resultat = appeler("POST", "/questions", json={
-                        "question": question, "conversation_id": conversation["api_id"],
-                        "document_id": manuel_choisi(), "mode": MODE_API[st.session_state.mode]}).json()
+                    if photo:                    # multipart : la photo et les champs de la question
+                        resultat = appeler("POST", "/questions", data={c: v for c, v in champs.items() if v},
+                                           files={"photo": (photo.name, envoi["photo_octets"],
+                                                            photo.type or "image/jpeg")}).json()
+                    else:
+                        resultat = appeler("POST", "/questions", json=champs).json()
                 except ErreurAPI as erreur:
                     statut.update(label=str(erreur), state="error")
                     st.stop()
@@ -549,6 +567,6 @@ with droite:
             conversation["api_id"] = resultat["conversation_id"]
             if not conversation["echanges"]:
                 conversation["titre"] = question[:40] + ("…" if len(question) > 40 else "")
-            conversation["echanges"].append({"question": question, **resultat})
+            conversation["echanges"].append({**envoi, **resultat})
             st.session_state.montrer = True
             st.rerun()

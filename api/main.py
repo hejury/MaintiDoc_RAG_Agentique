@@ -22,7 +22,9 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import ValidationError
 from sqlalchemy import text
 
 from api import schemas
@@ -282,18 +284,52 @@ def creer_app(reglages=None, assistant=None):
                               page=_entier(s.get("page")), type=s.get("type"), citation=citation(s),
                               element_id=s.get("element_id"), texte=sans_chemin(s.get("texte", "")))
 
-    @app.post("/questions", summary="Poser une question", response_model=schemas.Reponse, tags=["questions"],
-              responses={**ERREURS, 503: {"model": schemas.Erreur, "description": "Une génération est en cours"},
+    CORPS_QUESTION = {"requestBody": {"required": True, "content": {
+        "application/json": {"schema": schemas.Question.model_json_schema()},
+        "multipart/form-data": {"schema": {"type": "object", "required": ["question"], "properties": {
+            "question": {"type": "string"}, "conversation_id": {"type": "string", "format": "uuid"},
+            "document_id": {"type": "string"}, "mode": {"type": "string", "enum": ["agent", "rag"]},
+            "photo": {"type": "string", "format": "binary", "description": "Photo PNG ou JPEG (facultative)"}}}}}}}
+
+    async def lire_question(request):
+        """(Question validée, octets de la photo ou None) : JSON, ou multipart avec une photo facultative."""
+        type_contenu = request.headers.get("content-type", "")
+        octets = None
+        try:
+            if type_contenu.startswith(("multipart/form-data", "application/x-www-form-urlencoded")):
+                formulaire = await request.form()
+                champs = {c: v for c, v in formulaire.items() if c != "photo" and isinstance(v, str) and v != ""}
+                photo = formulaire.get("photo")
+                if photo is not None and not isinstance(photo, str):
+                    octets = _lire(photo, reglages.photo_max_octets)
+                donnees = schemas.Question.model_validate(champs)
+            elif type_contenu.startswith("application/json"):
+                donnees = schemas.Question.model_validate(await request.json())
+            else:
+                raise HTTPException(415, "Envoyez la question en JSON, ou en multipart/form-data avec une photo.")
+        except ValidationError as erreur:
+            raise RequestValidationError([{**e, "loc": ("body", *e.get("loc", ()))} for e in erreur.errors()]) from None
+        except ValueError:
+            raise HTTPException(422, "Requête invalide : corps illisible.") from None
+        return donnees, octets
+
+    @app.post("/questions", summary="Poser une question (photo facultative)", response_model=schemas.Reponse, tags=["questions"],
+              openapi_extra=CORPS_QUESTION,
+              responses={**ERREURS, 413: {"model": schemas.Erreur}, 415: {"model": schemas.Erreur},
+                         503: {"model": schemas.Erreur, "description": "Une génération est en cours"},
                          504: {"model": schemas.Erreur, "description": "Délai maximal dépassé"}})
-    def poser_question(donnees: schemas.Question, u: Connecte):
-        """Question posée à l'agent (ou au RAG classique) avec le profil du jeton. Sans conversation_id, une
-        nouvelle conversation est créée ; celle d'un autre utilisateur reçoit 404."""
-        from rag.affichage import reponse_html
+    async def poser_question(request: Request, u: Connecte):
+        """Question posée à l'agent (ou au RAG classique) avec le profil du jeton, en JSON ; ou en multipart avec
+        une photo jointe (PNG ou JPEG), analysée par rag/photo.py. Sans conversation_id, une nouvelle conversation
+        est créée ; celle d'un autre utilisateur reçoit 404. La réponse à une clarification reprend la même
+        conversation sans renvoyer la photo. La photo n'est pas gardée."""
+        donnees, octets = await lire_question(request)
         question = donnees.question.strip()
         if len(question) > reglages.question_max:
             raise HTTPException(422, f"Question trop longue : {reglages.question_max} caractères au plus.")
         if not question:
             raise HTTPException(422, "La question est vide.")
+        format_ = _verifier_photo(octets) if octets is not None else None
         if donnees.conversation_id is None:
             conversation = conversations.creer(u.identifiant)
         elif conversations.appartient(donnees.conversation_id, u.identifiant):
@@ -302,8 +338,26 @@ def creer_app(reglages=None, assistant=None):
             raise HTTPException(404, INTROUVABLE)
         source = source_du_document(donnees.document_id, u.profil) if donnees.document_id else None
         fil = f"{u.identifiant}:{conversation}"
-        r = _generer(lambda: assistant.demander(question, fil, source, u.profil, donnees.mode))
-        html = reponse_html({"question": question, **r})
+        chemin = None
+        if octets is not None:
+            reglages.dossier_temp.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(suffix=".png" if format_ == "PNG" else ".jpg",
+                                             dir=reglages.dossier_temp, delete=False) as fichier:
+                fichier.write(octets)
+            chemin = Path(fichier.name)
+        try:
+            r = await run_in_threadpool(
+                _generer, lambda: assistant.demander(question, fil, source, u.profil, donnees.mode, photo=chemin))
+        finally:
+            if chemin is not None:
+                chemin.unlink(missing_ok=True)              # la photo n'est pas gardée
+        return await run_in_threadpool(reponse_publique, question, conversation, r, donnees.mode)
+
+    def reponse_publique(question, conversation, r, mode):
+        from rag.affichage import reponse_html
+        from rag.sortie import structurer
+        sortie = structurer(r, mode)                         # validée par Pydantic (rag/sortie.py)
+        html = reponse_html({"question": question, **r, "sortie": sortie.model_dump()})
         return schemas.Reponse(
             conversation_id=conversation, reponse=sans_chemin(r.get("reponse", "")), type=r.get("type"),
             choix=r.get("choix", ""), citations=r.get("citations", []),
@@ -312,7 +366,7 @@ def creer_app(reglages=None, assistant=None):
             figures_incertaines=bool(r.get("figures_incertaines")), extrait_direct=bool(r.get("extrait_direct")),
             avertissement=r.get("avertissement", ""), duree=r.get("duree", 0.0),
             duree_recherche=r.get("duree_recherche"), duree_redaction=r.get("duree_redaction"),
-            affichage_html=sans_chemin(html))
+            affichage_html=sans_chemin(html), sortie=sortie)
 
     @app.delete("/conversations/{conversation_id}", summary="Supprimer une conversation", status_code=204, tags=["questions"], responses=ERREURS)
     def supprimer_conversation(conversation_id: uuid.UUID, u: Connecte):

@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from rag.sortie import SortieStructuree
+
 Strict = ConfigDict(extra="forbid")      # un champ inconnu (par exemple « profil ») est refusé
 
 
@@ -75,6 +77,9 @@ class Reponse(BaseModel):
     duree_recherche: float | None = None
     duree_redaction: float | None = None
     affichage_html: str = Field(description="Bloc de réponse mis en forme pour l'interface (rag/affichage.py)")
+    sortie: SortieStructuree = Field(description="Réponse structurée validée par le code : status, answer, citations, "
+                                                 "observations, uncertainties, clarification_question, "
+                                                 "proposed_action (null), versions")
 
 
 class Document(BaseModel):
