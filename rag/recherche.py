@@ -6,6 +6,7 @@ Reciprocal Rank Fusion (RRF). Les termes anglais du glossaire sont ajoutés à l
 
 Chaque fonction accepte un filtre optionnel « source » (nom du PDF) pour ne chercher que dans un manuel.
 """
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -29,8 +30,13 @@ def _index():
 
 
 def nom_manuel(source):
-    """Nom court du manuel affiché dans les citations : « MN403.pdf » → « MN403 »."""
-    return Path(source or "document").stem
+    """Nom court du manuel affiché dans les citations : la référence en tête du nom du fichier
+    (« MN414_0224.pdf » → « MN414 », « f00637-frame-mounted….pdf » → « f00637 ») ; à défaut, le premier mot
+    (« attention_is_all_you_need.pdf » → « Attention »)."""
+    nom = Path(source or "document").stem
+    if reference := re.match(r"[A-Za-z]{1,4}\d{3,}", nom):
+        return reference.group(0)
+    return re.split(r"[_\-\s]+", nom)[0].capitalize()
 
 
 def citation(resultat):
@@ -106,6 +112,52 @@ def rechercher(question, k=4, type_=None, source=None, autres=()):
         classements += [_vectorielle(requete, profondeur, type_, source),
                         _plein_texte(requete, profondeur, type_, source)]
     return fusion_rrf(*classements)[:k]
+
+
+def similarite_max(requetes, source=None, k=3):
+    """Similarité cosinus la plus haute entre une des formulations et les extraits indexés (hors dépannage),
+    pour juger si la question porte sur les manuels."""
+    meilleure = 0.0
+    for requete in requetes:
+        if requete and requete.strip():
+            retriever = _index().as_retriever(similarity_top_k=k, filters=_filtres(None, source))
+            meilleure = max([meilleure] + [r.score or 0.0 for r in retriever.retrieve(enrichir(requete))])
+    return meilleure
+
+
+@lru_cache
+def _vocabulaire_corpus():
+    """Mots (racines anglaises) des textes et tableaux des manuels (les descriptions de figures, en français,
+    sont exclues)."""
+    with _moteur().connect() as connexion:
+        return {mot for (mot,) in connexion.execute(text(
+            f"SELECT word FROM ts_stat('SELECT to_tsvector(''english'', text) FROM data_{config.TABLE_CHUNKS} "
+            f"WHERE metadata_->>''type'' IN (''texte'', ''tableau'')')"))}
+
+
+def mots_du_corpus(question):
+    """Mots de la question (3 lettres ou plus) qui existent dans les manuels, par ex. « seal carrier »
+    laissé en anglais dans une question en français."""
+    mots = set()
+    with _moteur().connect() as connexion:
+        for mot in set(re.findall(r"[A-Za-z]{3,}", question.lower())):
+            racine = connexion.execute(text("SELECT to_tsvector('english', :m)::text"), {"m": mot}).scalar()
+            racine = re.findall(r"'([^']+)'", racine or "")
+            if racine and racine[0] in _vocabulaire_corpus() and connexion.execute(
+                    text("SELECT to_tsvector('french', :m) <> ''::tsvector"), {"m": mot}).scalar():
+                mots.add(mot)
+    return mots
+
+
+def manuels_avec_termes(termes):
+    """Manuels dont au moins un extrait contient TOUS les termes (recherche plein texte en ET)."""
+    with _moteur().connect() as connexion:
+        lignes = connexion.execute(text(
+            f"SELECT metadata_->>'source', count(*) FROM data_{config.TABLE_CHUNKS} "
+            f"WHERE to_tsvector(:langue, text) @@ plainto_tsquery(:langue, :t) "
+            f"AND metadata_->>'type' <> 'depannage' GROUP BY 1 ORDER BY 2 DESC"),
+            {"langue": LANGUE_FTS, "t": " ".join(sorted(termes))}).all()
+    return [source for source, _ in lignes]
 
 
 def _requete_clip(vecteur, k, source=None):

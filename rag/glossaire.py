@@ -23,14 +23,15 @@ GLOSSAIRE = {
     "enroulement*": "winding", "bobinage*": "winding", "isolement": "insulation",
     "isolation": "insulation", "plaque* signaletique*": "nameplate", "capot*": "cover",
     "ventilateur*": "fan", "degagement*": "clearance", "jeu": "clearance", "profondeur": "depth",
-    "immersion": "submergence depth", "immerge*": "submerged", "submersible*": "submersible",
+    "immersion": "submergence depth", "immergeable*": "immersible", "immerge": "submerged",
+    "immergee*": "submerged", "immerges": "submerged", "submersible*": "submersible",
     "stockage": "storage", "stocker": "store storage", "entretien": "maintenance",
     "maintenance": "maintenance", "inspecter": "inspect", "inspection*": "inspection",
     "depannage": "troubleshooting", "panne*": "failure trouble", "debit*": "flow delivered",
     "debiter": "deliver", "aspiration": "suction", "refoulement": "discharge", "fuite*": "leak",
     "surchauffe*": "overheating", "bruit*": "noise", "couple": "torque", "tension": "voltage",
     "courant": "current", "fondation*": "foundation", "socle*": "base", "chassis": "base frame",
-    "schema*": "diagram", "quantite*": "amount quantity", "frequence": "interval frequency",
+    "schema*": "diagram", "vue* en coupe": "cross section", "vue* eclatee*": "exploded view parts breakdown", "quantite*": "amount quantity", "frequence": "interval frequency",
     "temperature*": "temperature", "humidite": "humidity", "vanne*": "valve", "clapet*": "valve",
     "crepine*": "strainer", "tuyauterie*": "piping", "boulon*": "bolt", "serrage": "tightening",
     "capteur*": "sensor", "sonde*": "probe", "cable*": "cable", "demarrage": "starting",
@@ -77,3 +78,4 @@ def enrichir(requete):
 def consigne_traduction(question):
     """Lignes « français = anglais » à donner au LLM qui traduit la question."""
     return "; ".join(f"{fr} = {en}" for fr, en in termes_trouves(question))
+
