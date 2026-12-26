@@ -140,6 +140,12 @@ def _origine(reponse, sources):
     return max(candidats, key=lambda s: (len(nombres & _nombres(s["texte"])), s.get("type") == "tableau"))
 
 
+def _ligne_ecrite(tableau, ligne):
+    """Une ligne de tableau écrite par le code : « D'après le tableau du manuel : Frame Size : 210TY · … »."""
+    detail = " · ".join(f"{e} : **{c}**" if e else f"**{c}**" for e, c in zip(tableau[1], ligne) if c)
+    return f"D'après le tableau du manuel : {detail}"
+
+
 def _reponse_courte(reponse, question, origine):
     """Texte du modèle, sans citation (affichée à part) ni tableau recopié. Si le modèle n'a fait que recopier un
     tableau, la réponse est la ligne demandée, écrite par le code."""
@@ -150,8 +156,7 @@ def _reponse_courte(reponse, question, origine):
     if "|" in reponse and origine and (tableau := lire_tableau(origine["texte"])):
         lignes, trouvees = lignes_utiles(tableau, question, reponse)
         if trouvees and len(lignes) == 1:
-            detail = " · ".join(f"{e} : **{c}**" if e else f"**{c}**" for e, c in zip(tableau[1], lignes[0]) if c)
-            return f"D'après le tableau du manuel : {detail}"
+            return _ligne_ecrite(tableau, lignes[0])
     return texte
 
 
@@ -236,6 +241,10 @@ def reponse_html(echange):
         cite = re.search(r"«(.*)»", reponse, flags=re.DOTALL)
         tableau = origine and origine.get("type") == "tableau" and lire_tableau(origine["texte"])
         texte = "Je n'ai pas pu vérifier une réponse rédigée. Voici le passage du manuel qui correspond à votre question."
+        if tableau:                  # une seule ligne correspond à la référence demandée : elle est écrite par le code
+            lignes, trouvees = lignes_utiles(tableau, question, question)
+            if trouvees and len(lignes) == 1:
+                texte = _ligne_ecrite(tableau, lignes[0])
         extrait = (_bloc_extrait(origine, question, question) if tableau else
                    f'<p class="citation-manuel">{html.escape(" ".join((cite.group(1) if cite else reponse).split()))}</p>')
     else:
