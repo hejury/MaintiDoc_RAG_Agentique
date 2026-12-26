@@ -183,6 +183,74 @@ def sans_repetitions(reponse):
     return re.sub(r"\n{3,}", "\n\n", "\n".join(gardees)).strip()
 
 
+# ---------- Passages recopiés ----------
+SEPARATEUR_PAGE = re.compile(r"\s*(?:[-—–_=*·•]\s*)+|\f")      # ligne faite seulement de tirets, d'étoiles…
+LIGNE_TABLEAU_VIDE = re.compile(r"\s*\|[\s|:\-]*\|?\s*")          # séparation d'en-tête « |---|---| »
+ETAPE = re.compile(r"\s*(?:\d{1,2}[.)]|[a-z][.)]|[-•*])\s+\S")      # « 1. », « a) », « - » : étape de procédure
+BLOC_RECOPIE = 3                 # lignes consécutives recopiées d'un extrait à partir desquelles on les retire
+
+
+def _normal(texte):
+    texte = CITATION.sub(" ", texte).replace("…", " ")
+    return re.sub(r"[^a-z0-9]+", " ", texte.lower()).strip()
+
+
+def sans_recopie(reponse, sources):
+    """Retire de la réponse ce que le modèle a recopié au lieu de répondre :
+    - tout ce qui suit un séparateur de page (ligne faite de tirets ou d'étoiles, saut de page) ;
+    - les blocs de BLOC_RECOPIE lignes ou plus présentes telles quelles dans un extrait (texte ou tableau),
+      sauf si ce sont des étapes numérotées ou à puces : une procédure n'est jamais coupée.
+    Renvoie (réponse restante, extraits d'où viennent les blocs retirés)."""
+    lignes = reponse.split("\n")
+    for i, ligne in enumerate(lignes):
+        if i and SEPARATEUR_PAGE.fullmatch(ligne) and any(l.strip() for l in lignes[:i]):
+            lignes = lignes[:i]
+            break
+    extraits = [(s, _normal(s.get("texte", ""))) for s in sources]
+
+    def origine(ligne):
+        n = _normal(ligne)
+        return next((s for s, t in extraits if n in t), None) if len(n) >= 3 else None
+
+    neutre = lambda l: not l.strip() or LIGNE_TABLEAU_VIDE.fullmatch(l)
+    retirees, d_ou, i = set(), [], 0
+    while i < len(lignes):
+        if neutre(lignes[i]) or not origine(lignes[i]):
+            i += 1
+            continue
+        j, bloc = i, []
+        while j < len(lignes) and (neutre(lignes[j]) or origine(lignes[j])):
+            if not neutre(lignes[j]):
+                bloc.append(j)
+            j += 1
+        etapes = sum(bool(ETAPE.match(lignes[k])) for k in bloc)
+        if len(bloc) >= BLOC_RECOPIE and 2 * etapes < len(bloc):
+            retirees |= set(range(i, j))
+            d_ou += [origine(lignes[k]) for k in bloc]
+        i = j
+    texte = "\n".join(l for k, l in enumerate(lignes) if k not in retirees)
+    texte = re.sub(r"\n{3,}", "\n\n", texte).strip()
+    return texte, list({id(s): s for s in d_ou}.values())
+
+
+def _utile(texte):
+    """Reste-t-il une réponse (des mots, pas seulement une citation ou un titre) ?"""
+    return len(re.findall(r"[A-Za-zÀ-ÿ]{3,}", CITATION.sub(" ", texte))) >= 4
+
+
+def ligne_du_tableau(question, extraits):
+    """« D'après le tableau du manuel : … [manuel, p. N] » : la seule ligne d'un tableau qui porte la référence
+    demandée (« 210TY »), écrite par le code ; sinon None."""
+    from rag.affichage import _ligne_ecrite, lignes_utiles, lire_tableau
+    for s in extraits:
+        tableau = s.get("type") == "tableau" and lire_tableau(s["texte"])
+        if tableau:
+            lignes, trouvees = lignes_utiles(tableau, question, question)
+            if trouvees and len(lignes) == 1:
+                return f"{_ligne_ecrite(tableau, lignes[0])} {citation(s)}"
+    return None
+
+
 # Grandeur demandée → unités canoniques du garde-fou (rag/garde_fou.py)
 GRANDEURS = [
     (r"profondeur|hauteur|distance|d[ée]gagement|longueur|altitude|\bjeu\b|[ée]cart|diam[èe]tre", {"ft", "in", "mm", "cm", "m", "mils"}),
@@ -259,6 +327,15 @@ def corriger_citations(reponse, sources):
 def controler(reponse, sources, mots, question="", source_nommee=None):
     """Contrôles du code sur la rédaction du modèle. Renvoie (réponse, extrait_direct, valeurs douteuses)."""
     reponse = sans_repetitions(re.sub(r"\]\s*\((?:texte|tableau|image)\)", "]", reponse))
+    reste, recopies = sans_recopie(reponse, sources)
+    if recopies and not _utile(reste):    # le modèle n'a fait que recopier : la ligne du tableau, sinon l'extrait
+        ligne = ligne_du_tableau(question, recopies + [s for s in sources if s not in recopies])
+        if ligne:                         # valeurs prises dans le tableau par le code : rien à contrôler
+            return ligne, False, []
+        meilleur = extrait_de_repli(question, reponse, sources, mots, source_nommee)
+        return (f"Extrait du manuel {citation(meilleur)} :\n\n« {_fenetre(meilleur['texte'], mots, 500)} »",
+                True, [])
+    reponse = reste
     reponse, gardees = _citations_valides(reponse, sources)
     reponse = corriger_citations(reponse, sources)
     reponse = _coherence(reponse)

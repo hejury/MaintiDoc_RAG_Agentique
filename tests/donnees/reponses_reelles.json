@@ -1,0 +1,41 @@
+{
+ "_note": "Réponses réelles de l'agent (qwen3-vl:2b-instruct), enregistrées le 26/12/2026 ; les extraits sont relus dans la base par leur element_id.",
+ "recopie": {
+  "question": "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?",
+  "profil": "technicien_moteurs",
+  "reponse": "[MN414, p. 11] Table 2-1 Oil Amount by Frame Size\n\n|Frame Size|Oil Spec|Quantity|Col4|\n|---|---|---|---|\n|**Frame Size**|**Oil Spec**|**Min. Quarts**|**Max. Quarts**|\n|180TY|4824-18-AF|1. 0|1. 5|\n|210TY|4824-18-AF|2. 0|2. 5|\n|250TY|4824-18-AF|3. 0|3. 5|\n|320TY|4824-18-AF|3. 0|3. 5|\n|360TY|4824-18-AF|3. 75|4. 0|\n|440TY|4824-18-AF|3. 75|8. 0|\n\n[MN414, p. 11] … required that a replacement lead connector assembly be ordered from Baldor, contact your Baldor District Office.\n\nLubrication\nNew Baldor submersible motors ship with the oil reservoir properly filled with lubricant. Care should be taken when handling motor to ensure no damage occurs that allows lubricant to leak from motor.\nMaintenance should only be performed by qualified motor repair facility due to the water tight construction of this motor. Ceramic and other seals are easily damaged and special tools are required for service.\n\nRecommended lubricant is Shell Rotella 10 SAE 10W.\n\nThe appropriate amount of lubricant is given in Table 2-1.\nTable 2-1 Oil Amount by Frame Size\n\n|Frame Size|Oil Spec|Quantity|Col4|\n|---|---|---|---|\n|**Frame Size**|**Oil Spec**|**Min. Quarts**|**Max. Quarts**|\n|180TY|4824-18-AF|1. 0|1. 5|\n|210TY|4824-18-AF|2. 0|2. 5|\n|250TY|4824-18-AF|",
+  "extraits": [
+   "MN414:p11:texte:3ecc3feecd",
+   "MN414:p11:tableau:1aded18c29",
+   "MN403:p13:tableau:35cf166e7d",
+   "MN403:p1:texte:36a60bd966",
+   "MN408:p23:texte:2620e9f1fd"
+  ]
+ },
+ "procedures": [
+  {
+   "question": "Comment aligner la pompe et le moteur ?",
+   "profil": "responsable",
+   "reponse": "Pour aligner la pompe et le moteur, suivre les étapes décrites dans le manuel [f00637, p. 5]:\n\n1. Vérifiez que l'installation est correcte en vérifiant que les tuyauteries sont soutenues de manière à éviter toute force sur les connexions du pompe.\n2. Avec la pompe éteinte, retirez les vis de flange des tuyaux. Si les deux faces se détachent ou se déplacent lorsqu’on remonte le tuyau, cela indique une mauvaise alignement et un pression sur les connexions. Réajustez les supports du tuyau jusqu’à ce que les faces s’adaptent sans force.\n3. Vérifiez l'alignement de la pompe avec le moteur en ajustant les pieds ou les moulins selon les instructions fournies dans le manuel.\n\nPour aligner correctement, il est recommandé d'utiliser une méthode de vérification et correction basée sur des mesures précises. L’alignement doit être effectué après l'installation complète du système.",
+   "extraits": [
+    "f00637:p7:texte:d72aa2c023",
+    "f00637:p6:image:b11adb0daa",
+    "MN403:p11:texte:3839698a36",
+    "f00637:p5:texte:433a5da459",
+    "f00637:p30:depannage:c1c18356fc"
+   ]
+  },
+  {
+   "question": "Comment installer le moteur MTR207 ?",
+   "profil": "responsable",
+   "reponse": "Voici la procédure d'installation du moteur MTR207 selon les instructions fournies dans le manuel:\n\n1. Vérifiez que l'alimentation électrique est coupée et que le système de sécurité a été mis en place.\n2. Attendez que le moteur soit refroidi avant toute intervention.\n3. Installez la base du moteur sur une surface stable, puis fixez-la à sa position d'installation selon les instructions fournies dans le manuel.\n4. Connectez l'alimentation électrique au moteur en respectant les normes de sécurité et vérifiez que tout est correctement connecté.\n5. Vérifiez la connexion des câbles électriques, assurez-vous qu'ils sont bien fixés et ne présentent aucun risque d'erreur.\n6. Terminez l’installation du moteur en vérifiant les connexions finales et le fonctionnement normal de tous les composants.\n\nNote: Cette procédure est basée sur la documentation fournie dans le manuel MTR207, version 1. [MTR207, p. 1] [MTR207, p. 2]",
+   "extraits": [
+    "MTR207_v1:p1:texte:418f3ca30c",
+    "MTR207_v1:p2:texte:e54094e9d6",
+    "MTR207_v1:p3:tableau:402aa8cfaf",
+    "MTR207_v1:p2:tableau:c9ecbe0b91",
+    "MTR207_v1:p3:texte:40e38723a8"
+   ]
+  }
+ ]
+}
