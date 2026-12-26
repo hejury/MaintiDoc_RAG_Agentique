@@ -2,7 +2,11 @@
 
 ## 1. Problématique
 
-> **À compléter par Hajar.**
+Quand une machine tombe en panne, le technicien doit trouver vite l'origine du problème et la bonne procédure. Or l'information est dispersée dans de nombreux manuels PDF, souvent longs et en anglais, avec des tableaux, des schémas et plusieurs versions. Chercher la bonne page sur le terrain prend du temps, et une valeur lue dans le mauvais manuel peut causer une erreur de maintenance.
+
+Une recherche par mots-clés ne suffit pas : le technicien décrit un symptôme avec ses propres mots, en français, ou n'a qu'une photo d'un voyant ou d'un composant. Un chatbot généraliste ne convient pas non plus, car il peut inventer une réponse sans source.
+
+La question du projet est donc : comment aider un technicien à trouver rapidement une information fiable et vérifiable dans des documents techniques multimodaux, sans remplacer son jugement ? MaintiDoc y répond en cherchant dans les manuels autorisés, en montrant la page et l'extrait utilisés, et en laissant toujours la décision au technicien.
 
 ## 2. Objectifs et utilisateurs
 
