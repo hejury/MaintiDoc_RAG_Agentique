@@ -3,6 +3,7 @@
 Lancer :  uv run streamlit run app.py --server.port 8502
 """
 import html
+import re
 import uuid
 
 import pymupdf
@@ -15,9 +16,9 @@ st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", init
 
 # Seulement des questions dont la réponse a été jugée juste à la relecture (docs/resultats_tests.json)
 SUGGESTIONS = {
-    "Quantité de graisse": "Quelle quantité de graisse faut-il pour un moteur de taille 254-286 ?",
     "Huile du moteur 210TY": "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?",
     "Schéma de la fondation": "Montre-moi le schéma de la fondation de la pompe.",
+    "Moteur qui ne démarre pas": "Le moteur ne démarre pas, que dois-je vérifier ?",
 }
 
 st.markdown("""
@@ -129,11 +130,20 @@ def manuel_choisi():
     return None if choix == TOUS else choix
 
 
+MODES = ["Agent LangChain (secours par le code)", "RAG classique"]
+
+
+def en_html(texte):
+    """Réponse affichée : texte échappé, gras Markdown **…** rendu, retours à la ligne conservés."""
+    texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(texte))
+    return texte.replace(chr(10), "<br>")
+
+
 # ---------- Conversations (une par thread de l'agent) ----------
 if "conversations" not in st.session_state:
     premiere = str(uuid.uuid4())
     st.session_state.update(conversations={premiere: {"titre": "Nouvelle conversation", "echanges": []}},
-                            active=premiere, question=None, mode="Agent (LangChain)",
+                            active=premiere, question=None, mode=MODES[0],
                             page="assistant")
 
 
@@ -211,8 +221,9 @@ with gauche:
             st.selectbox("Manuel interrogé", [TOUS, *manuels], key="manuel",
                          format_func=lambda choix: choix if choix == TOUS else nom_manuel(choix),
                          help="Limite les réponses et la recherche par image à un seul manuel.")
-            st.radio("Mode de réponse", ["Agent (LangChain)", "RAG classique"], key="mode")
-            st.caption(f"Modèle : {config.LLM} · Embeddings : {config.EMBED} · Base : PGVector")
+            st.radio("Mode de réponse", MODES, key="mode")
+            st.caption(f"Rédaction : {config.LLM_TEXTE} · Vision : {config.LLM} · Traduction du dépannage : opus-mt-en-fr · Embeddings : {config.EMBED} "
+                       "· Base : PGVector")
             st.divider()
             pdf = st.file_uploader("Ajouter un document (PDF)", type="pdf")
             decrire = st.checkbox("Décrire les images (plus lent)", value=True)
@@ -248,14 +259,29 @@ def afficher(echange):
     # et les extraits sources sont ouverts pour la vérifier.
     alerte = echange.get("avertissement")
     bandeau = f'<div class="alerte">⚠ {html.escape(alerte)}</div>' if alerte else ""
+    durees = (f"recherche {echange['duree_recherche']} s · rédaction {echange['duree_redaction']} s"
+              if "duree_recherche" in echange else f"{echange['duree']} s")
+    if echange.get("choix"):                     # qui a répondu : l'agent (outil choisi) ou le secours du code
+        durees = f"{html.escape(echange['choix'])} · {durees}"
     st.markdown(f"""
-<div class="r">{bandeau}<p class="txt">{html.escape(echange['reponse']).replace(chr(10), '<br>')}</p>
-<div class="meta">{pages}<span>{echange['duree']} s</span></div>
+<div class="r">{bandeau}<p class="txt">{en_html(echange['reponse'])}</p>
+<div class="meta">{pages}<span>{durees}</span></div>
 <details{' open' if alerte else ''}><summary>Sources</summary>{passages}</details></div>""", unsafe_allow_html=True)
-    if echange["figures"]:
-        for colonne, figure in zip(st.columns(3), echange["figures"][:3]):
-            colonne.image(figure["chemin_image"], caption=f"{figure['legende'][:80]} {citation(figure)}",
-                          alt=figure["legende"][:120])
+    titre = lambda f: f.get("titre_court") or f["legende"][:80]
+    if echange["figures"] and echange.get("figures_incertaines"):
+        # Choix incertain : les figures candidates côte à côte, sans en affirmer une
+        for colonne, figure in zip(st.columns(len(echange["figures"][:3])), echange["figures"][:3]):
+            colonne.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}", alt=titre(figure))
+    elif echange["figures"]:
+        # Figure principale en grand ; les autres figures proches dans un volet fermé
+        principale, *autres = echange["figures"]
+        st.image(principale["chemin_image"], caption=f"{titre(principale)} {citation(principale)}",
+                 width="stretch", alt=titre(principale))
+        if autres:
+            with st.expander(f"Autres figures proches ({len(autres[:3])})"):
+                for colonne, figure in zip(st.columns(3), autres[:3]):
+                    colonne.image(figure["chemin_image"], caption=f"{titre(figure)} {citation(figure)}",
+                                  alt=titre(figure))
 
 
 def page_recherche_image():
@@ -323,7 +349,7 @@ with droite:
             st.session_state.question = None
             afficher({"question": question})
             with st.status("MaintiDoc consulte la documentation…") as statut:
-                if st.session_state.mode.startswith("Agent"):
+                if st.session_state.mode == MODES[0]:
                     resultat = charger_agent().demander(question, st.session_state.active, source=manuel_choisi())
                 else:
                     from rag.agent import repondre_rag
