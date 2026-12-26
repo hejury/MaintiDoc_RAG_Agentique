@@ -37,6 +37,9 @@ Moteurs électriques et pompes.
   Base : 197 passages, 19 tableaux, 44 figures, 28 symptômes de dépannage.
 - **Corpus élargi (étape 1, tâche 3)** : 27 PDF fictifs ajoutés, générés depuis `data/corpus/fiches.json`
   (13 moteurs dont un en deux versions contradictoires, 13 pompes, 8 figures) : 32 documents au total.
+- **Métadonnées (étape 1, tâche 4)** : une fiche par document dans `data/corpus/documents.json` (`document_id`,
+  `titre`, `version`, `famille`, `modele`, `allowed_groups`), copiée sur chaque ligne de la base avec la page et un
+  `element_id` stable.
 - **Objectif** : 30 à 50 documents du même domaine, avec leurs droits d'usage vérifiés.
 
 ## 5. Architecture
@@ -102,16 +105,38 @@ flowchart LR
    OCR des images riches en texte ; tableaux de dépannage découpés en lignes « cause → vérification ».
 3. **Enrichissement** : chaque figure est décrite en français par le modèle de vision ; les lignes de dépannage et
    les consignes de sécurité sont traduites une fois (opus-mt-en-fr), l'original est gardé.
-4. **Indexation** : embeddings du texte, des tableaux et des descriptions dans PGVector ; vecteurs CLIP des
-   images ; index plein texte.
-5. **Question** : le technicien écrit en français, avec une photo s'il le souhaite. La question est traduite en
-   anglais avec un glossaire de maintenance.
-6. **Contrôles avant le modèle** : équipement à préciser (« moteur ou pompe ? ») ; question hors des manuels
+4. **Indexation** : métadonnées du document sur chaque ligne ; ligne de contexte « Reference | Version |
+   Equipment | Section » en tête de chaque passage et tableau ; embeddings du texte, des tableaux et des
+   descriptions dans PGVector ; vecteurs CLIP des images ; index plein texte.
+5. **Question** : le technicien écrit en français, avec une photo s'il le souhaite, sous un profil (technicien
+   moteurs, technicien pompes, responsable). La question est traduite en anglais avec un glossaire de maintenance.
+   Chaque recherche porte le filtre du profil dans sa requête SQL, avant le classement ; sans profil, aucun résultat.
+6. **Contrôles avant le modèle** : équipement à préciser (« moteur ou pompe ? », parmi les seuls documents
+   visibles) ; édition à préciser si deux versions donnent des valeurs différentes ; question hors des manuels
    refusée.
 7. **Agent** : le modèle choisit un outil (panne, valeur, procédure, figure) qui interroge l'index ; le code
    prend le relais si le choix manque ou est incohérent.
 8. **Réponse** : réponse courte, source `[manuel, p. N]`, extrait du manuel ; contrôle des valeurs chiffrées et
    des citations ; si une valeur n'est pas dans les extraits, l'extrait du manuel est montré à la place.
+
+### Métadonnées, profils et résultats (étape 1, tâche 4)
+
+| Profil (démonstration) | Groupes | Documents visibles |
+|---|---|---|
+| Technicien moteurs | `moteurs` | 17 |
+| Technicien pompes | `pompes` | 14 |
+| Responsable | tous, y compris les documents sans groupe | 32 |
+| Aucun profil | aucun | 0 |
+
+- Le profil se choisit dans Paramètres (« profil de démonstration, authentification à venir ») ; changer de profil
+  ouvre une nouvelle conversation.
+- Le filtre couvre la recherche vectorielle, plein texte, CLIP et dépannage, la liste des documents, le message
+  « moteur ou pompe ? », l'ouverture des PDF et des images, les caches Streamlit et la mémoire des conversations.
+- Une référence en plusieurs versions est citée `[MTR205 v2, p. N]`.
+- **Résultats** : 41 tests d'accès passent. Avec le contexte, K6, K7 et K9 entrent dans les 50 premiers
+  résultats (rangs 12, 25 et 6, au lieu de plus de 50). Six questions baissent : 2 (1 → 10), C1 (10 → 21),
+  9 (8 → 11), 3, C6 et K1. K10 affiche désormais les deux versions et demande l'édition, au lieu de donner la
+  valeur de la v1.
 
 ## 7. Choix techniques et raisons
 
@@ -130,7 +155,7 @@ flowchart LR
 |---|---|
 | **Réponse fausse** (valeur, page) | Source et extrait du manuel toujours affichés ; contrôle des valeurs chiffrées ; refus hors sujet ; « vérifiez la valeur dans l'extrait » ; scores mesurés sur des questions écrites à l'avance (24 anciennes : 16 justes, 4 partielles, 4 fausses). Aucune action sans validation humaine. |
 | **Traduction fausse** | Texte original toujours affiché sous la traduction ; traduction rejetée si un nombre change ; consignes de sécurité relues à la main ; liste à relire dans `docs/traductions_a_verifier.md`. |
-| **Droits des documents** | Seul l'article *Attention* est versionné ; les manuels et la base complète ne sont pas publiés. À faire : vérifier les droits de chaque document du corpus cible, droits d'accès par document dans l'API. |
+| **Droits des documents** | Seuls l'article *Attention* et les documents fictifs sont versionnés ; les manuels réels et la base complète ne sont pas publiés. Droits d'accès par document (`allowed_groups`), filtrés dans chaque requête SQL ; un document interdit est traité comme inexistant ; 41 tests d'accès (`tests/test_acces.py`). À faire : vrai login (les profils actuels sont des profils de démonstration), même filtre dans l'API FastAPI. |
 | **Données personnelles** | Aucune donnée personnelle dans les manuels ; tout reste en local. À faire : ne garder dans le journal que ce qui est nécessaire, sans nom de technicien, et fixer une durée de conservation. |
 | **Injection de prompt** (texte caché dans un PDF ou une question) | Le texte des documents est traité comme des données, pas comme des consignes ; un seul appel d'outil par question ; pas d'outil qui agit sur le monde. À faire : filtrer les documents à l'ajout et tester des attaques connues. |
 
@@ -139,7 +164,7 @@ flowchart LR
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal : extraction, PGVector, CLIP, Qwen via Ollama, Streamlit, agent LangChain | **Terminée**, avec limites connues |
-| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **En cours** |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **En cours** : corpus, métadonnées, droits et tests faits ; API FastAPI à venir |
 | Étape 2 | Photo, sorties structurées et adaptation d'un petit reranker multilingue (le modèle de vision reste inchangé) | À venir |
 | Étape 3 | Agent LangGraph et outils MCP | À venir |
 | Étape 4 | Clients, sécurité, déploiement | À venir |

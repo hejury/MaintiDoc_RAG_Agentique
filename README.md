@@ -12,7 +12,7 @@ existante et cible, flux de données, choix techniques, risques, planning).
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
-| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **en cours** |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **en cours** : corpus (32 documents), métadonnées, droits d'accès et tests d'accès faits ; API FastAPI à venir |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | à venir |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
@@ -22,7 +22,8 @@ vérifiés dans le code, la base et l'application (tableau ci-dessous). La limit
 réponses rédigées par un modèle de 2 milliards de paramètres sur un PC sans GPU : sur les 24 questions de test,
 16 justes, 4 partielles, 4 fausses ; sur 8 questions inédites, 4 justes, 1 partielle, 3 fausses (voir
 [Résultats](#assistant-de-technicien--résultats) et la [note technique](NOTE_TECHNIQUE.md)). **L'étape 1 de la
-feuille de route est en cours** : corpus de 30 à 50 documents, droits d'accès, API FastAPI et tests d'accès.
+feuille de route est en cours** : le corpus (32 documents), les métadonnées, les droits d'accès et leurs tests
+sont faits ([Métadonnées et droits d'accès](#métadonnées-et-droits-daccès)) ; l'API FastAPI reste à faire.
 
 ### Énoncé → réalisation → fichier
 
@@ -50,9 +51,11 @@ PDF ──► Extraction (LlamaIndex + PyMuPDF)
           └─ images   ──► description qwen3-vl ───────┼─► nomic-embed-text ─► PGVector « chunks » (768)
                       ├──► OCR RapidOCR (≥ 40 mots) ──┘                       + index plein texte (GIN)
                       └──► CLIP ViT-B-32 ───────────────────────────────────► PGVector « images_clip » (512)
-          (chaque ligne porte le nom du PDF dans la métadonnée « source »)
+          (chaque ligne porte la source et les métadonnées de documents.json, dont allowed_groups)
 
           └─ tableaux de dépannage (Markdown + OCR) ──► nœuds « depannage » (lignes traduites, consigne)
+
+Profil ──► filtre SQL sur allowed_groups dans chaque recherche (rag/acces.py) ; sans profil : aucun résultat
 
 Question (+ photo) ──► traduction + glossaire FR→EN ──► code : photo (CLIP), équipement à préciser,
                    (manuel nommé ou choisi : filtre)        hors sujet (pertinence) ──► « Je ne trouve pas… »
@@ -173,7 +176,7 @@ l'image par le modèle de vision). La base a été sauvegardée avant (`.cache/r
 
 ![Liste des documents](docs/captures/09_documents.png)
 
-*Paramètres de l'application : les 32 documents indexés. MTR205 apparaît deux fois, sans sa version (voir plus bas).*
+*Paramètres de l'application (profil responsable) : les 32 documents indexés. Les deux versions de MTR205 sont nommées « MTR205 v1 » et « MTR205 v2 » (voir [Métadonnées et droits d'accès](#métadonnées-et-droits-daccès)).*
 
 ### Contrôle après l'ajout du corpus
 
@@ -221,6 +224,159 @@ prendre.
 K10 montre un problème nouveau : la v1 et la v2 ont la même citation `[MTR205, p. N]` et le même nom dans la liste
 des documents ; ni l'agent ni le technicien ne peuvent savoir de quelle version vient la valeur.
 
+## Métadonnées et droits d'accès
+
+Étape 1, tâche 4. Aucun réglage des seuils ni des prompts du modèle.
+
+### Modèle de métadonnées
+
+Une seule source : [`data/corpus/documents.json`](data/corpus/documents.json), une fiche par PDF (32). Ses champs
+sont copiés sur **chaque ligne** de la base : texte, tableau, figure, dépannage et CLIP (`rag/documents.py`).
+
+| Champ | Exemple | Origine |
+|---|---|---|
+| `document_id` | `MTR205_v2` | documents.json (aussi écrit dans `ref_doc_id` de LlamaIndex) |
+| `titre` | `MTR205 Three-Phase Induction Motor - Installation and Maintenance` | documents.json |
+| `version` | `2` (manuels réels : date d'édition, `01/2023`) | documents.json |
+| `page` | `2` | extraction |
+| `element_id` | `MTR205_v2:p2:tableau:3f2a9c01be` | document, type, page et empreinte du contenu d'origine : stable d'une indexation à l'autre |
+| `famille` | `moteur` ou `pompe` (`null` pour l'article *Attention*) | documents.json |
+| `modele` | `MTR205`, `Moteur immergeable carcasse 210-449` | documents.json |
+| `allowed_groups` | `["moteurs"]`, `["pompes"]`, `[]` | documents.json ; `[]` : visible du seul responsable |
+
+**Contexte en tête du texte indexé** de chaque passage et de chaque tableau (en anglais, comme les manuels) :
+
+```
+Reference: PMP312 | Version: 1 | Equipment: pump PMP312 | Section: 2 Technical Data
+Table 2-1 Technical Data
+|Parameter|Value| …
+```
+
+Le titre de section est lu dans la mise en page du PDF (lignes en gras, plus grandes que le texte courant). La ligne
+de contexte sert à l'embedding et à la recherche plein texte ; elle est retirée du texte rendu par la recherche :
+l'extrait affiché et le texte donné au modèle restent ceux du manuel.
+
+```powershell
+docker exec rag-pgvector pg_dump -U rag -d ragdb > .cache/ragdb_avant_metadonnees.sql   # sauvegarde avant
+uv run python scripts/metadonnees.py        # métadonnées, contexte, nouveaux embeddings, depuis la base
+```
+
+Le script relit la base : il ne refait ni l'extraction, ni l'OCR, ni les descriptions d'images. 728 lignes mises à
+jour (676 dans `data_chunks`, 52 dans `data_images_clip`), 432 embeddings de passages et tableaux recalculés en
+301 s (307 s en tout). Relancé, il ne recalcule rien. Une nouvelle indexation (`indexer_pdf`) applique les mêmes
+règles (`rag.indexation.preparer_noeud`).
+
+### Profils de démonstration
+
+| Profil | Voit | Documents |
+|---|---|---|
+| Technicien moteurs | groupe `moteurs` | 17 : MN403, MN408, MN414, MTR201 à MTR213, MTR205 v1 et v2 |
+| Technicien pompes | groupe `pompes` | 14 : f00637, PMP301 à PMP313 |
+| Responsable | tout, y compris les documents sans groupe | 32 (l'article *Attention* n'a pas de groupe) |
+| Aucun profil | rien | 0 : « Choisissez un profil dans Paramètres… » |
+
+Le profil se choisit dans **Paramètres**, avec la mention « Profil de démonstration, authentification à venir ».
+Changer de profil ouvre une nouvelle conversation. L'historique ne montre que les conversations du profil actif.
+
+Le filtre (`rag/acces.py`) est une condition `WHERE` sur `allowed_groups`, placée **dans** chaque requête SQL, avant
+le `ORDER BY` de la distance vectorielle ou du `ts_rank` : le classement ne voit que les lignes autorisées. La
+recherche vectorielle et CLIP passent donc par une requête SQL écrite dans `rag/recherche.py` (même ordre que
+LlamaIndex : les 25 rangs mesurés avant le changement sont identiques). Le filtre couvre :
+- la recherche vectorielle, la recherche plein texte, CLIP (texte et photo) et le dépannage ;
+- la liste des documents, le message « moteur ou pompe ? » et la référence nommée dans la question ;
+- le vocabulaire utilisé par le contrôle de pertinence et l'ouverture des PDF et des images ;
+- les caches Streamlit, dont le profil fait partie de la clé, et la mémoire des conversations, rangée sous
+  (profil, conversation).
+
+Un document interdit est traité comme un document qui n'existe pas : il n'est pas reconnu dans la question, il
+n'apparaît dans aucun résultat, et son ouverture donne la même erreur `DocumentIntrouvable` qu'un fichier absent.
+
+### Versions
+
+Une référence en plusieurs versions est citée avec sa version, comme dans la liste des documents :
+`[MTR205 v2, p. 2]`. Une citation écrite sans version (`[MTR205, p. 2]`) est retirée si elle peut désigner les
+deux. Si la question ne précise pas la version et que les deux versions donnent des valeurs différentes, le code
+affiche les deux valeurs avec leur source et demande l'édition applicable :
+
+> Le manuel MTR205 existe en 2 versions qui ne donnent pas la même valeur :
+> - **MTR205 v1** [MTR205 v1, p. 2] : « Every 3000 operating hours · Regrease each bearing with 10 g … »
+> - **MTR205 v2** [MTR205 v2, p. 2] : « Every 2000 operating hours · Regrease each bearing with 10 g … »
+>
+> Quelle édition s'applique à votre équipement : v1 ou v2 ?
+
+Une valeur différente est détectée quand une même ligne (même texte, aux nombres près) porte des nombres différents
+dans les deux versions, et que cette ligne est parmi les plus proches de la question. Si la valeur demandée est la
+même dans les deux versions (vitesse nominale, graisse par roulement), il n'y a pas de question. La réponse « v2 »
+dans la même conversation donne « 2000 heures d'exploitation », cité `[MTR205 v2, …]`.
+
+### Tests d'accès
+
+```powershell
+uv run pytest          # base PGVector et Ollama démarrés ; CLIP est chargé pour deux tests
+```
+
+**41 tests passent** (`tests/test_acces.py`, 42 s) sans appeler le modèle de rédaction. Ils couvrent :
+- les métadonnées de chaque ligne et l'unicité des `element_id` ;
+- chaque profil, et chaque type de recherche (hybride, vectorielle, plein texte, texte, tableau, figure,
+  dépannage, CLIP texte et photo) ;
+- le filtre avant classement : pour une requête qui vise un moteur, le technicien pompes reçoit quand même 10
+  résultats, tous de pompes ;
+- le document sans groupe, les documents et images interdits (même erreur qu'un fichier absent), et l'absence
+  de profil (aucun résultat, aucun appel au modèle) ;
+- les citations avec version et le conflit de versions ;
+- la mémoire des conversations, puis les caches et la liste des documents de l'application Streamlit (`AppTest`)
+  après plusieurs changements de profil.
+
+### Rang du bon extrait, avant et après le contexte
+
+`scripts/rangs.py`, profil responsable, question française telle quelle, 50 premiers résultats
+(`docs/rangs.json`, clés `acces_avant` et `acces_apres`) :
+
+| Question | Avant | Après |
+|---|---|---|
+| 1 graisse 254-286 | 5 | 3 |
+| 2 seal carrier | 1 | **10** |
+| 3 profondeur d'immersion | 33 | **34** |
+| 4 à 8 | 1 | 1 |
+| 9 couches du Transformer | 8 | **11** |
+| C1 lubrifiant | 10 | **21** |
+| C2, C3, C5 | 1 | 1 |
+| C4 profondeur, garniture tandem | 5 | 2 |
+| C6 têtes d'attention | 6 | **7** |
+| K1 regraissage MTR207 | 1 | **2** |
+| K2, K3 | 1 | 1 |
+| K4 voyant orange PMP304 | 3 | 2 |
+| K5 alarme PMP310 | 5 | 1 |
+| K6 pression maximale PMP312 | > 50 | 12 |
+| K7 bagues d'usure PMP306 | > 50 | 25 |
+| K8 pompe PMP302 sans débit | 2 | 1 |
+| K9 température ambiante MTR210 | > 50 | 6 |
+| K10 regraissage MTR205 (v2) | 6 | 4 |
+
+K6, K7 et K9 entrent dans les 50 premiers : le tableau des caractéristiques porte maintenant sa référence. **Baisses,
+signalées sans correction** : 2 (1 → 10), C1 (10 → 21), 9 (8 → 11), 3 (33 → 34), C6 (6 → 7), K1 (1 → 2). La
+ligne de contexte ajoute à chaque passage les mêmes mots (« Reference », « Version », « Equipment », « Section ») et
+le nom de sa section, ce qui rapproche des passages qui ne contiennent pas la réponse.
+
+**K6 et K10 reposées à l'agent** (profil responsable, `docs/resultats_corpus.json`) :
+
+| # | Avant | Après | Relu |
+|---|---|---|---|
+| K6 | 25 bar via l'alarme P22, explication ajoutée (partiel) | « 25 bar … [PMP312, p. 2] » ; la page 2 dit aussi « maximum operating pressure 25 bar » | juste, phrase maladroite (48 s) |
+| K10 | 3000 h, valeur de la v1, citation sans version (faux) | les deux valeurs avec leur source, puis « quelle édition ? » | juste (code, 6 s) |
+
+### Même question, deux profils
+
+« Quel est l'intervalle de regraissage du moteur MTR207 ? »
+
+| Technicien moteurs | Technicien pompes |
+|---|---|
+| ![Profil moteurs](docs/captures/10_profil_moteurs.png) | ![Profil pompes](docs/captures/10_profil_pompes.png) |
+
+*À gauche : 2500 heures, source [MTR207, p. 2], extrait du tableau 3-1. À droite : MTR207 est interdit au technicien
+pompes ; la réponse est celle d'un document qui n'existe pas : « Je ne trouve pas cette information dans les
+manuels. » L'historique de chaque profil ne montre que sa propre conversation.*
+
 ## Utilisation
 
 | Fichier | Rôle |
@@ -232,12 +388,15 @@ des documents ; ni l'agent ni le technicien ne peuvent savoir de quelle version 
 | `indexer_tout.py` | Indexation de tous les PDF de `data/pdf/` (ou de ceux donnés en argument) |
 | `tests_questions.py` | 10 questions à l'agent réel et 2 recherches par image (`docs/resultats_tests.json`) ; `--controle` : 6 questions de contrôle ; `--nouvelles` : 8 questions N ; `--inedites` : 8 questions I (`docs/resultats_*.json`) |
 | `scripts/rangs.py` | Rang du bon extrait pour chaque question, sans LLM (`docs/rangs.json`) |
+| `scripts/metadonnees.py` | Métadonnées de `data/corpus/documents.json`, contexte et nouveaux embeddings sur les lignes déjà indexées |
+| `tests/test_acces.py` | Tests des droits d'accès : `uv run pytest` |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |
 | `app.py` | Interface : `uv run streamlit run app.py --server.port 8502` |
 
 Code : `rag/extraction.py`, `rag/modeles.py`, `rag/indexation.py`, `rag/recherche.py`, `rag/agent.py`,
 `rag/glossaire.py` (termes de maintenance français-anglais), `rag/garde_fou.py` (vérification des valeurs),
-`rag/depannage.py` (tableaux de dépannage), `rag/traduction.py` (opus-mt-en-fr), `rag/figures.py` (choix des figures).
+`rag/depannage.py` (tableaux de dépannage), `rag/traduction.py` (opus-mt-en-fr), `rag/figures.py` (choix des figures),
+`rag/documents.py` (métadonnées, contexte, versions), `rag/acces.py` (profils, filtre SQL).
 
 ## Extraction des figures
 
@@ -614,7 +773,7 @@ autres figures (51 %, 50 %).*
 
 ![Paramètres](docs/captures/07_parametres.png)
 
-*Paramètres : les 5 manuels indexés, choix du manuel et du mode de réponse (agent LangChain ou RAG classique), modèles
+*Paramètres (profil responsable) : choix du profil de démonstration, avec la mention « authentification à venir », liste des documents indexés, choix du manuel et du mode de réponse (agent LangChain ou RAG classique), modèles
 utilisés, et chargement d'un PDF : le fichier est choisi, l'application signale qu'il est déjà indexé et propose
 « Indexer ce document » (non cliqué pour la capture).*
 
