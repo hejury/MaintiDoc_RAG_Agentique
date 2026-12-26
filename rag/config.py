@@ -35,7 +35,8 @@ PG_PASSWORD = os.getenv("PG_PASSWORD", "rag")
 PG_DB = os.getenv("PG_DB", "ragdb")
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
-LLM = os.getenv("OLLAMA_LLM", "qwen3-vl:2b-instruct")
+LLM = os.getenv("OLLAMA_LLM", "qwen3-vl:2b-instruct")                 # modèle de vision (descriptions d'images)
+LLM_TEXTE = os.getenv("OLLAMA_LLM_TEXTE", LLM)                       # modèle qui rédige les réponses
 EMBED = os.getenv("OLLAMA_EMBED", "nomic-embed-text")
 EMBED_DIM = 768                 # dimension des vecteurs de nomic-embed-text
 CLIP_DIM = 512                  # dimension des vecteurs CLIP ViT-B-32

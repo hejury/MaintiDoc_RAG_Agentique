@@ -13,10 +13,17 @@ from rag import config
 
 @lru_cache
 def llm(temperature=0.0):
-    """LLM local Qwen3-VL. Température 0 : réponses factuelles et reproductibles."""
-    # num_ctx : fenêtre de contexte élargie (par défaut Ollama coupe vers 4096 tokens)
+    """Modèle texte qui rédige les réponses (OLLAMA_LLM_TEXTE dans .env). Température 0 : réponses
+    factuelles et reproductibles. Contexte de 4096 tokens : assez pour 5 extraits réduits, et moins de mémoire."""
+    return ChatOllama(model=config.LLM_TEXTE, base_url=config.OLLAMA_URL, temperature=temperature,
+                      num_ctx=4096, num_predict=500, repeat_penalty=1.15)  # évite les phrases répétées
+
+
+@lru_cache
+def llm_vision(temperature=0.0):
+    """Modèle de vision Qwen3-VL (OLLAMA_LLM dans .env) : descriptions des images à l'indexation."""
     return ChatOllama(model=config.LLM, base_url=config.OLLAMA_URL, temperature=temperature,
-                      num_ctx=8192, num_predict=600, repeat_penalty=1.15)  # évite les phrases répétées
+                      num_ctx=8192, num_predict=600, repeat_penalty=1.15)
 
 
 @lru_cache
@@ -34,7 +41,7 @@ def decharger_ollama():
     """Libérer la mémoire des modèles Ollama (keep_alive=0) avant de charger CLIP ou l'OCR (PC de 8 Go)."""
     import json
     import urllib.request
-    for modele in (config.LLM, config.EMBED):
+    for modele in dict.fromkeys((config.LLM, config.LLM_TEXTE, config.EMBED)):
         requete = urllib.request.Request(f"{config.OLLAMA_URL}/api/generate", method="POST",
                                          data=json.dumps({"model": modele, "keep_alive": 0}).encode(),
                                          headers={"Content-Type": "application/json"})
@@ -94,4 +101,4 @@ def decrire_image(chemin_image, legende=""):
                                  f"français : éléments, flèches, étapes et relations. Légende : {legende}"},
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image_b64}"}},
     ])
-    return llm().invoke([message]).content
+    return llm_vision().invoke([message]).content

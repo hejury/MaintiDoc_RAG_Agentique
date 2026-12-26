@@ -1,0 +1,312 @@
+{
+  "date": "2026-12-25 19:36",
+  "questions": [
+    "1",
+    "3",
+    "6",
+    "C5",
+    "N1",
+    "10"
+  ],
+  "modeles": [
+    {
+      "modele": "qwen3-vl:2b-instruct",
+      "chargement_s": 10.1,
+      "ram_modele_go": 2.02,
+      "ram_libre_min_go": 0.19,
+      "justes": 2,
+      "partiels": 2,
+      "duree_moyenne_s": 17.6,
+      "reponses": [
+        {
+          "id": "1",
+          "verdict": "partiel",
+          "duree_s": 16.2,
+          "francais": false,
+          "extraits": [
+            "MN403.pdf p. 13 (tableau)",
+            "MN408.pdf p. 23 (texte)",
+            "MN408.pdf p. 22 (texte)",
+            "MN408.pdf p. 24 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN403, p. 13] 1.0 cu. In."
+        },
+        {
+          "id": "3",
+          "verdict": "faux",
+          "duree_s": 17.2,
+          "francais": true,
+          "extraits": [
+            "MN403.pdf p. 9 (texte)",
+            "MN408.pdf p. 15 (image)",
+            "MN414_0224.pdf p. 8 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "La profondeur maximale d'immersion du moteur n'est pas supérieure à 160 ft (49 m)."
+        },
+        {
+          "id": "6",
+          "verdict": "partiel",
+          "duree_s": 15.3,
+          "francais": true,
+          "extraits": [
+            "MN414_0224.pdf p. 11 (texte)",
+            "MN408.pdf p. 5 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [
+            {
+              "valeur": "2,0 quarts",
+              "nombre": 2.0,
+              "unite": "quart"
+            }
+          ],
+          "reponse": "[MN414, p. 11] Pour un moteur submersible de carcasse 210TY, la quantité d’huile requise est de **2,0 quarts** selon Table 2-1."
+        },
+        {
+          "id": "C5",
+          "verdict": "juste",
+          "duree_s": 19.5,
+          "francais": true,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 22 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 28 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 29 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 23 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[ f00637, p. 22 ] Si la clearance entre le moyeu de l’impeller et la bague d’usure de la volute est plus que .020”, il faut remplacer la bague d’usure."
+        },
+        {
+          "id": "N1",
+          "verdict": "faux",
+          "duree_s": 21.7,
+          "francais": true,
+          "extraits": [
+            "MN408.pdf p. 25 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 16 (image)",
+            "MN408.pdf p. 15 (image)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "Le moteur chauffe trop : vérifiez l’excès de charge (overload), comparez les ampères mesurés avec la capacité du nom du moteur. Si le problème persiste, localisez et retirez la source d'usure ou de friction dans le moteur ou le chargement. Réduisez le chargement ou remplacez par un moteur de plus grande capacité."
+        },
+        {
+          "id": "10",
+          "verdict": "juste",
+          "duree_s": 15.7,
+          "francais": true,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 13 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 12 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 4 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 14 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "Je ne trouve pas cette information dans les manuels."
+        }
+      ]
+    },
+    {
+      "modele": "qwen2.5:3b",
+      "chargement_s": 7.1,
+      "ram_modele_go": 2.17,
+      "ram_libre_min_go": 0.3,
+      "justes": 2,
+      "partiels": 1,
+      "duree_moyenne_s": 29.4,
+      "reponses": [
+        {
+          "id": "1",
+          "verdict": "juste",
+          "duree_s": 34.1,
+          "francais": true,
+          "extraits": [
+            "MN403.pdf p. 13 (tableau)",
+            "MN408.pdf p. 23 (texte)",
+            "MN408.pdf p. 22 (texte)",
+            "MN408.pdf p. 24 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN403, p. 13] Pour un moteur de taille 254-286, il faut ajouter [MN403, p. 13] 1.0 cu. In. de graisse."
+        },
+        {
+          "id": "3",
+          "verdict": "faux",
+          "duree_s": 30.6,
+          "francais": false,
+          "extraits": [
+            "MN403.pdf p. 9 (texte)",
+            "MN408.pdf p. 15 (image)",
+            "MN414_0224.pdf p. 8 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN414, p. 8] Maximum submergence of motor is not to exceed 160 ft (49m) in depth and or 100 PSI (690 kpas) at the external mount."
+        },
+        {
+          "id": "6",
+          "verdict": "partiel",
+          "duree_s": 26.0,
+          "francais": true,
+          "extraits": [
+            "MN414_0224.pdf p. 11 (texte)",
+            "MN408.pdf p. 5 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [
+            {
+              "valeur": "1.5 à 2.5 quarts",
+              "nombre": 1.5,
+              "unite": "quart"
+            },
+            {
+              "valeur": "1.5 à 2.5 quarts",
+              "nombre": 2.5,
+              "unite": "quart"
+            }
+          ],
+          "reponse": "[MN414, p. 11] Table 2-1 indique que pour la carcasse 210TY, l'apport minimal et maximal d'huile est de 1.5 à 2.5 quarts."
+        },
+        {
+          "id": "C5",
+          "verdict": "faux",
+          "duree_s": 30.8,
+          "francais": true,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 22 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 28 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 29 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 23 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MAINTENANCE, p. 27] Je ne trouve pas cette information dans les manuels."
+        },
+        {
+          "id": "N1",
+          "verdict": "faux",
+          "duree_s": 27.9,
+          "francais": true,
+          "extraits": [
+            "MN408.pdf p. 25 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 16 (image)",
+            "MN408.pdf p. 15 (image)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "Je ne trouve pas cette information dans les manuels."
+        },
+        {
+          "id": "10",
+          "verdict": "juste",
+          "duree_s": 27.1,
+          "francais": true,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 13 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 12 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 4 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 14 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "Je ne trouve pas cette information dans les manuels."
+        }
+      ]
+    },
+    {
+      "modele": "qwen3:4b-instruct",
+      "chargement_s": 14.4,
+      "ram_modele_go": 3.19,
+      "ram_libre_min_go": 0.12,
+      "justes": 1,
+      "partiels": 4,
+      "duree_moyenne_s": 47.3,
+      "reponses": [
+        {
+          "id": "1",
+          "verdict": "partiel",
+          "duree_s": 44.7,
+          "francais": false,
+          "extraits": [
+            "MN403.pdf p. 13 (tableau)",
+            "MN408.pdf p. 23 (texte)",
+            "MN408.pdf p. 22 (texte)",
+            "MN408.pdf p. 24 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN403, p. 13] 1.0 cu. In."
+        },
+        {
+          "id": "3",
+          "verdict": "faux",
+          "duree_s": 41.8,
+          "francais": false,
+          "extraits": [
+            "MN403.pdf p. 9 (texte)",
+            "MN408.pdf p. 15 (image)",
+            "MN414_0224.pdf p. 8 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "160 ft (49m)"
+        },
+        {
+          "id": "6",
+          "verdict": "partiel",
+          "duree_s": 47.0,
+          "francais": false,
+          "extraits": [
+            "MN414_0224.pdf p. 11 (texte)",
+            "MN408.pdf p. 5 (texte)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN414, p. 11] (texte) The appropriate amount of lubricant is given in Table 2−1.  \nTable 2-1 Oil Amount by Frame Size  \nFrame Size  \nOil Spec  \nQuantity  \nMin. Quarts  \nMax. Quarts  \n210TY  \n4824-18-AF  \n2. 0  \n2. 5"
+        },
+        {
+          "id": "C5",
+          "verdict": "partiel",
+          "duree_s": 45.2,
+          "francais": false,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 22 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 28 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 29 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 23 (texte)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[ f00637, p. 22 ] . 020” on a side"
+        },
+        {
+          "id": "N1",
+          "verdict": "partiel",
+          "duree_s": 58.9,
+          "francais": false,
+          "extraits": [
+            "MN408.pdf p. 25 (texte)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 16 (image)",
+            "MN408.pdf p. 15 (image)",
+            "MN408.pdf p. 10 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "[MN408, p. 25] Locate and remove source of excessive friction in motor or load. Reduce load or replace with motor of greater capacity. Check external cooling fan to be sure air is moving properly across cooling fins. Clean motor. Compare actual amps (measured) with nameplate rating. Check voltage at all phases (should be approximately equal) to isolate and correct the problem."
+        },
+        {
+          "id": "10",
+          "verdict": "juste",
+          "duree_s": 46.3,
+          "francais": true,
+          "extraits": [
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 13 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 12 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 4 (image)",
+            "f00637-frame-mounted-centrfugal-pump-iom.pdf p. 14 (image)"
+          ],
+          "valeurs_non_verifiees": [],
+          "reponse": "Je ne trouve pas cette information dans les manuels."
+        }
+      ]
+    }
+  ]
+}
