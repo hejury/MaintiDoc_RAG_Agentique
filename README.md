@@ -6,18 +6,23 @@ multimodal : il exploite le **texte**, les **tableaux** et les **images** de plu
 
 ## Avancement
 
+Note de cadrage (livrable L1.1) : [docs/cadrage.md](docs/cadrage.md) (objectifs, périmètre, architecture
+existante et cible, flux de données, choix techniques, risques, planning).
+
 | Étape | Contenu | État |
 |---|---|---|
-| 1 | RAG agentique multimodal | **terminée, avec limites connues** |
-| 2 | Fine-tuning | à venir |
-| 3 | LangGraph et MCP | à venir |
-| 4 | Clients, sécurité, déploiement | à venir |
+| Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
+| Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **en cours** |
+| Étape 2 | Fine-tuning | à venir |
+| Étape 3 | LangGraph et MCP | à venir |
+| Étape 4 | Clients, sécurité, déploiement | à venir |
 
-**Étape 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et vérifiés dans le code, la
-base et l'application (tableau ci-dessous). La limite principale est la fiabilité des réponses rédigées par un
-modèle de 2 milliards de paramètres sur un PC sans GPU : sur les 24 questions de test, 16 justes, 4 partielles,
-4 fausses ; sur 8 questions inédites, 4 justes, 1 partielle, 3 fausses (voir [Résultats](#assistant-de-technicien--résultats)
-et la [note technique](NOTE_TECHNIQUE.md)).
+**Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
+vérifiés dans le code, la base et l'application (tableau ci-dessous). La limite principale est la fiabilité des
+réponses rédigées par un modèle de 2 milliards de paramètres sur un PC sans GPU : sur les 24 questions de test,
+16 justes, 4 partielles, 4 fausses ; sur 8 questions inédites, 4 justes, 1 partielle, 3 fausses (voir
+[Résultats](#assistant-de-technicien--résultats) et la [note technique](NOTE_TECHNIQUE.md)). **L'étape 1 de la
+feuille de route est en cours** : corpus de 30 à 50 documents, droits d'accès, API FastAPI et tests d'accès.
 
 ### Énoncé → réalisation → fichier
 
@@ -469,9 +474,11 @@ Captures de l'application réelle avec `uv run python scripts/captures.py` (rép
 
 ![Question de maintenance](docs/captures/04_question_reponse.png)
 
-*Question 6 (huile, carcasse 210TY), 95 s. Dans ce passage, le contrôle des valeurs a refusé la rédaction du modèle :
-l'application le dit, donne la source [MN414, p. 11] et montre la ligne 210TY de la Table 2-1 (Min. Quarts 2.0,
-Max. Quarts 2.5). D'un passage à l'autre, la même question peut recevoir une phrase rédigée juste à la place.*
+*Question 6 (huile, carcasse 210TY) : réponse rédigée par le modèle et acceptée par le contrôle des valeurs,
+« … la quantité d'huile requise est entre 2.0 et 2.5 quarts », source [MN414, p. 11] et ligne 210TY de la Table 2-1
+(Min. Quarts 2.0, Max. Quarts 2.5). Si la rédaction est refusée, l'application écrit elle-même la ligne du tableau
+(« D'après le tableau du manuel : Frame Size : 210TY · Oil Spec : 4824-18-AF · Min. Quarts : 2.0 · Max. Quarts :
+2.5 ») au-dessus du même extrait.*
 
 ![Question de panne](docs/captures/08_panne.png)
 
