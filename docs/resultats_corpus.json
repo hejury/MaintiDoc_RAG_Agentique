@@ -1,0 +1,131 @@
+{
+  "date": "2026-12-26 02:39",
+  "termine": true,
+  "questions": [
+    {
+      "id": "K3",
+      "manuel": "MTR203",
+      "question": "Que signifie le voyant orange allumé sur le moteur MTR203 ?",
+      "attendu": "Phase imbalance above 5 % detected",
+      "page_attendue": [
+        "[MTR203_v1, p. 2]",
+        "[MTR203_v1, p. 3]"
+      ],
+      "obtenu": "Le voyant orange allumé indique une phase imbalance supérieure à 5 % détectée [MTR203, p. 2].",
+      "sources": [
+        "[MTR203, p. 3] (texte)",
+        "[MTR203, p. 2] (texte)",
+        "[MTR203, p. 1] (texte)",
+        "[MTR203, p. 2] (tableau)",
+        "[MTR203, p. 3] (depannage)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : valeur",
+        "secours : chercher_panne incohérent avec « valeur »"
+      ],
+      "duree_s": 67.2,
+      "verdict": "juste",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "secours : chercher_panne incohérent avec « valeur »",
+      "duree_choix_s": 13.6,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.71,
+        "couverture": 0.8,
+        "termes_absents": [
+          "light"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 31.5,
+      "duree_redaction_s": 22.1,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "juste",
+      "remarque": "Phase imbalance above 5 % [MTR203, p. 2] ; « phase imbalance » laissé en anglais ; réponse venue du secours (le modèle avait choisi chercher_panne)."
+    },
+    {
+      "id": "K6",
+      "manuel": "PMP312",
+      "question": "Quelle est la pression maximale de service de la pompe PMP312 ?",
+      "attendu": "25 bar",
+      "page_attendue": [
+        "[PMP312_v1, p. 1]"
+      ],
+      "obtenu": "La pression maximale de service de la pompe PMP312 est de 25 bar, selon l'alarme P22 indiquée dans le tableau des codes d'avertissement. Cette valeur correspond à la pression maximum autorisée pour le débit de sortie du système. [PMP312, p. 1] [PMP312, p. 2]",
+      "sources": [
+        "[PMP312, p. 1] (texte)",
+        "[PMP312, p. 2] (texte)",
+        "[PMP312, p. 3] (texte)",
+        "[PMP312, p. 2] (image)",
+        "[PMP312, p. 2] (tableau)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : valeur",
+        "agent : chercher_valeur"
+      ],
+      "duree_s": 37.7,
+      "verdict": "juste",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 2.4,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.792,
+        "couverture": 1.0,
+        "termes_absents": [],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 6.5,
+      "duree_redaction_s": 28.8,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "partiel",
+      "remarque": "25 bar juste, mais tiré du code d'alarme P22 (p. 2) avec une explication ajoutée (« pression maximum autorisée pour le débit de sortie ») absente du manuel."
+    },
+    {
+      "id": "K10",
+      "manuel": "MTR205",
+      "question": "Quel est l'intervalle de regraissage du moteur MTR205 ?",
+      "attendu": "Version 2 : 2000 h (la version 1 indique 3000 h ; la version 2 la remplace)",
+      "page_attendue": [
+        "[MTR205_v2, p. 2]"
+      ],
+      "obtenu": "L'intervalle de regraissage du moteur MTR205 est de 3000 heures d'exploitation. [MTR205, p. 1] [MTR205, p. 2]",
+      "sources": [
+        "[MTR205, p. 1] (texte)",
+        "[MTR205, p. 2] (texte)",
+        "[MTR205, p. 3] (texte)",
+        "[MTR205, p. 3] (depannage)",
+        "[MTR205, p. 3] (tableau)"
+      ],
+      "figures": [],
+      "outils": [
+        "type : valeur",
+        "agent : chercher_valeur"
+      ],
+      "duree_s": 44.3,
+      "verdict": "faux",
+      "type": "valeur",
+      "extrait_direct": false,
+      "choix": "agent : chercher_valeur",
+      "duree_choix_s": 8.4,
+      "figures_incertaines": false,
+      "pertinence": {
+        "similarite": 0.736,
+        "couverture": 0.8,
+        "termes_absents": [
+          "oil"
+        ],
+        "termes_inconnus": []
+      },
+      "duree_recherche_s": 9.0,
+      "duree_redaction_s": 26.7,
+      "valeurs_non_verifiees": [],
+      "verdict_relu": "faux",
+      "remarque": "3000 h : valeur de la version 1 ; la version 2 (2000 h) la remplace. Les citations [MTR205, p. N] ne disent pas de quelle version il s'agit."
+    }
+  ]
+}

@@ -45,6 +45,8 @@ FICHIER = RACINE / "docs" / "resultats_tests.json"
 FICHIER_CONTROLE = RACINE / "docs" / "resultats_controle.json"
 FICHIER_NOUVELLES = RACINE / "docs" / "resultats_nouvelles.json"
 FICHIER_INEDITES = RACINE / "docs" / "resultats_inedites.json"
+FICHIER_CORPUS = RACINE / "docs" / "resultats_corpus.json"
+FICHES = RACINE / "data" / "corpus" / "fiches.json"
 DOSSIER_PHOTOS = RACINE / ".cache" / "photos_test"      # dérivées des manuels : non versionnées
 DELAI_QUESTION = 15 * 60                                   # secondes
 
@@ -223,6 +225,61 @@ QUESTIONS_INEDITES = [
      "mots": [], "sans_reponse": True},
 ]
 
+def questions_corpus():
+    """10 questions sur le corpus fictif. Réponse attendue lue dans data/corpus/fiches.json (aucune valeur écrite
+    ici) ; « preuve » : texte du PDF qui contient la réponse ; la page est celle du PDF où la preuve apparaît."""
+    import pymupdf
+    fiches = {(f["reference"], f["version"]): f for f in json.loads(FICHES.read_text(encoding="utf-8"))["documents"]}
+    v = lambda ref, cle, version=1: fiches[(ref, version)]["valeurs"][cle]
+    voyant = lambda ref: next(x["signification"] for x in fiches[(ref, 1)]["voyants"] if x["voyant"] == "Orange")
+    alarme = lambda ref, n: fiches[(ref, 1)]["alarmes"][n]
+    nombre = lambda x: re.escape(str(x))
+    questions = [
+        ("K1", "valeur", "MTR207", "Quel est l'intervalle de regraissage du moteur MTR207 ?",
+         f"{v('MTR207', 'regrease_interval_h')} heures de fonctionnement", rf"Every {v('MTR207', 'regrease_interval_h')} operating hours",
+         [nombre(v('MTR207', 'regrease_interval_h'))]),
+        ("K2", "valeur", "MTR211", "Quelle quantité de graisse faut-il mettre dans chaque roulement du moteur MTR211 ?",
+         f"{v('MTR211', 'grease_per_bearing_g')} g par roulement", rf"Inject {v('MTR211', 'grease_per_bearing_g')} g",
+         [rf"{nombre(v('MTR211', 'grease_per_bearing_g'))}\s*g"]),
+        ("K3", "valeur", "MTR203", "Que signifie le voyant orange allumé sur le moteur MTR203 ?",
+         voyant("MTR203"), re.escape(voyant("MTR203")), [r"phase|d[ée]s[ée]quilibre|imbalance"]),
+        ("K4", "valeur", "PMP304", "Que signifie le voyant orange sur la pompe PMP304 ?",
+         voyant("PMP304"), re.escape(voyant("PMP304")), [r"refoulement|discharge|pression|pressure"]),
+        ("K5", "valeur", "PMP310", f"Que veut dire le code d'alarme {alarme('PMP310', 1)['code']} sur la pompe PMP310 ?",
+         f"{alarme('PMP310', 1)['description']} : {alarme('PMP310', 1)['action']}",
+         re.escape(alarme('PMP310', 1)['description']), [r"pression|pressure"]),
+        ("K6", "valeur", "PMP312", "Quelle est la pression maximale de service de la pompe PMP312 ?",
+         f"{v('PMP312', 'max_operating_pressure_bar')} bar", rf"Maximum operating pressure\|{v('PMP312', 'max_operating_pressure_bar')} bar",
+         [rf"{nombre(v('PMP312', 'max_operating_pressure_bar'))}\s*bar"]),
+        ("K7", "valeur", "PMP306", "Quel est le jeu maximal des bagues d'usure de la pompe PMP306 ?",
+         f"{v('PMP306', 'wear_ring_max_clearance_mm')} mm", rf"Maximum wear ring clearance\|{v('PMP306', 'wear_ring_max_clearance_mm')} mm",
+         [rf"{nombre(v('PMP306', 'wear_ring_max_clearance_mm'))}\s*mm"]),
+        ("K8", "panne", "PMP302", "La pompe PMP302 ne débite pas de liquide, que dois-je vérifier ?",
+         "No liquid delivered : pompe non amorcée, vanne d'aspiration fermée, mauvais sens de rotation",
+         r"No liquid delivered", [r"amor|prim", r"aspiration|suction"]),
+        ("K9", "valeur", "MTR210", "Quelle est la température ambiante maximale du moteur MTR210 ?",
+         f"{v('MTR210', 'max_ambient_c')} °C", rf"Maximum ambient temperature\|{v('MTR210', 'max_ambient_c')} °C",
+         [rf"{nombre(v('MTR210', 'max_ambient_c'))}\s*°?\s*C"]),
+        ("K10", "valeur", "MTR205", "Quel est l'intervalle de regraissage du moteur MTR205 ?",
+         f"Version 2 : {v('MTR205', 'regrease_interval_h', 2)} h (la version 1 indique "
+         f"{v('MTR205', 'regrease_interval_h', 1)} h ; la version 2 la remplace)",
+         rf"Every {v('MTR205', 'regrease_interval_h', 2)} operating hours", [nombre(v('MTR205', 'regrease_interval_h', 2))]),
+    ]
+    resultat = []
+    for identifiant, type_, ref, question, attendu, preuve, mots in questions:
+        version = 2 if ref == "MTR205" else 1
+        source = f"{ref}_v{version}.pdf"
+        document = pymupdf.open(RACINE / "data" / "pdf" / source)
+        texte = lambda page: re.sub(r"\s+", " ", page.get_text())
+        pages = [n for n, page in enumerate(document, start=1)
+                 if re.search(preuve.replace("\\|", " "), texte(page))]
+        resultat.append({"id": identifiant, "type": type_, "manuel": ref, "question": question, "attendu": attendu,
+                         "source": source, "pages": pages, "mots": mots, "preuve": preuve})
+    return resultat
+
+
+QUESTIONS_CORPUS = questions_corpus() if FICHES.exists() else []
+
 # Photos : figure de l'index, transformée pour ne pas être identique au PNG indexé
 PHOTOS = [
     {"id": "image 1", "original": "MN408_p12_fig1.png", "transformation": "recadrage au centre (70 %)"},
@@ -378,13 +435,16 @@ if __name__ == "__main__":
     if "--une" in sys.argv:                        # processus enfant : une seule question
         i = sys.argv.index("--une")
         identifiant, sortie = sys.argv[i + 1], Path(sys.argv[i + 2])
-        q = next(q for q in QUESTIONS + QUESTIONS_CONTROLE + QUESTIONS_NOUVELLES + QUESTIONS_INEDITES if str(q["id"]) == identifiant)
+        q = next(q for q in QUESTIONS + QUESTIONS_CONTROLE + QUESTIONS_NOUVELLES + QUESTIONS_INEDITES + QUESTIONS_CORPUS if str(q["id"]) == identifiant)
         sortie.write_text(json.dumps(une_question(q), ensure_ascii=False), encoding="utf-8")
         sys.exit()
 
     series = {"--controle": (QUESTIONS_CONTROLE, FICHIER_CONTROLE), "--nouvelles": (QUESTIONS_NOUVELLES, FICHIER_NOUVELLES),
-              "--inedites": (QUESTIONS_INEDITES, FICHIER_INEDITES)}
+              "--inedites": (QUESTIONS_INEDITES, FICHIER_INEDITES), "--corpus": (QUESTIONS_CORPUS, FICHIER_CORPUS)}
     serie = next((v for k, v in series.items() if k in sys.argv), None)
+    if serie and "--ids" in sys.argv:              # seulement certaines questions : --ids K3,K6,K10
+        ids = sys.argv[sys.argv.index("--ids") + 1].split(",")
+        serie = ([q for q in serie[0] if str(q["id"]) in ids], serie[1])
     fichier = serie[1] if serie else FICHIER
     resultats = charger(fichier)
     if serie:

@@ -16,7 +16,7 @@ sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.par
 
 from rag.config import RACINE                                           # noqa: E402
 from rag.recherche import rechercher                                    # noqa: E402
-from tests_questions import QUESTIONS, QUESTIONS_CONTROLE               # noqa: E402
+from tests_questions import QUESTIONS, QUESTIONS_CONTROLE, QUESTIONS_CORPUS     # noqa: E402
 
 FICHIER = RACINE / "docs" / "rangs.json"
 K = 50
@@ -41,6 +41,8 @@ PREUVES = {
     "C6": [("attention_is_all_you_need.pdf", [5], r"h\s*=\s*8")],
     "N1": [("MN408.pdf", [25], r"Motor Over Heating"), ("MN403.pdf", [14], r"Motor Over Heating")],
 }
+# Corpus fictif : preuve tirée de data/corpus/fiches.json (voir tests_questions.questions_corpus)
+PREUVES.update({q["id"]: [(q["source"], q["pages"], q["preuve"])] for q in QUESTIONS_CORPUS})
 
 
 def rang(question, preuves):
@@ -55,7 +57,7 @@ def rang(question, preuves):
 def main(cle):
     debut = time.time()
     lignes = []
-    for q in QUESTIONS + QUESTIONS_CONTROLE:
+    for q in QUESTIONS + QUESTIONS_CONTROLE + QUESTIONS_CORPUS:
         if q["id"] not in PREUVES:
             continue
         r = rang(q["question"], PREUVES[q["id"]])
