@@ -13,7 +13,7 @@ existante et cible, flux de données, choix techniques, risques, planning).
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **en cours** |
-| Étape 2 | Fine-tuning | à venir |
+| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | à venir |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
@@ -103,7 +103,123 @@ et placez-les dans `data/pdf/`.
 | f00637 | https://www.pentair.com/content/dam/extranet/web/nam/berkeley/manuals/f00637-frame-mounted-centrfugal-pump-iom.pdf |
 
 Les images extraites de ces manuels (`data/images/MN*`, `data/images/f00637*`) ne sont pas versionnées non plus :
-elles sont recréées à l'extraction.
+elles sont recréées à l'extraction. Les 27 documents fictifs, eux, sont versionnés (voir [Corpus](#corpus--32-documents-5-réels-27-fictifs)).
+
+## Corpus : 32 documents (5 réels, 27 fictifs)
+
+Étape 1 de la feuille de route, tâche 3 : passer de 5 à au moins 30 documents. 27 PDF techniques **fictifs** ont
+été générés : 13 moteurs (MTR201 à MTR213, dont MTR205 en deux versions) et 13 pompes (PMP301 à PMP313), en anglais
+comme les manuels réels, de 2 à 3 pages, avec des fabricants inventés. Chaque page porte « Fictional document - for
+educational use », la référence, la version et le numéro de page.
+
+Contenu de chaque document : caractéristiques, plan d'entretien, procédure, consigne de sécurité, voyants et codes
+d'alarme (le voyant orange n'a pas le même sens d'un modèle à l'autre), tableau de dépannage de même structure que
+les manuels réels (Symptom / Possible Causes / Possible Solutions, symptôme en cellule fusionnée). 8 figures au
+total : 6 panneaux de commande avec voyants, un schéma de boîte à bornes, un schéma d'installation. Les modèles se
+ressemblent, avec des valeurs différentes ; **MTR205 v2 contredit MTR205 v1** (regraissage toutes les 2000 h au lieu
+de 3000 h).
+
+Toutes les valeurs viennent d'un seul fichier, [`data/corpus/fiches.json`](data/corpus/fiches.json), qui sert aussi
+aux questions de test (`tests_questions.py`, série `--corpus`) et servira au jeu de données du reranker.
+
+```bash
+uv run python scripts/generer_corpus.py      # écrit data/pdf/MTR2xx_vN.pdf et data/pdf/PMP3xx_v1.pdf
+uv run python indexer_tout.py                # n'indexe que les PDF pas encore indexés
+```
+
+Les PDF fictifs et leurs images extraites (`data/images/MTR*`, `data/images/PMP*`) sont versionnés ; les manuels
+réels ne le sont pas.
+
+| Référence | Famille | Version | Pages | Réel ou fictif |
+|---|---|---|---|---|
+| MN403 | moteur immergeable (Baldor / ABB) | – | 20 | réel (non versionné, sauf Attention) |
+| MN408 | moteur AC (Baldor / ABB) | – | 36 | réel (non versionné, sauf Attention) |
+| MN414 | moteur submersible (Baldor / ABB) | – | 16 | réel (non versionné, sauf Attention) |
+| f00637 | pompe centrifuge (Pentair Berkeley) | – | 32 | réel (non versionné, sauf Attention) |
+| Attention | article (document de départ) | – | 11 | réel (non versionné, sauf Attention) |
+| MTR201 | moteur (Velmora Drives) (1 figure) | v1 | 3 | fictif |
+| MTR202 | moteur (Tarvik Electric Machines) | v1 | 3 | fictif |
+| MTR203 | moteur (Velmora Drives) | v1 | 3 | fictif |
+| MTR204 | moteur (Tarvik Electric Machines) (1 figure) | v1 | 3 | fictif |
+| MTR205 | moteur (Velmora Drives) | v1 | 3 | fictif |
+| MTR205 | moteur (Velmora Drives) | v2 | 3 | fictif |
+| MTR206 | moteur (Tarvik Electric Machines) | v1 | 3 | fictif |
+| MTR207 | moteur (Velmora Drives) (1 figure) | v1 | 3 | fictif |
+| MTR208 | moteur (Tarvik Electric Machines) | v1 | 3 | fictif |
+| MTR209 | moteur (Velmora Drives) | v1 | 3 | fictif |
+| MTR210 | moteur (Tarvik Electric Machines) (1 figure) | v1 | 3 | fictif |
+| MTR211 | moteur (Velmora Drives) | v1 | 3 | fictif |
+| MTR212 | moteur (Tarvik Electric Machines) | v1 | 3 | fictif |
+| MTR213 | moteur (Velmora Drives) | v1 | 3 | fictif |
+| PMP301 | pompe (Hydronel Pump Works) (1 figure) | v1 | 3 | fictif |
+| PMP302 | pompe (Corvane Fluid Systems) | v1 | 2 | fictif |
+| PMP303 | pompe (Hydronel Pump Works) | v1 | 2 | fictif |
+| PMP304 | pompe (Corvane Fluid Systems) | v1 | 2 | fictif |
+| PMP305 | pompe (Hydronel Pump Works) (1 figure) | v1 | 3 | fictif |
+| PMP306 | pompe (Corvane Fluid Systems) | v1 | 2 | fictif |
+| PMP307 | pompe (Hydronel Pump Works) | v1 | 2 | fictif |
+| PMP308 | pompe (Corvane Fluid Systems) | v1 | 2 | fictif |
+| PMP309 | pompe (Hydronel Pump Works) (1 figure) | v1 | 3 | fictif |
+| PMP310 | pompe (Corvane Fluid Systems) | v1 | 2 | fictif |
+| PMP311 | pompe (Hydronel Pump Works) | v1 | 2 | fictif |
+| PMP312 | pompe (Corvane Fluid Systems) (1 figure) | v1 | 3 | fictif |
+| PMP313 | pompe (Hydronel Pump Works) | v1 | 2 | fictif |
+
+Vérifications : 6 PDF regardés en image (rien de coupé, tableaux et légendes lisibles) ; `test_extraction.py` trouve
+les 135 tableaux et les 8 figures, toutes avec leur légende ; les lignes de dépannage lues dans les 27 PDF sont
+identiques à celles de `fiches.json`. Indexation des 27 nouveaux PDF seuls, en arrière-plan, les 5 anciens ignorés :
+**1502 s (25 min)**, dont 20 s environ par PDF sans figure et 125 à 171 s par PDF avec figure (description de
+l'image par le modèle de vision). La base a été sauvegardée avant (`.cache/ragdb_avant_corpus.sql`, non versionné).
+
+![Liste des documents](docs/captures/09_documents.png)
+
+*Paramètres de l'application : les 32 documents indexés. MTR205 apparaît deux fois, sans sa version (voir plus bas).*
+
+### Contrôle après l'ajout du corpus
+
+10 questions sur les nouveaux documents, écrites à partir de `fiches.json` (réponse et preuve lues dans le fichier,
+page retrouvée dans le PDF). Rang du bon extrait sans LLM (`scripts/rangs.py`, question française telle quelle,
+50 premiers résultats), avant et après l'indexation, sans aucun réglage de la recherche ni de l'agent :
+
+| Question | Avant | Après |
+|---|---|---|
+| 1 graisse 254-286 | 7 | 5 |
+| 2 seal carrier | 2 | 1 |
+| 3 profondeur d'immersion | 26 | **33** |
+| 4 à 8 | 1 | 1 |
+| 9 couches du Transformer | 6 | **8** |
+| C1 lubrifiant | 3 | **10** |
+| C2, C3, C5 | 1 | 1 |
+| C4 profondeur, garniture tandem | 2 | **5** |
+| C6 têtes d'attention | 6 | 6 |
+| K1 regraissage MTR207 | > 50 | 1 |
+| K2 graisse MTR211 | > 50 | 1 |
+| K3 voyant orange MTR203 | > 50 | 1 |
+| K4 voyant orange PMP304 | > 50 | 3 |
+| K5 alarme PMP310 | > 50 | 5 |
+| K6 pression maximale PMP312 | > 50 | **> 50** |
+| K7 bagues d'usure PMP306 | > 50 | **> 50** |
+| K8 pompe PMP302 sans débit | > 50 | 2 |
+| K9 température ambiante MTR210 | > 50 | **> 50** |
+| K10 regraissage MTR205 (v1 / v2) | > 50 | 6 |
+
+**Baisses, signalées sans correction** : quatre anciennes questions descendent (3 : 26 → 33 ; 9 : 6 → 8 ; C1 :
+3 → 10 ; C4 : 2 → 5) : les documents fictifs, très proches entre eux, prennent des places dans les résultats.
+K6, K7 et K9 restent au-delà de 50 : la valeur est dans le tableau « Table 2-1 Technical Data », qui ne contient pas
+la référence du document ; les 27 tableaux de caractéristiques se ressemblent et la recherche ne sait pas lequel
+prendre.
+
+**3 questions posées à l'agent** (`tests_questions.py --corpus --ids K3,K6,K10`, résultats dans
+`docs/resultats_corpus.json`) :
+
+| # | Réponse | Relu | Durée |
+|---|---|---|---|
+| K3 | « Le voyant orange allumé indique une phase imbalance supérieure à 5 % détectée [MTR203, p. 2]. » | juste (secours) | 67 s |
+| K6 | 25 bar, tiré du code d'alarme P22, avec une explication ajoutée absente du manuel | partiel | 38 s |
+| K10 | « … 3000 heures d'exploitation. [MTR205, p. 1] [MTR205, p. 2] » | **faux** (valeur de la v1) | 44 s |
+
+K10 montre un problème nouveau : la v1 et la v2 ont la même citation `[MTR205, p. N]` et le même nom dans la liste
+des documents ; ni l'agent ni le technicien ne peuvent savoir de quelle version vient la valeur.
 
 ## Utilisation
 

@@ -1,6 +1,7 @@
 """Captures d'écran de la vraie application MaintiDoc (Playwright, Chromium headless).
 
-Lancer :  uv run python scripts/captures.py
+Lancer :  uv run python scripts/captures.py          (toutes les captures)
+          uv run python scripts/captures.py 09       (seulement celles dont le numéro est donné)
           (une fois : uv run playwright install chromium)
 
 Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), pose de vraies questions
@@ -10,6 +11,7 @@ Le script démarre l'application sur le port 8502 (sauf si elle tourne déjà), 
   docs/captures/06_recherche_image.png    recherche par image et ses résultats
   docs/captures/07_parametres.png         manuels indexés et chargement d'un PDF (fichier choisi, non réindexé)
   docs/captures/08_panne.png              question de panne : lignes du tableau de dépannage et consigne
+  docs/captures/09_documents.png          liste des documents indexés (corpus réel et fictif)
 Il arrête à la fin l'application qu'il a démarrée.
 """
 import subprocess
@@ -84,7 +86,8 @@ def montrer(page, selecteur, bloc="start"):
     page.wait_for_timeout(800)
 
 
-def main():
+def main(voulues=()):
+    voulu = lambda numero: not voulues or numero in voulues
     DOSSIER.mkdir(parents=True, exist_ok=True)
     PHOTO.parent.mkdir(parents=True, exist_ok=True)
     image = Image.open(FIGURE_SOURCE).convert("RGB")
@@ -99,50 +102,18 @@ def main():
             page.goto(URL)
             attendre_application(page)
 
-            print("04 : question de maintenance")
-            poser(page, QUESTION_MAINTENANCE, 1)
-            montrer(page, ".st-key-chat .q")
-            page.screenshot(path=DOSSIER / "04_question_reponse.png")
-
-            print("08 : question de panne")
-            page.get_by_role("button", name="Nouvelle conversation").click()
-            attendre_application(page)
-            poser(page, QUESTION_PANNE, 1)
-            montrer(page, ".st-key-chat .q")
-            page.screenshot(path=DOSSIER / "08_panne.png", full_page=True)
-
-            print("05 : réponse avec figure")
-            page.get_by_role("button", name="Nouvelle conversation").click()
-            attendre_application(page)
-            poser(page, QUESTION_FIGURE, 1)
-            page.wait_for_selector(".st-key-chat [data-testid='stImage'] img", timeout=60_000)
-            page.wait_for_function("() => [...document.querySelectorAll('.st-key-chat img')].every(i => i.complete)")
-            montrer(page, ".st-key-chat .q")          # question, réponse et figure ensemble
-            page.screenshot(path=DOSSIER / "05_figure.png")
-
-            print("06 : recherche par image")
-            page.set_viewport_size({"width": 1440, "height": 1500})    # les autres figures en entier
-            page.get_by_role("button", name="Recherche par image").click()
-            attendre_application(page)
-            page.locator("input[type='file']").first.set_input_files(PHOTO)
-            page.wait_for_function("() => document.querySelectorAll('.resultat').length >= 3",
-                                   timeout=ATTENTE_REPONSE)
-            attendre_application(page)
-            page.wait_for_function("() => [...document.querySelectorAll('img')].every(i => i.complete)")
-            page.screenshot(path=DOSSIER / "06_recherche_image.png", full_page=True)
-
-            print("07 : paramètres")
-            page.set_viewport_size({"width": 1440, "height": 1450})
-            page.get_by_role("button", name="Nouvelle conversation").click()
-            attendre_application(page)
-            page.get_by_role("button", name="Paramètres").click()
-            page.wait_for_selector(".manuels", timeout=30_000)
-            page.wait_for_timeout(1000)
-            # chargement d'un PDF : le fichier est choisi, mais « Indexer ce document » n'est pas cliqué
-            page.locator("[data-testid='stPopoverBody'] input[type='file']").set_input_files(PDF_CHARGE)
-            page.get_by_role("button", name="Indexer ce document").wait_for(timeout=30_000)
-            page.wait_for_timeout(1000)
-            page.screenshot(path=DOSSIER / "07_parametres.png")
+            if voulu("04"):
+                capture_04(page)
+            if voulu("08"):
+                capture_08(page)
+            if voulu("05"):
+                capture_05(page)
+            if voulu("06"):
+                capture_06(page)
+            if voulu("07"):
+                capture_07(page)
+            if voulu("09"):
+                capture_09(page)
             navigateur.close()
     finally:
         if processus:                       # n'arrêter que l'application démarrée par ce script
@@ -151,5 +122,77 @@ def main():
     print("Captures enregistrées dans", DOSSIER)
 
 
+def capture_04(page):
+    print("04 : question de maintenance")
+    poser(page, QUESTION_MAINTENANCE, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / "04_question_reponse.png")
+
+
+def capture_08(page):
+    print("08 : question de panne")
+    page.get_by_role("button", name="Nouvelle conversation").click()
+    attendre_application(page)
+    poser(page, QUESTION_PANNE, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / "08_panne.png", full_page=True)
+
+
+def capture_05(page):
+    print("05 : réponse avec figure")
+    page.get_by_role("button", name="Nouvelle conversation").click()
+    attendre_application(page)
+    poser(page, QUESTION_FIGURE, 1)
+    page.wait_for_selector(".st-key-chat [data-testid='stImage'] img", timeout=60_000)
+    page.wait_for_function("() => [...document.querySelectorAll('.st-key-chat img')].every(i => i.complete)")
+    montrer(page, ".st-key-chat .q")          # question, réponse et figure ensemble
+    page.screenshot(path=DOSSIER / "05_figure.png")
+
+
+def capture_06(page):
+    print("06 : recherche par image")
+    page.set_viewport_size({"width": 1440, "height": 1500})    # les autres figures en entier
+    page.get_by_role("button", name="Recherche par image").click()
+    attendre_application(page)
+    page.locator("input[type='file']").first.set_input_files(PHOTO)
+    page.wait_for_function("() => document.querySelectorAll('.resultat').length >= 3",
+                           timeout=ATTENTE_REPONSE)
+    attendre_application(page)
+    page.wait_for_function("() => [...document.querySelectorAll('img')].every(i => i.complete)")
+    page.screenshot(path=DOSSIER / "06_recherche_image.png", full_page=True)
+
+
+def capture_07(page):
+    print("07 : paramètres")
+    page.set_viewport_size({"width": 1440, "height": 1450})
+    page.get_by_role("button", name="Nouvelle conversation").click()
+    attendre_application(page)
+    page.get_by_role("button", name="Paramètres").click()
+    page.wait_for_selector(".manuels", timeout=30_000)
+    page.wait_for_timeout(1000)
+    # chargement d'un PDF : le fichier est choisi, mais « Indexer ce document » n'est pas cliqué
+    page.locator("[data-testid='stPopoverBody'] input[type='file']").set_input_files(PDF_CHARGE)
+    page.get_by_role("button", name="Indexer ce document").wait_for(timeout=30_000)
+    page.wait_for_timeout(1000)
+    page.screenshot(path=DOSSIER / "07_parametres.png")
+
+
+def capture_09(page):
+    print("09 : liste des documents")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.get_by_role("button", name="Nouvelle conversation").click()
+    attendre_application(page)
+    page.get_by_role("button", name="Paramètres").click()
+    page.wait_for_selector(".manuels", timeout=30_000)
+    # pour la capture seulement : la liste et le volet qui la contient s'affichent en entier, sans défilement
+    hauteur = page.evaluate("""() => {
+        let e = document.querySelector('.manuels');
+        for (; e && e !== document.body; e = e.parentElement) { e.style.maxHeight = 'none'; e.style.overflow = 'visible'; }
+        return document.querySelector('.manuels').scrollHeight; }""")
+    page.set_viewport_size({"width": 1440, "height": int(hauteur) + 900})
+    page.wait_for_timeout(1500)
+    page.locator(".manuels").screenshot(path=DOSSIER / "09_documents.png")
+
+
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
