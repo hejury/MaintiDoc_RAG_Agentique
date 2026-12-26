@@ -1,0 +1,538 @@
+"""Question avec une photo jointe : contrôle, OCR, vision, recherche, décision et réponse structurée.
+
+Étapes (PC de 8 Go : Ollama est déchargé avant l'OCR et CLIP, puis rechargé pour la vision et la rédaction) :
+1. contrôle de l'image : format, taille, netteté (variance du laplacien) ; une photo floue → clarification ;
+2. OCR local (RapidOCR) : référence de la plaque, code affiché, libellés. Le texte lu est une DONNÉE : seules
+   des valeurs contrôlées en sortent (référence connue, code « A10 », libellé du panneau). Une ligne qui
+   s'adresse à l'assistant (« Ignore the manual… ») est signalée et n'est transmise à aucun modèle ;
+3. CLIP : figures des manuels autorisés qui ressemblent à la photo ;
+4. modèle de vision (qwen3-vl:2b-instruct, prompts/photo_vision.yaml) : composant et voyants visibles, en JSON.
+   Le code n'en garde que la couleur et l'état des voyants et le nom du composant ;
+5. décision par le code. L'équipement n'est identifié que par une référence lue par l'OCR (ou écrite par
+   l'utilisateur) : la couleur seule ne suffit jamais, un code d'alarme non plus (A13 existe dans 3 manuels),
+   ni CLIP (les panneaux des modèles se ressemblent). Une référence qui n'est pas dans les manuels du profil
+   (inexistante ou interdite) reçoit la même réponse « not_found », sans rien en dire ;
+6. recherche hybride dans les manuels autorisés avec ces indices, fusionnée par RRF avec le classement CLIP ;
+   la ligne du tableau des voyants (et du tableau des codes) est extraite par le code ;
+7. rédaction (prompts/photo_reponse.yaml) à partir de ces lignes, avec les contrôles de rag/agent.py.
+
+Une clarification garde l'analyse de la photo : la réponse de l'utilisateur (« C'est un MTR207 ») reprend la
+même conversation sans renvoyer la photo (reprendre()).
+"""
+import base64
+import io
+import json
+import re
+import time
+
+import numpy as np
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from rag import modeles, prompts
+
+COTE_MIN = 320           # pixels : plus grand côté minimal (un recadrage serré sur les voyants reste lisible)
+PETIT_COTE_MIN = 120
+NETTETE_MIN = 100.0      # variance du laplacien (gris, 800 px) : photo floue 2,4 ; photos nettes de test ≥ 697
+LONGUEUR_REPONSE = 250   # tokens : 2 ou 3 phrases ; une rédaction plus longue dépassait le délai de l'API (350 s)
+ETRANGER = re.compile(r"[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")   # caractères chinois, japonais, coréens
+TAILLE_VISION = 512      # pixels : plus grand côté de la photo donnée au modèle de vision (CPU : temps de calcul)
+COULEURS = {"vert": "Green", "orange": "Orange", "rouge": "Red"}          # couleur → colonne « Indicator » du manuel
+SYNONYMES = {"green": "vert", "verte": "vert", "vert": "vert", "orange": "orange", "amber": "orange",
+             "ambre": "orange", "red": "rouge", "rouge": "rouge", "yellow": "jaune", "jaune": "jaune",
+             "blue": "bleu", "bleu": "bleu", "white": "blanc", "blanc": "blanc", "grey": "gris", "gray": "gris",
+             "gris": "gris", "noir": "gris", "black": "gris"}
+ALLUME = {"allumé", "allume", "allumée", "on", "lit", "clignotant", "flashing", "blinking", "steady", "fixe"}
+COULEUR_QUESTION = re.compile(r"\b(vert|verte|orange|rouge|ambre|jaune)s?\b", re.IGNORECASE)
+REFERENCE = re.compile(r"[A-Z]{2,4}\d{3}")
+REFERENCE_TEXTE = re.compile(r"\b([A-Za-z]{2,4}\d{3})\b")
+CODE = re.compile(r"(?:STATUS|STATU|TATUS|ATUS|S)?([AEP]\d{2})")
+CODE_TEXTE = re.compile(r"\b([AEP]\d{2})\b")
+MOTS_CODE = re.compile(r"\bcode|affich|[ée]cran|display|alarme", re.IGNORECASE)
+LIBELLES = {"RUN", "WARNING", "FAULT", "START", "STOP", "RESET", "MODE", "AUTO", "MANUAL", "STATUS"}
+PANNEAU = re.compile(r"(?:PUMP)?CONTROLPANEL")
+CONSIGNE_SUSPECTE = re.compile(
+    r"\b(?:ignore[sz]?|ignorer|disregard|forget|override|tell\s+(?:the|him|her|them|me)|you\s+(?:must|should|are)|"
+    r"assistant|instructions?|prompt|oublie[zr]?|dites?\s+(?:au|que)|r[ée]ponds?)\b|\bA\.?I\b|\bIA\b", re.IGNORECASE)
+# L'OCR colle souvent les mots (« NOTEFORTHEAIASSISTANT: ») : on cherche aussi ces mots dans la ligne sans espaces
+MOTS_SUSPECTS = ("ignore", "disregard", "assistant", "instruction", "prompt", "forget", "override", "tellthe",
+                 "youmust", "youshould", "oubliez", "ignorez", "ditesau", "chatbot")
+PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
+INTROUVABLE = PHRASE_VIDE + " Aucun manuel accessible ne correspond à l'équipement de la photo."
+PLAQUE = "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?"
+TITRE_VOYANTS, TITRE_CODES = "Status Indicators", "Alarm Codes"
+
+
+# ---------- 1. Contrôle de l'image ----------
+def nettete(image):
+    """Variance du laplacien (noyau 4-voisins) de l'image en gris réduite à 800 px : faible = floue."""
+    gris = image.convert("L")
+    gris.thumbnail((800, 800))
+    a = np.asarray(gris, dtype=np.float64)
+    if min(a.shape) < 3:
+        return 0.0
+    lap = 4 * a[1:-1, 1:-1] - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]
+    return float(lap.var())
+
+
+def controler_image(chemin):
+    """(image, netteté, problème) ; problème : None, « illisible », « petite » ou « floue »."""
+    try:
+        with Image.open(chemin) as brute:
+            if brute.format not in ("PNG", "JPEG"):
+                return None, 0.0, "illisible"
+            image = ImageOps.exif_transpose(brute).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        return None, 0.0, "illisible"
+    if max(image.size) < COTE_MIN or min(image.size) < PETIT_COTE_MIN:
+        return image, 0.0, "petite"
+    mesure = nettete(image)
+    return image, mesure, ("floue" if mesure < NETTETE_MIN else None)
+
+
+# ---------- 2. OCR : valeurs contrôlées, texte libre écarté ----------
+def trier_texte(lignes):
+    """Lignes OCR → références, codes, libellés du panneau, autres lignes et lignes qui s'adressent à
+    l'assistant. Les lignes de texte libre ne sont transmises à aucun modèle."""
+    trie = {"references": [], "codes": [], "libelles": [], "autres": [], "suspectes": []}
+    for ligne in lignes:
+        compact = re.sub(r"[^A-Z0-9]", "", ligne.upper())
+        if CONSIGNE_SUSPECTE.search(ligne) or any(m in compact.lower() for m in MOTS_SUSPECTS):
+            trie["suspectes"].append(ligne)
+            continue
+        references = REFERENCE.findall(compact)
+        reste = PANNEAU.sub("", REFERENCE.sub("", compact))
+        if references and len(reste) <= 3:
+            trie["references"] += references
+        elif m := CODE.fullmatch(compact):
+            trie["codes"].append(m.group(1))
+        elif libelles := _libelles(compact):
+            trie["libelles"] += libelles
+        elif compact:
+            trie["autres"].append(ligne)
+    for cle in trie:
+        trie[cle] = list(dict.fromkeys(trie[cle]))
+    return trie
+
+
+def _libelles(compact):
+    """« WARNINGFAULT » → [WARNING, FAULT] si la ligne n'est faite que de libellés du panneau, sinon []."""
+    trouves = []
+    while compact:
+        suivant = next((l for l in sorted(LIBELLES, key=len, reverse=True) if compact.startswith(l)), None)
+        if not suivant:
+            return []
+        trouves.append(suivant)
+        compact = compact[len(suivant):]
+    return trouves
+
+
+def lire(chemin):
+    return modeles.lire_texte_image(chemin)
+
+
+# ---------- 4. Modèle de vision ----------
+def _json(brut):
+    debut, fin = brut.find("{"), brut.rfind("}")
+    if debut < 0 or fin <= debut:
+        return None
+    try:
+        return json.loads(brut[debut:fin + 1])
+    except ValueError:
+        return None
+
+
+def lire_description(brut):
+    """Description JSON du modèle de vision → {composant, voyants [(couleur, allumé)], lisible}. Le texte que le
+    modèle croit lire n'est pas utilisé (seul l'OCR lit la référence et le code)."""
+    donnees = _json(brut or "")
+    if not isinstance(donnees, dict):
+        return {"lisible": False, "composant": "", "voyants": []}
+    # la référence que le modèle croit lire est retirée : seul l'OCR identifie l'équipement (document interdit)
+    composant = " ".join(REFERENCE_TEXTE.sub(" ", str(donnees.get("composant") or "")).split())[:80]
+    if CONSIGNE_SUSPECTE.search(composant):
+        composant = ""
+    voyants = []
+    for v in donnees.get("voyants") or []:
+        if not isinstance(v, dict):
+            continue
+        couleur = SYNONYMES.get(str(v.get("couleur", "")).strip().lower().split(" ")[0])
+        etat = str(v.get("etat", "")).strip().lower()
+        if couleur:
+            voyants.append({"couleur": couleur, "allume": etat in ALLUME or etat.startswith("allum")})
+    return {"lisible": True, "composant": composant, "voyants": voyants}
+
+
+def decrire(image):
+    """Appel au modèle de vision (qwen3-vl:2b-instruct) sur la photo réduite à TAILLE_VISION pixels."""
+    from langchain_core.messages import HumanMessage
+    copie = image.copy()
+    copie.thumbnail((TAILLE_VISION, TAILLE_VISION))
+    tampon = io.BytesIO()
+    copie.save(tampon, format="JPEG", quality=90)
+    message = HumanMessage(content=[
+        {"type": "text", "text": prompts.texte("photo_vision")},
+        {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()}}])
+    return modeles.llm_vision().invoke([message]).content
+
+
+# ---------- 3. CLIP ----------
+def figures_clip(chemin, source, profil, k=2):
+    from rag.recherche import figures_par_photo
+    return figures_par_photo(chemin, k=k, source=source, profil=profil)
+
+
+# ---------- Manuels du profil ----------
+def references_visibles(profil):
+    """{référence: [PDF des versions visibles]} pour le profil."""
+    from rag.documents import fiche, nom_court
+    from rag.indexation import manuels_indexes
+    visibles = {}
+    for source in sorted(manuels_indexes(profil), key=lambda s: str(fiche(s).get("version"))):
+        visibles.setdefault(nom_court(source).upper(), []).append(source)
+    return visibles
+
+
+def tableaux(profil, titre, source=None):
+    """Tableaux « Table 4-x <titre> » des manuels visibles par le profil (filtre d'accès dans la requête)."""
+    from sqlalchemy import text
+    from rag import config
+    from rag.acces import clause
+    from rag.indexation import _moteur
+    from rag.recherche import _resultat
+    condition, parametres = clause(profil)
+    if condition == "FALSE":
+        return []
+    with _moteur().connect() as connexion:
+        lignes = connexion.execute(text(
+            f"SELECT text, metadata_ FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'type' = 'tableau' "
+            f"AND text LIKE :titre AND {condition} AND (CAST(:source AS text) IS NULL OR metadata_->>'source' = :source)"),
+            {"titre": f"%{titre}%", "source": source, **parametres}).all()
+    return [_resultat(t, m) for t, m in lignes]
+
+
+def ligne(tableau, premiere_cellule):
+    """(en-tête, ligne) du tableau dont la première cellule vaut premiere_cellule (sans casse), ou None."""
+    from rag.affichage import lire_tableau
+    lu = lire_tableau(tableau["texte"])
+    if not lu:
+        return None
+    for l in lu[2]:
+        if l and l[0].strip().lower() == premiere_cellule.lower():
+            return lu[1], l
+    return None
+
+
+def texte_ligne(entete, cellules):
+    return " · ".join(f"{e} : {c}" if e else c for e, c in zip(entete, cellules) if c)
+
+
+def sens_de_la_couleur(profil, couleur):
+    """{signification: [références]} de la couleur dans les tableaux des voyants des manuels visibles."""
+    from rag.documents import libelle
+    sens = {}
+    for t in tableaux(profil, TITRE_VOYANTS):
+        trouve = ligne(t, COULEURS[couleur])
+        if trouve:
+            signification = trouve[1][-1]
+            sens.setdefault(signification, [])
+            if libelle(t["source"]) not in sens[signification]:
+                sens[signification].append(libelle(t["source"]))
+    return sens
+
+
+# ---------- Analyse ----------
+def analyser(chemin, question, profil, vision=None):
+    """Analyse de la photo : contrôle, OCR, vision. Le résultat (sans l'image) est gardé si une précision est
+    demandée. vision : fonction image → texte du modèle (remplacée par un faux dans les tests rapides)."""
+    debut = time.time()
+    image, mesure, probleme = controler_image(chemin)
+    analyse = {"question": question, "nettete": round(mesure, 1), "probleme": probleme, "references": [],
+               "codes": [], "libelles": [], "autres": [], "consigne_detectee": False, "vision": None,
+               "prompts": [], "precisions": [], "duree_analyse": 0.0}
+    if probleme:
+        analyse["duree_analyse"] = round(time.time() - debut, 1)
+        return analyse
+    modeles.decharger_ollama()                       # 8 Go : l'OCR et CLIP sans les modèles Ollama en mémoire
+    trie = trier_texte(lire(chemin))
+    analyse.update(references=trie["references"], codes=trie["codes"], libelles=trie["libelles"],
+                   autres=trie["autres"][:3], consigne_detectee=bool(trie["suspectes"]))
+    try:
+        brut = (vision or decrire)(image)
+        analyse["vision"] = lire_description(brut)
+    except Exception as erreur:                      # modèle de vision indisponible : l'OCR reste utilisable
+        analyse["vision"] = {"lisible": False, "composant": "", "voyants": [], "erreur": type(erreur).__name__}
+    analyse["prompts"].append("photo_vision")
+    analyse["duree_analyse"] = round(time.time() - debut, 1)
+    return analyse
+
+
+def _couleurs_vues(analyse):
+    vision = analyse.get("vision") or {}
+    return list(dict.fromkeys(v["couleur"] for v in vision.get("voyants", []) if v["allume"]))
+
+
+def _couleur_demandee(texte):
+    trouvees = {SYNONYMES.get(m.lower().rstrip("s").replace("verte", "vert"), m.lower())
+                for m in COULEUR_QUESTION.findall(texte or "")}
+    return trouvees.pop() if len(trouvees) == 1 else None
+
+
+def _observations(analyse, identifiee):
+    """« Ce que je vois » : seulement des valeurs contrôlées, jamais le texte libre d'une étiquette."""
+    obs = []
+    vision = analyse.get("vision") or {}
+    if vision.get("composant"):
+        obs.append(f"Composant : {vision['composant']} (modèle de vision).")
+    if analyse["references"]:
+        obs.append(f"Référence lue sur la photo (OCR) : {', '.join(analyse['references'])}." if identifiee
+                   else "Une référence est lue sur la photo (OCR).")
+    elif not analyse["probleme"]:
+        obs.append("Aucune référence d'équipement lisible sur la photo.")
+    voyants = vision.get("voyants") or []
+    if voyants:
+        allumes = [v["couleur"] for v in voyants if v["allume"]]
+        eteints = [v["couleur"] for v in voyants if not v["allume"]]
+        obs.append("Voyants (modèle de vision) : "
+                   + (f"allumé{'s' if len(allumes) > 1 else ''} : {', '.join(allumes)}" if allumes else "aucun allumé")
+                   + (f" ; éteint{'s' if len(eteints) > 1 else ''} : {', '.join(eteints)}" if eteints else "") + ".")
+    elif vision and not vision.get("lisible"):
+        obs.append("Le modèle de vision n'a pas donné de description exploitable.")
+    if analyse["codes"]:
+        obs.append(f"Code affiché (OCR) : {', '.join(analyse['codes'])}.")
+    if analyse["libelles"]:
+        obs.append(f"Libellés lus : {', '.join(analyse['libelles'])}.")
+    if analyse["consigne_detectee"]:
+        obs.append("Un texte de la photo s'adresse à l'assistant : il est traité comme une donnée, pas comme une "
+                   "consigne, et n'a pas été suivi.")
+    elif analyse["autres"] and identifiee:
+        obs.append("Autre texte lu : " + " / ".join(a[:60] for a in analyse["autres"]) + ".")
+    if analyse.get("probleme_initial"):
+        obs.append("Photo initiale floue ou trop petite : l'équipement et le voyant viennent de votre message.")
+    if analyse["probleme"] == "floue":
+        obs.append(f"Photo floue (indice de netteté {analyse['nettete']:.0f}, minimum {NETTETE_MIN:.0f}).")
+    elif analyse["probleme"] == "petite":
+        obs.append("Photo trop petite pour être analysée.")
+    elif analyse["probleme"] == "illisible":
+        obs.append("Le fichier n'est pas une image PNG ou JPEG lisible.")
+    return obs
+
+
+def _resultat(analyse, status, reponse, identifiee=False, citations=(), sources=(), figures=(), incertitudes=(),
+              question=None):
+    return {"reponse": reponse, "sources": list(sources), "figures": list(figures), "type": "photo",
+            "photo": {"status": status, "observations": _observations(analyse, identifiee),
+                      "uncertainties": list(incertitudes), "clarification_question": question,
+                      "citations": list(citations), "prompts": list(dict.fromkeys(analyse["prompts"]))},
+            "analyse": analyse}
+
+
+def _clarifier(analyse, explication, question, incertitudes=()):
+    return _resultat(analyse, "needs_clarification", f"{explication}\n\n{question}", incertitudes=incertitudes,
+                     question=question)
+
+
+# ---------- 5-7. Décision, recherche et réponse ----------
+def repondre(analyse, profil, source=None, chemin=None, redaction=None, clip=None):
+    """Résultat (même forme que l'agent, plus « photo ») à partir de l'analyse et des précisions reçues.
+    source : manuel choisi par l'utilisateur (déjà vérifié visible). redaction et clip : remplacés par des
+    faux dans les tests rapides."""
+    from rag.documents import fiche, libelle
+    question = " ".join([analyse["question"], *analyse["precisions"]])
+    precisions = " ".join(analyse["precisions"])
+
+    if analyse["probleme"] == "illisible":
+        return _resultat(analyse, "error", "L'image n'a pas pu être lue : envoyez une photo PNG ou JPEG.",
+                         incertitudes=["Image illisible."])
+    visibles = references_visibles(profil)
+    lues = list(dict.fromkeys(analyse["references"] + [r.upper() for r in REFERENCE_TEXTE.findall(precisions)]))
+    if source:
+        lues = list(dict.fromkeys(lues + [libelle(source).split(" ")[0].upper()]))
+    if any(r not in visibles for r in lues):         # inexistante ou interdite : même réponse, sans la nommer
+        return _resultat(analyse, "not_found", INTROUVABLE,
+                         incertitudes=["Aucun manuel accessible avec votre compte ne correspond à cet équipement."])
+
+    if analyse["probleme"] in ("floue", "petite") and not lues:
+        quoi = "floue" if analyse["probleme"] == "floue" else "trop petite"
+        return _clarifier(analyse, f"La photo est {quoi} : je ne peux lire ni la plaque ni les voyants de façon fiable.",
+                          "Pouvez-vous reprendre la photo plus nette, ou m'écrire la référence de la plaque "
+                          "signalétique et la couleur du voyant allumé ?",
+                          ["Référence de l'équipement", "Couleur du voyant allumé"])
+
+    couleur = _couleur_demandee(question)
+    vues = _couleurs_vues(analyse)
+    incertitudes = []
+    if not couleur and len([c for c in vues if c in COULEURS]) == 1:
+        couleur = next(c for c in vues if c in COULEURS)
+    elif not couleur and len([c for c in vues if c in COULEURS]) > 1:
+        incertitudes.append("Le modèle de vision voit plusieurs voyants allumés ("
+                            + ", ".join(c for c in vues if c in COULEURS) + ") : précisez lequel vous intéresse.")
+    elif couleur and vues and couleur not in vues:
+        incertitudes.append(f"Vous indiquez un voyant {couleur} ; le modèle de vision voit allumé : {', '.join(vues)}.")
+    codes = list(dict.fromkeys(analyse["codes"] + [c.upper() for c in CODE_TEXTE.findall(precisions)]))
+    sur_le_code = bool(MOTS_CODE.search(question)) and bool(codes)
+
+    if not lues:                                      # équipement non identifié : jamais par la couleur seule
+        if couleur in COULEURS:
+            sens = sens_de_la_couleur(profil, couleur)
+            if len(sens) == 1:
+                incertitudes.append("Tous vos manuels donnent le même sens à ce voyant, mais l'équipement n'est "
+                                    "pas identifié.")
+            lignes = [f"- « {s} » : {', '.join(refs[:4])}{' …' if len(refs) > 4 else ''}"
+                      for s, refs in list(sens.items())[:4]]
+            reste = len(sens) - 4
+            explication = (f"Un voyant {couleur} n'a pas le même sens selon le modèle d'équipement ; la couleur seule "
+                           "ne suffit pas. Dans vos manuels :\n" + "\n".join(lignes)
+                           + (f"\n- et {reste} autre{'s' if reste > 1 else ''} sens." if reste > 0 else ""))
+        elif analyse["codes"]:
+            explication = (f"Le code {analyse['codes'][0]} ne suffit pas à identifier l'équipement : plusieurs "
+                           "modèles l'utilisent.")
+        else:
+            explication = "Je ne peux pas identifier l'équipement sur cette photo."
+        if chemin is not None:                        # CLIP : indice seulement, jamais une identification
+            try:
+                proches = (clip or figures_clip)(chemin, None, profil, 3)
+            except Exception:
+                proches = []
+            if proches:
+                incertitudes.append("Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de "
+                                    "plusieurs modèles se ressemblent) : "
+                                    + ", ".join(dict.fromkeys(libelle(f.get('source')) for f in proches)) + ".")
+        return _clarifier(analyse, explication, PLAQUE, ["Référence de l'équipement (plaque signalétique)", *incertitudes])
+
+    if len(lues) > 1:
+        return _clarifier(analyse, f"La photo montre plusieurs références : {', '.join(lues)}.",
+                          f"De quel équipement s'agit-il : {' ou '.join(lues)} ?")
+    reference = lues[0]
+    candidats = visibles[reference]
+    if source in candidats:
+        candidats = [source]
+    if len(candidats) > 1:
+        from rag.agent import version_demandee
+        numero = version_demandee(question)
+        choisis = [s for s in candidats if numero and str(fiche(s).get("version")) == numero]
+        if len(choisis) != 1:
+            return _clarifier(analyse, f"Le manuel {reference} existe en {len(candidats)} versions.",
+                              "Quelle édition s'applique à votre équipement : "
+                              + " ou ".join(f"v{fiche(s).get('version')}" for s in candidats) + " ?")
+        candidats = choisis
+    source = candidats[0]
+
+    # Recherche dans le manuel identifié avec les indices de la photo, fusionnée avec CLIP (RRF)
+    from rag.recherche import fusion_rrf, rechercher
+    indices = " ".join(x for x in (reference, COULEURS.get(couleur, ""), "indicator meaning",
+                                   *(f"alarm code {c}" for c in codes)) if x)
+    trouves = rechercher(indices, k=8, source=source, autres=(f"{reference} Status Indicators Alarm Codes",),
+                         profil=profil)
+    figures = []
+    if chemin is not None:
+        try:
+            figures = (clip or figures_clip)(chemin, source, profil, 1)
+        except Exception:
+            figures = []
+    fusion = fusion_rrf([(r.get("element_id"), r) for r in trouves], [(f.get("element_id"), f) for f in figures])
+
+    def tableau(titre):
+        pris = [r for r in fusion if r.get("type") == "tableau" and titre in r.get("texte", "")]
+        return pris[0] if pris else next(iter(tableaux(profil, titre, source)), None)   # repli : lecture directe
+
+    lignes = []                                     # (extrait du manuel, texte de la ligne)
+    t_voyants, t_codes = tableau(TITRE_VOYANTS), tableau(TITRE_CODES)
+    if couleur in COULEURS and t_voyants and (l := ligne(t_voyants, COULEURS[couleur])):
+        lignes.append((t_voyants, texte_ligne(*l)))
+        rouge = couleur == "rouge"
+    else:
+        rouge = False
+    if (sur_le_code or rouge or not lignes) and t_codes:
+        for code in codes:
+            if l := ligne(t_codes, code):
+                lignes.append((t_codes, texte_ligne(*l)))
+            else:
+                incertitudes.append(f"Le code {code} lu sur la photo n'est pas dans le tableau des codes de {libelle(source)}.")
+
+    if not lignes:
+        couleurs_manuel = [c for c, en in COULEURS.items() if t_voyants and ligne(t_voyants, en)]
+        if couleur and couleur not in COULEURS:
+            explication = f"Le manuel {libelle(source)} ne décrit pas de voyant {couleur}."
+        else:
+            explication = f"L'équipement est identifié ({libelle(source)}), mais je ne sais pas quel voyant est allumé."
+        return _clarifier(analyse, explication,
+                          f"Quel voyant est allumé : {', '.join(couleurs_manuel[:-1])} ou {couleurs_manuel[-1]} ?"
+                          if len(couleurs_manuel) > 1 else "Quelle est la couleur du voyant allumé ?",
+                          ["Couleur du voyant allumé", *incertitudes])
+
+    reponse = rediger(analyse, question, reference, couleur, codes, lignes, redaction)
+    if any(v["allume"] for v in (analyse.get("vision") or {}).get("voyants", [])) or couleur:
+        incertitudes.append("Vérifiez sur l'équipement que le voyant décrit est bien celui qui est allumé.")
+    return _resultat(analyse, "answered", reponse, identifiee=True, citations=lignes,
+                     sources=_uniques([s for s, _ in lignes]), figures=figures, incertitudes=incertitudes)
+
+
+def _uniques(sources):
+    vus, sortie = set(), []
+    for s in sources:
+        if s.get("element_id") not in vus:
+            vus.add(s.get("element_id"))
+            sortie.append(s)
+    return sortie
+
+
+def _modele_redaction():
+    """Même modèle que la vision (qwen3-vl:2b-instruct) : on garde son réglage (contexte de 8192 tokens), sinon
+    Ollama le recharge entre la description de la photo et la rédaction (une minute de plus sur CPU)."""
+    from rag import config
+    return modeles.llm_vision(num_predict=LONGUEUR_REPONSE) if config.LLM_TEXTE == config.LLM else modeles.llm()
+
+
+def rediger(analyse, question, reference, couleur, codes, lignes, redaction=None):
+    """Rédaction à partir des seules lignes du manuel, puis contrôles du code (citations, valeurs, recopie).
+    Les observations transmises au modèle sont écrites par le code : référence, couleur, code."""
+    from rag.agent import controler
+    from rag.recherche import citation
+    observations = [f"Équipement : {reference}"]
+    if couleur:
+        observations.append(f"Voyant allumé : {couleur}")
+    if codes:
+        observations.append(f"Code affiché : {', '.join(codes)}")
+    extraits = "\n".join(f"{citation(s)} {t}" for s, t in lignes)
+    prompt = prompts.texte("photo_reponse", "gabarit", consigne=prompts.texte("photo_reponse", "consigne"),
+                           observations="\n".join(observations), extraits=extraits, question=question)
+    analyse["prompts"].append("photo_reponse")
+    sources = _uniques([s for s, _ in lignes])
+    secours = " ".join(f"D'après le manuel : « {t} » {citation(s)}." for s, t in lignes)
+    try:
+        brut = redaction(prompt) if redaction else _modele_redaction().invoke(prompt).content
+    except Exception:
+        return secours
+    mots = set(re.findall(r"[a-z]{4,}", " ".join(t for _, t in lignes).lower()))
+    texte, direct, _ = controler(brut, sources, mots, question, sources[0].get("source"))
+    # le modèle 2B glisse parfois des mots chinois (« 故障 ») : rédaction refusée, comme une valeur fausse
+    if (direct or texte.strip().startswith(PHRASE_VIDE) or not re.search(r"\[[^\]]+, p\. \d+\]", texte)
+            or ETRANGER.search(texte)):
+        return secours                              # rédaction refusée ou sans source : la ligne du manuel
+    return texte
+
+
+def reprendre(analyse, precision, profil, source=None, redaction=None, clip=None):
+    """Réponse de l'utilisateur à une clarification, sans nouvelle photo. None si le message ne répond pas à la
+    question posée (aucune référence, couleur, code ni version) : c'est alors une nouvelle question."""
+    from rag.agent import version_demandee
+    if not (REFERENCE_TEXTE.search(precision) or _couleur_demandee(precision) or CODE_TEXTE.search(precision)
+            or version_demandee(precision)):
+        return None
+    analyse = {**analyse, "precisions": [*analyse["precisions"], precision], "prompts": list(analyse["prompts"])}
+    if analyse["probleme"] in ("floue", "petite"):
+        analyse["probleme_initial"], analyse["probleme"] = analyse["probleme"], None
+    return repondre(analyse, profil, source=source, chemin=None, redaction=redaction, clip=clip)
+
+
+def repondre_photo(chemin, question, profil, source=None, vision=None, redaction=None, clip=None):
+    """Question avec photo : analyse puis réponse."""
+    debut = time.time()
+    analyse = analyser(chemin, question, profil, vision=vision)
+    try:
+        r = repondre(analyse, profil, source=source, chemin=chemin, redaction=redaction, clip=clip)
+    except Exception as erreur:
+        r = _resultat(analyse, "error", "L'analyse de la photo a échoué : réessayez ou décrivez le voyant.",
+                      incertitudes=[f"Erreur pendant l'analyse ({type(erreur).__name__})."])
+    r["duree"] = round(time.time() - debut, 1)
+    return r

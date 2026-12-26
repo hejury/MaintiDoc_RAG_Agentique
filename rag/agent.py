@@ -44,7 +44,7 @@ from rag.acces import clause, visible
 from rag.documents import fiche, libelle
 from rag.garde_fou import verifier
 from rag.glossaire import consigne_traduction, enrichir, termes_anglais
-from rag.recherche import (citation, citations, figures_par_photo, figures_par_texte, manuels_avec_termes,
+from rag.recherche import (citation, citations, figures_par_texte, manuels_avec_termes,
                            mots_du_corpus, nom_manuel, rechercher, resoudre_citation, similarite_max,
                            vocabulaire)
 
@@ -620,6 +620,7 @@ class AgentMaintiDoc:
         self.utilisations = Counter()        # combien de fois l'agent ou le secours a servi
         self.etat = {}                       # question en cours : traduction, mots, résultat de l'outil
         self.memoire = InMemorySaver()       # messages de chaque conversation (clé : conversation())
+        self.photos = {}                     # conversation → analyse d'une photo qui attend une précision
 
         def preparer(nom, argument):
             e = self.etat
@@ -698,7 +699,36 @@ class AgentMaintiDoc:
         """Conversation supprimée : sa mémoire et la question en attente sont effacées."""
         cle = self.conversation(profil, thread_id)
         self.en_attente.pop(cle, None)
+        self.photos.pop(cle, None)
         self.memoire.delete_thread(cle)
+
+    def photo_en_attente(self, thread_id, profil):
+        """Une photo de cette conversation attend-elle une précision (référence, couleur, édition) ?"""
+        return self.conversation(profil, thread_id) in self.photos
+
+    def _photo(self, cle, question, chemin_photo, source, profil):
+        """Question avec photo (rag/photo.py), ou réponse à la précision demandée pour la photo précédente de la
+        conversation (sans renvoyer la photo). None si le message n'est pas une réponse à cette précision."""
+        from rag import photo
+        if chemin_photo:
+            r = photo.repondre_photo(chemin_photo, question, profil, source)
+        else:
+            r = photo.reprendre(self.photos[cle], question, profil, source)
+            if r is None:                                  # nouvelle question : la photo n'attend plus rien
+                self.photos.pop(cle, None)
+                return None
+        analyse = r.pop("analyse")
+        if r["photo"]["status"] == "needs_clarification":
+            self.photos[cle] = analyse
+        else:
+            self.photos.pop(cle, None)
+        statut = r["photo"]["status"]
+        choix = f"code : photo ({statut})" + ("" if chemin_photo else " après précision")
+        self.utilisations[choix] += 1
+        return {**r, "citations": citations(r["sources"]), "figures_incertaines": False, "choix": choix,
+                "outils": ["type : photo", choix], "extrait_direct": False, "valeurs_non_verifiees": [],
+                "avertissement": "", "pertinence": {}, "duree_choix": 0.0, "duree_recherche": 0.0,
+                "duree_redaction": 0.0, "duree": r.get("duree", 0.0)}
 
     def reprendre(self, question, thread_id, profil):
         """Question complétée par la précision attendue (« moteur ou pompe ? », « quelle édition ? ») dans la
@@ -717,26 +747,22 @@ class AgentMaintiDoc:
                     "extrait_direct": False, "valeurs_non_verifiees": [], "avertissement": "", "pertinence": {},
                     "duree_choix": 0.0, "duree_recherche": 0.0, "duree_redaction": 0.0, "duree": 0.0}
         cle = self.conversation(profil, thread_id)
-        question = self.reprendre(question, thread_id, profil)
         if source and not visible(profil, source):          # manuel interdit : comme un manuel qui n'existe pas
             source = AUCUN_MANUEL
+        if chemin_photo or cle in self.photos:              # photo jointe, ou précision demandée pour une photo
+            debut_photo = time.time()
+            r = self._photo(cle, question, chemin_photo, None if source == AUCUN_MANUEL else source, profil)
+            if r is not None:
+                r["duree"] = round(time.time() - debut_photo, 1)
+                return r
+        question = self.reprendre(question, thread_id, profil)
         source = source or manuel_nomme(question, profil)   # « MN403 » dans la question : ce manuel seulement
         requete_en = requete_anglaise(question)
         e = self.etat = {"question": question, "requete_en": requete_en, "source": source, "profil": profil,
                          "mots": mots_requete(requete_en, question), "type_code": type_demande(question)}
         r, choix, detail = None, "", {}
 
-        if chemin_photo:                                     # photo jointe : figure reconnue par CLIP
-            proches = figures_par_photo(chemin_photo, k=1, source=source, profil=profil)
-            prioritaires = [f | {"type": "image", "texte": f"{f['legende']}\n{f.get('description', '')}"}
-                            for f in proches]
-            sources = prioritaires + rechercher(requete_en, k=4, source=source, autres=(question,), profil=profil)
-            e["debut_redaction"] = time.time()
-            reponse, direct, douteuses = controler(_rediger(question, sources, e["mots"]), sources, e["mots"],
-                                                   question, source)
-            r, choix = dict(reponse=reponse, sources=sources, figures=proches, direct=direct, douteuses=douteuses,
-                            type="photo"), "code : photo (CLIP)"
-        elif manuels := _ambigu(question, source, profil):
+        if manuels := _ambigu(question, source, profil):
             sources = [x for m in manuels[:3] for x in rechercher(requete_en, k=1, source=m, autres=(question,),
                                                                   profil=profil)]
             reponse = ("La réponse dépend de l'équipement : s'agit-il d'un moteur ou d'une pompe, et de quel "

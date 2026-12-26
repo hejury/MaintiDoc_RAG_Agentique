@@ -220,8 +220,54 @@ def _figure(echange):
     return echange["reponse"]
 
 
+# ---------- Question avec photo : ce que je vois, ce que dit le manuel, ce qui manque ----------
+def _rubrique(titre, contenu, classe=""):
+    return (f'<div class="rubrique {classe}"><div class="titre-bloc">{html.escape(titre)}</div>{contenu}</div>'
+            if contenu else "")
+
+
+def _liste(elements):
+    return "<ul>" + "".join(f"<li>{_riche(e)}</li>" for e in elements) + "</ul>" if elements else ""
+
+
+def _extrait_cite(cite, sources):
+    """Source (pastille) et extrait d'une citation de la sortie structurée : la ligne du tableau citée."""
+    s = next((x for x in sources if x.get("element_id") == cite.get("element_id")), None)
+    if s is None:
+        return ""
+    pastille = f'<div class="meta"><span>Source</span><span class="page">{html.escape(citation(s).strip("[]"))}</span></div>'
+    tableau = lire_tableau(s.get("texte", "")) if s.get("type") == "tableau" else None
+    premiere = (cite.get("extrait") or "").split(" · ")[0].split(" : ")[-1].strip().lower()
+    lignes = [l for l in (tableau[2] if tableau else []) if l and l[0].strip().lower() == premiere]
+    if tableau and lignes:
+        return pastille + _tableau_html(tableau, lignes)
+    return pastille + f'<p class="citation-manuel">{html.escape(cite.get("extrait") or _passage(s.get("texte", ""), "", ""))}</p>'
+
+
+def reponse_photo_html(echange):
+    """Réponse à une question avec photo (la photo est affichée au-dessus par l'interface)."""
+    sortie, sources = echange["sortie"], echange.get("sources") or []
+    question = sortie.get("clarification_question")
+    texte = sortie["answer"].replace(question, "").strip() if question else sortie["answer"]
+    if sortie["status"] == "answered":
+        texte = re.sub(r"[ \t]+([.,;:])", r"\1", CITATION.sub("", texte)).strip()
+    manuel = f"<p>{_riche(texte)}</p>" + "".join(_extrait_cite(c, sources) for c in sortie["citations"])
+    manque = _liste(sortie["uncertainties"]) + (f'<p class="precision">{_riche("**" + question + "**")}</p>'
+                                                if question else "")
+    versions = sortie.get("versions") or {}
+    detail = (_technique(echange) + '<p class="technique">Statut : ' + html.escape(sortie["status"])
+              + " · modèles : " + html.escape(", ".join(f"{r} {v}" for r, v in (versions.get("modeles") or {}).items()))
+              + " · prompts : " + html.escape(", ".join(f"{n} v{v}" for n, v in (versions.get("prompts") or {}).items()))
+              + " · index : " + html.escape(str(versions.get("index", ""))) + "</p>")
+    return ('<div class="r photo">' + _rubrique("Ce que je vois", _liste(sortie["observations"]))
+            + _rubrique("Ce que dit le manuel", manuel) + _rubrique("Ce qui manque", manque)
+            + _volet("Détails", detail) + "</div>")
+
+
 def reponse_html(echange):
     """Bloc HTML complet d'une réponse."""
+    if echange.get("type") == "photo" and echange.get("sortie"):
+        return reponse_photo_html(echange)
     reponse, question, sources = echange["reponse"], echange["question"], echange.get("sources") or []
     type_ = echange.get("type")
     if type_ in TYPES_CONSTRUITS or not sources or re.fullmatch(r"\s*Je ne trouve pas[^.]*\.?\s*", reponse):
