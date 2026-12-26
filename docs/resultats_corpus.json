@@ -1,6 +1,7 @@
 {
-  "date": "2026-12-26 02:39",
+  "date": "2026-12-26 03:23",
   "termine": true,
+  "note": "K3 : passage du 2026-12-26 (corpus fictif). K6 et K10 : reposées après les métadonnées, le contexte et les droits (profil responsable) ; l'ancien résultat est sous « avant_metadonnees ».",
   "questions": [
     {
       "id": "K3",
@@ -53,37 +54,51 @@
       "page_attendue": [
         "[PMP312_v1, p. 1]"
       ],
-      "obtenu": "La pression maximale de service de la pompe PMP312 est de 25 bar, selon l'alarme P22 indiquée dans le tableau des codes d'avertissement. Cette valeur correspond à la pression maximum autorisée pour le débit de sortie du système. [PMP312, p. 1] [PMP312, p. 2]",
+      "obtenu": "La pression maximale de service de la pompe PMP312 est de 25 bar, comme indiqué dans le tableau des alarmes et les informations techniques. Cette valeur correspond à l'indication du maximum d'opérations pour la pression de sortie (discharge pressure). [PMP312, p. 2]",
       "sources": [
-        "[PMP312, p. 1] (texte)",
         "[PMP312, p. 2] (texte)",
+        "[PMP312, p. 2] (tableau)",
+        "[PMP312, p. 1] (texte)",
         "[PMP312, p. 3] (texte)",
-        "[PMP312, p. 2] (image)",
-        "[PMP312, p. 2] (tableau)"
+        "[PMP312, p. 1] (tableau)"
       ],
       "figures": [],
       "outils": [
         "type : valeur",
         "agent : chercher_valeur"
       ],
-      "duree_s": 37.7,
-      "verdict": "juste",
+      "duree_s": 48.2,
+      "verdict": "partiel",
       "type": "valeur",
       "extrait_direct": false,
       "choix": "agent : chercher_valeur",
-      "duree_choix_s": 2.4,
+      "duree_choix_s": 9.0,
       "figures_incertaines": false,
       "pertinence": {
-        "similarite": 0.792,
+        "similarite": 0.809,
         "couverture": 1.0,
         "termes_absents": [],
         "termes_inconnus": []
       },
-      "duree_recherche_s": 6.5,
-      "duree_redaction_s": 28.8,
+      "duree_recherche_s": 12.0,
+      "duree_redaction_s": 27.1,
       "valeurs_non_verifiees": [],
-      "verdict_relu": "partiel",
-      "remarque": "25 bar juste, mais tiré du code d'alarme P22 (p. 2) avec une explication ajoutée (« pression maximum autorisée pour le débit de sortie ») absente du manuel."
+      "verdict_relu": "juste",
+      "remarque": "25 bar, valeur juste. Citée [PMP312, p. 2] : le tableau des alarmes de la page 2 dit aussi « maximum operating pressure 25 bar » (la valeur est aussi au tableau 2-1, p. 1). La seconde phrase (« maximum d'opérations pour la pression de sortie ») est maladroite mais ne donne pas de valeur fausse.",
+      "avant_metadonnees": {
+        "obtenu": "La pression maximale de service de la pompe PMP312 est de 25 bar, selon l'alarme P22 indiquée dans le tableau des codes d'avertissement. Cette valeur correspond à la pression maximum autorisée pour le débit de sortie du système. [PMP312, p. 1] [PMP312, p. 2]",
+        "sources": [
+          "[PMP312, p. 1] (texte)",
+          "[PMP312, p. 2] (texte)",
+          "[PMP312, p. 3] (texte)",
+          "[PMP312, p. 2] (image)",
+          "[PMP312, p. 2] (tableau)"
+        ],
+        "verdict": "juste",
+        "verdict_relu": "partiel",
+        "remarque": "25 bar juste, mais tiré du code d'alarme P22 (p. 2) avec une explication ajoutée (« pression maximum autorisée pour le débit de sortie ») absente du manuel.",
+        "duree_s": 37.7
+      }
     },
     {
       "id": "K10",
@@ -93,39 +108,43 @@
       "page_attendue": [
         "[MTR205_v2, p. 2]"
       ],
-      "obtenu": "L'intervalle de regraissage du moteur MTR205 est de 3000 heures d'exploitation. [MTR205, p. 1] [MTR205, p. 2]",
+      "obtenu": "Le manuel MTR205 existe en 2 versions qui ne donnent pas la même valeur :\n- **MTR205 v1** [MTR205 v1, p. 2] : « Every 3000 operating hours · Regrease each bearing with 10 g of lithium complex NLGI 2 grease. »\n- **MTR205 v2** [MTR205 v2, p. 2] : « Every 2000 operating hours · Regrease each bearing with 10 g of lithium complex NLGI 2 grease. »\nQuelle édition s'applique à votre équipement : v1 ou v2 ?",
       "sources": [
-        "[MTR205, p. 1] (texte)",
-        "[MTR205, p. 2] (texte)",
-        "[MTR205, p. 3] (texte)",
-        "[MTR205, p. 3] (depannage)",
-        "[MTR205, p. 3] (tableau)"
+        "[MTR205 v1, p. 2] (tableau)",
+        "[MTR205 v2, p. 2] (tableau)"
       ],
       "figures": [],
       "outils": [
-        "type : valeur",
-        "agent : chercher_valeur"
+        "type : versions",
+        "code : version à préciser"
       ],
-      "duree_s": 44.3,
-      "verdict": "faux",
-      "type": "valeur",
+      "duree_s": 5.6,
+      "verdict": "juste",
+      "type": "versions",
       "extrait_direct": false,
-      "choix": "agent : chercher_valeur",
-      "duree_choix_s": 8.4,
+      "choix": "code : version à préciser",
+      "duree_choix_s": 0.0,
       "figures_incertaines": false,
-      "pertinence": {
-        "similarite": 0.736,
-        "couverture": 0.8,
-        "termes_absents": [
-          "oil"
-        ],
-        "termes_inconnus": []
-      },
-      "duree_recherche_s": 9.0,
-      "duree_redaction_s": 26.7,
+      "pertinence": {},
+      "duree_recherche_s": 5.5,
+      "duree_redaction_s": 0.0,
       "valeurs_non_verifiees": [],
-      "verdict_relu": "faux",
-      "remarque": "3000 h : valeur de la version 1 ; la version 2 (2000 h) la remplace. Les citations [MTR205, p. N] ne disent pas de quelle version il s'agit."
+      "verdict_relu": "juste",
+      "remarque": "Les deux versions donnent des valeurs différentes et la question ne dit pas laquelle : le code affiche 3000 h [MTR205 v1, p. 2] et 2000 h [MTR205 v2, p. 2] et demande l'édition applicable. Réponse « v2 » dans la même conversation (technicien moteurs) : 2000 heures, cité [MTR205 v2, …].",
+      "avant_metadonnees": {
+        "obtenu": "L'intervalle de regraissage du moteur MTR205 est de 3000 heures d'exploitation. [MTR205, p. 1] [MTR205, p. 2]",
+        "sources": [
+          "[MTR205, p. 1] (texte)",
+          "[MTR205, p. 2] (texte)",
+          "[MTR205, p. 3] (texte)",
+          "[MTR205, p. 3] (depannage)",
+          "[MTR205, p. 3] (tableau)"
+        ],
+        "verdict": "faux",
+        "verdict_relu": "faux",
+        "remarque": "3000 h : valeur de la version 1 ; la version 2 (2000 h) la remplace. Les citations [MTR205, p. N] ne disent pas de quelle version il s'agit.",
+        "duree_s": 44.3
+      }
     }
   ]
 }
