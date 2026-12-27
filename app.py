@@ -16,6 +16,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 API = os.getenv("MAINTIDOC_API_URL", "http://127.0.0.1:8000").rstrip("/")
+BOT_TELEGRAM = os.getenv("MAINTIDOC_TELEGRAM_BOT", "").strip().lstrip("@")   # nom affiché (facultatif)
 DELAI_API = 330              # secondes : un peu plus que le délai maximal d'une génération côté API
 
 st.set_page_config(page_title="MaintiDoc", page_icon="📄", layout="wide", initial_sidebar_state="collapsed")
@@ -275,7 +276,8 @@ def initialiser():
 
 
 def oublier_session(message=None):
-    for cle in ("jeton", "identifiant", "libelle_profil", "profil", "conversations", "active", "images"):
+    for cle in ("jeton", "identifiant", "libelle_profil", "profil", "conversations", "active", "images",
+                "code_telegram"):
         st.session_state.pop(cle, None)
     liste_manuels.clear()
     st.session_state.message_connexion = message
@@ -293,6 +295,48 @@ def se_deconnecter():
     except ErreurAPI:
         pass
     oublier_session("Vous êtes déconnecté.")
+
+
+# ---------- Liaison Telegram : code à usage unique, jamais de mot de passe dans Telegram ----------
+def relier_telegram():
+    try:
+        r = appeler("POST", "/telegram/code").json()
+        st.session_state.code_telegram = {"code": r["code"], "expire": time.time() + r["expire_dans"]}
+    except ErreurAPI as erreur:
+        st.session_state.code_telegram = {"erreur": str(erreur)}
+
+
+def delier_telegram():
+    try:
+        appeler("DELETE", "/telegram/liaison")
+        st.session_state.code_telegram = {"message": "Compte Telegram délié : il ne reçoit plus aucune donnée."}
+    except ErreurAPI as erreur:
+        st.session_state.code_telegram = {"erreur": str(erreur)}
+
+
+def section_telegram():
+    st.markdown('<div class="titre-section">TELEGRAM</div>', unsafe_allow_html=True)
+    try:
+        liaison = appeler("GET", "/telegram/liaison").json()
+    except ErreurAPI:
+        liaison = None
+    if liaison and liaison.get("relie"):
+        depuis = (liaison.get("depuis") or "")[:16].replace("T", " à ")
+        st.caption(f"Compte Telegram relié depuis le {depuis} (UTC).")
+        st.button("Délier Telegram", key="delier_telegram", on_click=delier_telegram, width="stretch")
+    st.button("Relier Telegram" if not (liaison and liaison.get("relie")) else "Relier un autre compte Telegram",
+              key="relier_telegram", on_click=relier_telegram, width="stretch")
+    etat = st.session_state.get("code_telegram") or {}
+    if etat.get("erreur"):
+        st.error(etat["erreur"])
+    elif etat.get("message"):
+        st.info(etat["message"])
+    elif etat.get("code") and etat["expire"] > time.time():
+        bot = f" @{BOT_TELEGRAM}" if BOT_TELEGRAM else ""
+        st.code(f"/link {etat['code']}", language=None)
+        st.caption(f"Envoyez cette commande au bot{bot} en discussion privée. Code à usage unique, valable jusqu'à "
+                   f"{time.strftime('%H:%M', time.localtime(etat['expire']))}. Aucun mot de passe dans Telegram.")
+        st.caption("⚠ Les messages passent par les serveurs de Telegram : n'y envoyez aucun document confidentiel.")
 
 
 # ---------- Page de connexion ----------
@@ -394,6 +438,7 @@ with gauche:
             st.markdown(f'<div class="compte"><b>{html.escape(st.session_state.libelle_profil)}</b>'
                         f'Connecté : {html.escape(st.session_state.identifiant)}</div>', unsafe_allow_html=True)
             st.button("Se déconnecter", key="deconnexion", on_click=se_deconnecter, width="stretch")
+            section_telegram()
             st.markdown(f'<div class="titre-section">MANUELS INDEXÉS ({len(manuels)})</div>', unsafe_allow_html=True)
             if not manuels:
                 st.markdown('<div class="aucune">Aucun manuel indexé pour le moment.</div>', unsafe_allow_html=True)
