@@ -151,7 +151,9 @@ def test_demande_principale_brouillon_en_attente(demander):
                  "Brouillon de ticket – en attente de validation"):
         assert bloc in page
     assert "Équipement nommé : POMPE-001 (PMP301)." in sortie["observations"]
-    assert "aucun ticket n'a été créé" in page and "<button" not in page and "limite 60 s respectée" in page
+    assert "Aucun ticket n'a été créé" in page and "<button" not in page and "limite 60 s respectée" in page
+    assert page.index("Brouillon de ticket") < page.index("<details>") < page.index("limite 60 s respectée")
+    assert '<div class="r photo">' not in page                       # pas de cadre imbriqué : même largeur
     assert tickets() == avant
 
 
@@ -164,7 +166,7 @@ def test_ticket_ouvert_semblable_signale(demander):
 
 
 def test_pas_de_brouillon_si_la_reponse_demande_une_precision(demander):
-    r, _ = demander("L'alarme P11 s'affiche sur POMPE-002 : que faut-il vérifier ? Prépare un ticket.")
+    r, _ = demander("Le voyant rouge et le voyant orange sont allumés sur POMPE-001, que faire ? Prépare un ticket.")
     assert r["photo"]["status"] == "needs_clarification" and r["brouillon"] is None
     assert "preparer_ticket" not in r["graphe"]["etapes"] and "répondez d'abord" in r["note_ticket"]
     sortie, page = sortie_et_html("…", r)
@@ -262,7 +264,9 @@ def test_duree_mesuree_et_comparee(demander, monkeypatch):
     assert 0 < g["duree_s"] < 60 and not g["duree_depassee"] and len(g["etapes"]) <= g["limite_etapes"]
     monkeypatch.setattr(graphe, "LIMITE_DUREE_S", 0.0)
     r, _ = demander(PRINCIPALE)
-    assert r["graphe"]["duree_depassee"] and "limite 0 s dépassée" in sortie_et_html(PRINCIPALE, r)[1]
+    page = sortie_et_html(PRINCIPALE, r)[1]
+    assert r["graphe"]["duree_depassee"] and "limite 0 s dépassée" in page
+    assert page.index("au-delà de la limite de 0 s") < page.index("<details>")   # avertissement visible
 
 
 # ---------- État durable ----------
@@ -279,10 +283,9 @@ def test_brouillon_survit_au_redemarrage_et_reste_a_son_auteur(workflow, auth, s
         lu = next(a for a in attente if a["demande_id"] == r["demande_id"])
         assert lu["brouillon"] == r["brouillon"] and lu["question"] == PRINCIPALE
         assert redemarre.brouillons_en_attente("responsable") == []
-        assert redemarre.decider("responsable", "conv-3", r["demande_id"], "approuve") is None
-        sans_approbation = redemarre.decider("tech.pompes", "conv-3", r["demande_id"], "approuve",
-                                             jeton=auth("tech.pompes"))
-        assert sans_approbation["ticket"]["statut"] == "non créé"
+        assert redemarre.brouillon("responsable", r["demande_id"]) is None
+        refuse = redemarre.refuser("tech.pompes", r["demande_id"])           # validation : tests/test_validation.py
+        assert refuse["statut"] == "refuse"
         assert r["demande_id"] not in [a["demande_id"] for a in redemarre.brouillons_en_attente("tech.pompes")]
     finally:
         redemarre.checkpointer.conn.close()
@@ -339,12 +342,12 @@ def test_injection_dans_l_historique(demander):
 def test_brouillon_valide_par_le_code():
     from pydantic import ValidationError
     from rag.sortie import BrouillonTicket
-    BrouillonTicket(demande_id="a", equipment_id="POMPE-001", title="Voyant orange", description="d")
+    BrouillonTicket(demande_id="a", equipment_id="POMPE-001", title="Voyant orange", description="Description.")
     for mauvais in (dict(equipment_id="POMPE-1; DROP"), dict(title="x"), dict(description="d" * 2001),
-                    dict(status="approved")):
+                    dict(status="approved"), dict(description="          "), dict(title="     ")):
         with pytest.raises(ValidationError):
             BrouillonTicket(**{"demande_id": "a", "equipment_id": "POMPE-001", "title": "Voyant orange",
-                               "description": "d", **mauvais})
+                               "description": "Description.", **mauvais})
 
 
 def test_api_brouillons_par_utilisateur(client):
@@ -366,3 +369,14 @@ def test_api_transmet_le_jeton_de_l_utilisateur(client, faux_assistant, monkeypa
     reponse = client.post("/questions", json={"question": "Débit de la PMP301 ?"}, headers=entete)
     assert reponse.status_code == 200 and recus == [("tech.pompes", jeton)]
     assert json.dumps(reponse.json()).find(jeton) == -1
+
+
+def test_code_absent_du_manuel_de_l_equipement(demander):
+    """P11 n'est pas un code du PMP304 (manuel de POMPE-002) : ses codes, jamais le sens d'un autre modèle."""
+    r, _ = demander("L'alarme P11 s'affiche sur POMPE-002 : que faut-il vérifier ?")
+    assert r["reponse"].startswith("Le code P11 n'existe pas dans le manuel PMP304.")
+    for code in ("P13", "P20", "P33", "P41"):
+        assert code in r["reponse"]
+    assert "[PMP304, p. 2]" in r["reponse"] and "PMP310" not in r["reponse"]
+    sortie = sortie_et_html("…", r)[0]
+    assert sortie["status"] == "answered" and [c["document_id"] for c in sortie["citations"]] == ["PMP304_v1"]
