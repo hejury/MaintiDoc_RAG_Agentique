@@ -146,7 +146,7 @@ vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas l
 
 ## 6. Contrôles automatiques
 
-`tests/test_reranker.py` (11 tests, dans la suite rapide) et le mode `--controles` vérifient :
+`tests/test_reranker.py` (13 tests, dans la suite rapide) et le mode `--controles` vérifient :
 - 1 000 à 1 200 exemples ; aucun identifiant, question ou triplet (question, positif, négatif) en double ;
 - chaque `element_id` existe, et le passage est le texte exact de la base ;
 - le positif contient la réponse, **le négatif ne la contient pas** et n'est pas pertinent ;
@@ -156,7 +156,9 @@ vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas l
 - chaque passage (des exemples et de `passages.jsonl`) commence par sa propre référence, une seule fois ;
 - équilibre : chaque type entre 8 et 25 % du jeu, chaque famille au moins 40 %, entraînement entre 62 et 78 % ;
 - candidats : 20 par question de validation et de test ; les mesures enregistrées sont recalculées ;
-- `a_verifier.csv` : 100 lignes, colonne `ok` vide, 7 types équilibrés (14 ou 15 chacun), les 3 parties.
+- `a_verifier.csv` : 100 lignes, colonne `ok` vide, 7 types équilibrés (14 ou 15 chacun), les 3 parties ;
+- le défaut connu (section 7) : exactement 13 exemples, toujours les mêmes, et un seul d'entre eux (ent-0422) dans
+  l'échantillon relu.
 
 ## 7. Vérification humaine
 
@@ -165,6 +167,23 @@ validation et 21 en test. UTF-8 avec BOM et séparateur « ; » : Excel l'ouvre 
 id, partie, type, famille, document, question, réponse attendue, passage pertinent, passage négatif, type de
 négatif, document du négatif, **ok** (vide, à remplir : la question est-elle naturelle, le positif répond-il, le
 négatif est-il proche sans répondre ?).
+
+Vérification. Un échantillon de 100 exemples sur 1 101 a été relu : 98 corrects, 1 incorrect (ent-0422) et 1 douteux
+(val-0062). Parmi eux, 20 exemples tirés au hasard et répartis sur les 7 types ont été contrôlés à la main :
+20 corrects. Les 1 101 exemples ont aussi passé les contrôles automatiques.
+
+Défaut connu. La relecture a révélé un problème pour la question « comment ouvrir la vanne de refoulement ». Pour
+13 exemples sur 1 101 (1,2 %), le passage marqué pertinent contient la valeur du débit, mais pas l'étape demandée.
+La règle automatique considérait qu'une valeur identique suffisait. Le jeu et le modèle n'ont pas été modifiés.
+
+Ce que le code vérifie (`tests/test_reranker.py`) : les 13 exemples sont ceux de type procédure dont la réponse est
+l'étape « Open the discharge valve slowly; never run the pump below … m3/h » et dont le passage pertinent contient le
+débit mais pas cette étape (9 en entraînement, 2 en validation, 2 en test : ent-0385, 0386, 0394, 0395, 0398, 0417,
+0422, 0424, 0428, val-0072, 0074, tes-0071, 0082) ; ent-0422 et val-0062 sont bien dans l'échantillon, et ent-0422
+est le seul des 13 à y figurer. Les verdicts de la relecture ne sont pas reportés dans `a_verifier.csv` : la colonne
+`ok` reste vide, et le code ne peut donc pas retrouver les 20 exemples contrôlés à la main.
+La même règle « toutes les valeurs » rend aussi pertinents 14 passages pour la question « combien de graisse
+injecter dans chaque roulement » ; ils contiennent la quantité demandée et répondent donc bien à la question.
 
 ## 8. Limites
 
@@ -202,6 +221,9 @@ gratuit, en 10 à 20 minutes environ :
   réponse : environ 3 900 paires. Longueur : sur l'entraînement, médiane 208 tokens, 0,8 % des paires au-delà de 512 ; le
   notebook prend la plus petite limite qui coupe au plus 5 % des paires (512), en coupant le passage, jamais la
   question. Graine fixe 2026, perte BCE, AdamW, lot 16.
+- **Robustesse** : si GitHub répond 503 (ou 429, 500, 502, 504, ou coupure réseau), le notebook réessaie jusqu'à
+  6 fois (attentes de 5 à 60 s). Avant le téléchargement, une copie sur Google Drive est possible
+  (`COPIER_DRIVE = True`), car les fichiers d'une session Colab disparaissent avec elle.
 - **Réglages choisis sur la validation** : taux d'apprentissage 1e-5, 2e-5 ou 3e-5 ; jusqu'à 4 époques ; arrêt dès
   qu'une époque n'améliore pas le nDCG@5 de validation ; on garde la meilleure version.
 - **Comparaison** sur les mêmes 20 candidats : sans reranker, reranker d'origine, reranker adapté ; nDCG@5 et
@@ -217,3 +239,6 @@ gratuit, en 10 à 20 minutes environ :
 
 Rappel : le classement actuel est déjà bon (MRR@10 d'environ 0,90). **Le reranker peut ne pas l'améliorer** ; si
 les intervalles de confiance se chevauchent, l'écart n'est pas démontré et le notebook l'écrit.
+
+Résultats de l'entraînement, des vrais manuels et des réponses finales : [rapport_reranker.md](rapport_reranker.md)
+(livrable L2.5).

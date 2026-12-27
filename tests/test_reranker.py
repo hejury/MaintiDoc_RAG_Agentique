@@ -121,3 +121,34 @@ def test_passage_complet_une_seule_ligne_de_contexte():
     assert passage_complet(texte, meta) == texte
     figure = passage_complet("Figure 4-1 …", {**meta, "type": "image", "legende": "Figure 4-1 Control Panel"})
     assert figure.startswith("Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: Figure 4-1 Control Panel\n")
+
+
+# ---------- Vérification des données (docs/jeu_de_donnees.md, « Vérification » et « Défaut connu ») ----------
+CAS_VANNE = {"ent-0385", "ent-0386", "ent-0394", "ent-0395", "ent-0398", "ent-0417", "ent-0422", "ent-0424",
+             "ent-0428", "val-0072", "val-0074", "tes-0071", "tes-0082"}
+ETAPE_VANNE = "open the discharge valve slowly"
+
+
+def test_defaut_connu_vanne_de_refoulement(jeu_donnees):
+    """13 exemples sur 1 101 : le passage marqué pertinent contient la valeur du débit, mais pas l'étape demandée
+    (pertinent par la règle « toutes les valeurs »). Le jeu n'est pas modifié : ce test fixe le défaut connu."""
+    exemples = jeu_donnees[0]
+    assert len(exemples) == 1101
+    defaut = {e["id"] for e in exemples
+              if e["type"] == "procédure" and ETAPE_VANNE in e["cle"]
+              and not jeu.contient(jeu.norm(e["passage_pertinent"]), e["cle"])
+              and e["valeurs"] and all(jeu.contient(jeu.norm(e["passage_pertinent"]), v) for v in e["valeurs"])}
+    assert defaut == CAS_VANNE
+    assert round(100 * len(defaut) / len(exemples), 1) == 1.2
+
+
+def test_echantillon_relu():
+    """a_verifier.csv : 100 exemples sur les 7 types, dont ent-0422 (incorrect, un des 13 cas) et val-0062
+    (douteux) ; aucun autre des 13 cas. La colonne « ok » n'est jamais remplie par le code."""
+    with open(DOSSIER / "a_verifier.csv", encoding="utf-8-sig", newline="") as f:
+        lignes = list(csv.DictReader(f, delimiter=";"))
+    ids = {l["id"] for l in lignes}
+    assert len(lignes) == 100 and len({l["type"] for l in lignes}) == 7
+    assert {"ent-0422", "val-0062"} <= ids
+    assert ids & CAS_VANNE == {"ent-0422"}
+    assert all(not l["ok"].strip() for l in lignes)
