@@ -81,7 +81,15 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: Tests rapides
-        run: uv run pytest -m "not modele" -q -rs -p no:cacheprovider
+        run: |
+          set -o pipefail
+          uv run pytest -m "not modele" -q -rfEs -p no:cacheprovider 2>&1 | tee pytest.log
+      - name: Résumé lisible sans connexion (annotations)
+        if: always()
+        run: |
+          grep -E "^(FAILED|ERROR) " pytest.log | head -30 | while read -r ligne; do echo "::error::$ligne"; done || true
+          grep -E "^SKIPPED " pytest.log | while read -r ligne; do echo "::notice::$ligne"; done || true
+          tail -1 pytest.log | sed 's/^/::notice::/' || true
 
   image:
     name: Image Docker
@@ -91,7 +99,7 @@ jobs:
       - name: Construction
         run: docker build -t maintidoc:ci .
       - name: Taille
-        run: docker image ls maintidoc:ci --format "{{.Repository}}:{{.Tag}} {{.Size}}"
+        run: echo "::notice::Image $(docker image ls maintidoc:ci --format '{{.Repository}}:{{.Tag}} {{.Size}}')"
       - name: Aucun secret ni manuel dans l'image
         run: |
           docker run --rm --entrypoint sh maintidoc:ci -c \
