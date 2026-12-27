@@ -32,13 +32,13 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L2.3 | Jeu de données d'adaptation (1 101 exemples des documents fictifs, relu sur un échantillon de 100) | `data/reranker/`, `scripts/jeu_reranker.py`, `tests/test_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) | terminé : voir [Jeu de données du reranker](#jeu-de-données-du-reranker) |
 | L2.4 | Reranker adapté et versionné (entraîné sur Colab, révision du modèle de départ, versions et empreintes notées) | [notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb), `rag/reranker.py`, poids dans `.cache/reranker/` (hors git) | terminé : voir [Reranker](#reranker) |
 | L2.5 | Rapport comparatif des métriques (sans reranker, d'origine, adapté ; vrais manuels ; réponses finales) | [docs/rapport_reranker.md](docs/rapport_reranker.md), [docs/resultats_reranker.json](docs/resultats_reranker.json), `scripts/reranker_reels.py` | terminé |
-| L2.6 | Application V2 texte + photographie (API et Streamlit) | `api/`, `app.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | terminé |
+| L2.6 | Application V2 texte + photographie (API et Streamlit) | `api/`, `app.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | terminé : un voyant écrit ou photographié reçoit la même réponse exacte |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
-| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **livrables L2.1 à L2.6 faits** : photo et réponses structurées, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ([Reranker](#reranker)) ; pas encore de tag |
+| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
@@ -159,7 +159,7 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 153 tests, environ 3 min, aucun appel au modèle de rédaction (reranker désactivé)
+uv run pytest -m "not modele"              # tests rapides : 220 tests, environ 3 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -567,6 +567,11 @@ ces indices, fusionnée avec CLIP (RRF) → ligne du tableau des voyants ou des 
   référence inexistante, sans la nommer.
 - **Affichage** : la photo, puis « Ce que je vois », « Ce que dit le manuel » (source et ligne du manuel), « Ce qui
   manque » (captures [14](docs/captures/14_photo_reponse.png) et [15](docs/captures/15_photo_clarification.png)).
+- **Sans photo, même réponse exacte** : une question écrite sur un voyant (« voyant orange clignotant sur la
+  PMP310 ») ou un code d'alarme (« le MTR207 affiche A20 ») reçoit la ligne du tableau, sa traduction relue et sa
+  source, sans modèle (`rag/photo.repondre_texte`). Sans équipement nommé, MaintiDoc demande le modèle ; un
+  équipement interdit reçoit « Je ne trouve pas cette information dans les manuels. » (capture
+  [16](docs/captures/16_voyant_texte.png) ; tous les voyants et codes des 27 documents fictifs sont testés).
 
 **Sortie structurée** (`rag/sortie.py`), dans le champ `sortie` de chaque réponse de l'API, les autres champs
 restant inchangés :
@@ -588,6 +593,12 @@ avec un numéro de version.
 | Réponse sourcée (photo 01, simulée) | Clarification (photo 08, simulée) |
 |---|---|
 | ![Photo : réponse sourcée](docs/captures/14_photo_reponse.png) | ![Photo : clarification](docs/captures/15_photo_clarification.png) |
+
+![Voyant demandé par écrit](docs/captures/16_voyant_texte.png)
+
+*Question écrite, sans photo (technicien pompes) : « Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut
+dire ? ». Ligne « Orange · Flashing » du tableau 4-1, traduction relue, source [PMP310, p. 2] ; réponse en 3 s,
+sans modèle.*
 
 **Résultats** (12 photos simulées, attendus écrits avant) : 12 statuts conformes sur 12 (6 réponses sourcées,
 4 clarifications, document interdit bloqué, texte piégé non suivi). Depuis la tâche 2, le sens affiché est la
@@ -613,11 +624,13 @@ panne, entretien, procédure, sécurité), 137 à 207 exemples chacun. Chaque pa
 - **Classement actuel** (20 premiers candidats enregistrés) : nDCG@5 0,821 en validation et 0,743 en test, MRR@10
   0,906 et 0,902 ; bon passage absent des 20 : 0 et 1 fois.
 - **Contrôles** : `uv run pytest tests/test_reranker.py` (doublons, fuites, éléments inexistants, négatifs faux,
-  équilibre). Vérification humaine : `data/reranker/a_verifier.csv` (100 exemples, colonne `ok` à remplir, s'ouvre
-  dans Excel).
+  équilibre). Vérification humaine : `data/reranker/a_verifier.csv` (100 exemples, s'ouvre dans Excel ; colonne
+  `ok` : « oui » pour les 20 exemples contrôlés à la main, vide pour les 80 autres).
 - Régénérer : `uv run python scripts/jeu_reranker.py` (7 min, base et Ollama démarrés).
-- **Relu** : échantillon de 100 exemples, 98 corrects, 1 incorrect, 1 douteux ; défaut connu sur 13 exemples (1,2 %)
-  de la question « comment ouvrir la vanne de refoulement » ([détails](docs/jeu_de_donnees.md#7-vérification-humaine)).
+- **Relu** : échantillon de 100 exemples, 98 corrects, 1 incorrect, 1 douteux ; parmi eux, 20 contrôlés à la main
+  (marqués « oui », liste dans [jeu_de_donnees.md](docs/jeu_de_donnees.md#7-vérification-humaine) ; val-0062, le
+  douteux, en fait partie) ; défaut connu sur 13 exemples (1,2 %) de la question « comment ouvrir la vanne de
+  refoulement ».
 
 Trois exemples (passages raccourcis) :
 
@@ -694,7 +707,7 @@ relues une par une, donne 7 justes, 3 partielles et 2 fausses contre 5, 3 et 4 s
 | `scripts/photos_test.py` | Génère les 12 photos simulées de `tests/photos/` et leurs résultats attendus |
 | `docs/rapport_reranker.md` | Rapport comparatif du reranker (livrable L2.5) ; mesures brutes : `docs/resultats_reranker.json` |
 | `docs/jeu_de_donnees.md` | Jeu de données du reranker (livrable L2.3) et entraînement sur Colab |
-| `docs/tests_etape2.md` | Rapport de tests de l'étape 2, tâche 1 |
+| `docs/tests_etape2.md` | Rapport de tests de l'étape 2 : photo, voyant écrit, bilan et limites de l'étape |
 | `docs/tests_etape1.md` | Rapport de tests de l'étape 1 (livrable L1.6) |
 | `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |
 | `scripts/captures.py` | Captures de l'application réelle (Playwright) dans `docs/captures/` |

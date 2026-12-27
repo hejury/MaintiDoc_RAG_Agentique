@@ -1,8 +1,9 @@
 # Note technique — MaintiDoc : RAG agentique multimodal
 
 Les sections 1 à 8 décrivent la partie 1 (5 PDF). La section 9 décrit l'étape 1 de la feuille de route : corpus
-de 32 documents, droits d'accès, versions et API. Les sections 10 et 11 décrivent l'étape 2 : photo et réponses
-structurées, puis jeu de données et reranker adapté. Les commandes, les tableaux de résultats et les captures sont
+de 32 documents, droits d'accès, versions et API. Les sections 10 et 11 décrivent l'étape 2, **terminée** (tag
+`etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, puis jeu de données et reranker
+adapté. Les commandes, les tableaux de résultats et les captures sont
 dans le [README](README.md) et dans [docs/tests_etape1.md](docs/tests_etape1.md).
 
 ## 1. Objectif
@@ -607,6 +608,19 @@ prompts existants ont été déplacés sans changement (comparés avant et aprè
 - les versions des prompts utilisés ;
 - la version de l'index : empreinte md5 des `element_id` des deux tables, qui change dès qu'un élément change.
 
+### Voyant ou code d'alarme demandé par écrit (clôture de l'étape 2)
+
+Bug : « voyant orange clignotant » sur PMP310, posé en texte, répondait « Je ne trouve pas cette information »
+alors que le tableau 4-1 donne la réponse : la question passait par la recherche hybride et la rédaction. Une
+question écrite qui nomme un voyant avec sa couleur, ou un code d'alarme, suit maintenant la même décision que la
+photo (`rag/photo.repondre_texte`, appelée par l'agent avant le modèle) : ligne exacte du tableau lue par le code,
+filtre d'accès dans la requête, traduction relue, source ; sans équipement nommé, le modèle est demandé ; un
+équipement interdit reçoit la même réponse qu'un équipement inexistant. Aucun modèle n'intervient (la sortie
+structurée trace `modeles: {}`). Le tableau des codes est maintenant choisi par son titre exact (« Table 4-2 Alarm
+Codes ») : le titre de section du tableau 4-1 contient aussi « Alarm Codes ». Tests : chaque voyant et chaque code
+des 27 documents fictifs (`tests/test_voyant_texte.py`), et 3 questions par l'agent complet, dont une avec un profil
+sans accès : 3 / 3 justes ([docs/tests_etape2.md](docs/tests_etape2.md), section 3 ter).
+
 ## 11. Étape 2, tâches 2 à 4 : jeu de données et reranker
 
 | Livrable | Contenu | Fichiers |
@@ -616,7 +630,10 @@ prompts existants ont été déplacés sans changement (comparés avant et aprè
 | L2.3 | Jeu de données d'adaptation | `data/reranker/`, `scripts/jeu_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) |
 | L2.4 | Reranker adapté et versionné | `notebooks/04_reranker_colab.ipynb`, `rag/reranker.py`, poids dans `.cache/reranker/` (hors git) |
 | L2.5 | Rapport comparatif des métriques | [docs/rapport_reranker.md](docs/rapport_reranker.md), `docs/resultats_reranker.json` |
-| L2.6 | Application V2 texte + photographie | `api/`, `app.py` |
+| L2.6 | Application V2 texte + photographie | `api/`, `app.py` ; voyant écrit ou photographié : même réponse exacte |
+
+**État** : étape 2 terminée, tous les livrables faits ; bilan et limites dans
+[docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) et à la section 12.
 
 **Pourquoi un reranker et pas un plus gros modèle.** Le PC n'a pas de GPU ; un cross-encoder de 118 millions de
 paramètres (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue, révision figée) s'adapte en une minute par
@@ -625,6 +642,8 @@ paramètres (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue, révisio
 **Jeu de données** : 1 101 questions en français sur les 27 manuels fictifs, avec un passage pertinent et un négatif
 difficile vérifié par le code ; séparation par équipement (783 / 158 / 160). Défaut connu : 13 positifs (1,2 %)
 contiennent le débit mais pas l'étape « ouvrir la vanne de refoulement » (règle « valeur identique suffit »).
+Échantillon de 100 relu ; 20 d'entre eux contrôlés à la main, marqués « oui » dans `a_verifier.csv` (liste vérifiée
+par un test ; val-0062, classé douteux, en fait partie).
 
 **Résultats (test, 160 questions)** : nDCG@5 0,743 sans reranker, 0,792 avec le modèle d'origine, 0,829 avec le
 modèle adapté (intervalles disjoints entre sans et adapté) ; MRR@10 0,902, 0,883 et 0,948 : le gain de MRR@10 n'est
@@ -660,9 +679,13 @@ justes sur 12. Rapport complet : [docs/rapport_reranker.md](docs/rapport_reranke
   6 questions ; les comptes et les conversations de l'API sont en mémoire (perdus au redémarrage) ; un passage
   recopié de moins de 3 lignes reste dans la réponse.
 
-- **Étape 2, photo** : la phrase rédigée par le modèle 2B déforme parfois le sens de la ligne du manuel (« regreasing
-  interval reached » devenu « maintenance effectuée ») ; la ligne exacte reste affichée dessous. Le modèle de vision
-  voit parfois un voyant gris comme allumé. Les 12 photos sont simulées (dessins nets) ; 75 à 190 s par photo.
+- **Étape 2, photo** : le sens est écrit par le code depuis la tâche 2 (la phrase du modèle 2B le déformait) ; les
+  traductions des 42 phrases des manuels fictifs sont écrites à la main ; un nouveau manuel n'aura que l'original. Le
+  modèle de vision voit parfois un voyant gris comme allumé. Les 12 photos sont simulées (dessins nets) ; 75 à 190 s
+  par photo.
+- **Étape 2, voyant écrit** : reconnu par des mots (voyant, témoin, LED… avec une couleur, ou un code « P11 ») ;
+  une autre formulation passe par l'agent. Une référence écrite qui n'est pas un manuel est traitée comme un
+  équipement inconnu.
 - **Étape 2, reranker** : adapté sur des manuels fictifs très réguliers, il ne dépasse pas le modèle d'origine sur
   les vrais manuels ; il classe moins bien le dépannage ; environ 10 s de plus par recherche sur CPU ; deux
   entraînements identiques donnent des chiffres un peu différents.
@@ -676,5 +699,5 @@ justes sur 12. Rapport complet : [docs/rapport_reranker.md](docs/rapport_reranke
 - Vérifier chaque citation : la page citée contient la valeur de la phrase.
 - Modèle plus grand ou fine-tuné sur des documents de maintenance (étape 2 du projet).
 - GPU pour l'indexation et les réponses.
-- Photo : afficher la ligne du manuel traduite par opus-mt-en-fr plutôt qu'une phrase rédigée par le modèle 2B ;
-  tester sur de vraies photos de panneaux.
+- Photo : tester sur de vraies photos de panneaux (la ligne du manuel est déjà affichée avec une traduction relue,
+  sans phrase rédigée par le modèle).

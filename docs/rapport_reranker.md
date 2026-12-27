@@ -34,7 +34,7 @@ finales, 7 justes avec le reranker adapté contre 5 sans. **Décision : reranker
 - **Mesures** : sur les **mêmes 20 candidats** pour les trois systèmes, **nDCG@5** (les bons passages sont-ils dans
   les 5 premiers, et tôt ?) et **MRR@10** (1 / rang du premier bon passage, 0 s'il est au-delà du 10e). Intervalle de
   confiance à 95 % par bootstrap sur les questions (2 000 tirages). Réglages choisis sur la validation ; **le test
-  n'a été mesuré qu'une fois**, à la fin.
+  a été mesuré une fois par lancement, donc deux fois au total**, à la fin de chaque lancement.
 - **Deux lancements.** Le notebook a été lancé deux fois avec les mêmes réglages, car les fichiers de la première
   session Colab ont été perdus. Seul le JSON des résultats du premier lancement a été gardé ; le modèle intégré est
   celui du second. Les deux lancements ne donnent pas exactement les mêmes chiffres (calcul sur GPU non
@@ -201,6 +201,12 @@ fausse ou absente. Les réponses complètes restent dans `.cache/reponses_finale
 2 fausses**. Aucune réponse ne recule ; 4 s'améliorent (tes-0070, 2, 3, C2). Les questions 4 et N1, dont le rang
 baisse avec le reranker, gardent la même réponse. 12 questions seulement : c'est une indication, pas une preuve.
 
+Le tableau est gardé tel qu'il a été mesuré. **tes-0136 a été corrigé ensuite** : la question « voyant orange
+clignotant » sur PMP310, posée en texte, ne passait pas par la recherche exacte des photos. Un voyant ou un code
+d'alarme demandé par écrit avec un équipement nommé reçoit maintenant la ligne du tableau 4-1 ou 4-2, sa traduction
+relue et sa source, sans modèle (`rag/photo.repondre_texte`, `tests/test_voyant_texte.py`). Cette correction ne
+dépend pas du reranker ; les deux colonnes du tableau n'ont pas été remesurées.
+
 ## 7. Décision
 
 **Le reranker adapté est activé par défaut** (`MAINTIDOC_RERANKER=adapte`, valeur prise si la ligne manque dans
@@ -224,9 +230,12 @@ Défaut connu. La relecture a révélé un problème pour la question « comment
 La règle automatique considérait qu'une valeur identique suffisait. Le jeu et le modèle n'ont pas été modifiés.
 
 Contrôlé par le code (`tests/test_reranker.py`) : les 13 exemples (9 en entraînement, 2 en validation, 2 en test),
-la présence de ent-0422 et val-0062 dans l'échantillon, et ent-0422 seul des 13 dans l'échantillon. Les verdicts de
-la relecture ne sont pas reportés dans `a_verifier.csv` (colonne `ok` vide) : les 20 exemples contrôlés à la main
-ne peuvent pas être retrouvés par le code. Deux des 13 cas sont dans le test (tes-0071, tes-0082) : pour ces deux
+la présence de ent-0422 et val-0062 dans l'échantillon, et ent-0422 seul des 13 dans l'échantillon. Dans
+`a_verifier.csv`, la colonne `ok` contient 20 « oui » et 80 cases vides ; les 20 exemples contrôlés à la main sont
+ent-0083, ent-0103, ent-0365, ent-0393, ent-0414, ent-0485, ent-0540, ent-0558, ent-0583, ent-0725, tes-0032,
+tes-0043, tes-0052, tes-0132, tes-0145, tes-0152, val-0020, val-0035, val-0062, val-0128 (les 7 types, les 3
+parties ; ent-0422 n'en fait pas partie). **À signaler :** val-0062, classé douteux, est l'un des 20 marqués « oui ».
+Deux des 13 cas sont dans le test (tes-0071, tes-0082) : pour ces deux
 questions, la mesure compte comme bon un passage qui ne contient pas l'étape.
 
 ## 9. Limites

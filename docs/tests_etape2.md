@@ -1,6 +1,10 @@
 # MaintiDoc — Rapport de tests de l'étape 2 : photo, réponses structurées, sens des voyants
 
-Mesures du 26/12/2026, sur le PC du projet (8 Go de RAM, sans GPU).
+**Étape 2 terminée** (livrables L2.1 à L2.6, tag `etape-2`) ; bilan et limites à la section 6. Reranker : rapport
+séparé [rapport_reranker.md](rapport_reranker.md) ; jeu de données : [jeu_de_donnees.md](jeu_de_donnees.md).
+
+Mesures du 26/12/2026, sur le PC du projet (8 Go de RAM, sans GPU) ; voyants demandés par écrit : 27/12/2026
+(section 3 ter).
 - Vision : `qwen3-vl:2b-instruct@afc393e3572c` (Ollama) ; OCR : `rapidocr-onnxruntime 1.4.4` ; CLIP :
   `ViT-B-32 laion2b_s34b_b79k`.
 - Prompt `photo_vision` v1 (le prompt `photo_reponse` des deux premiers passages est supprimé, voir 3 bis) ;
@@ -93,6 +97,46 @@ regreasing interval reached » ». Photo 02 : voyant rouge, puis « **Code A13**
 bobinage élevée (sonde CTP). Action : Réduire la charge ; … ». Durées : 99 à 168 s par photo identifiée (sans
 rédaction, le temps restant est surtout le chargement des modèles, l'OCR et la vision), 0,1 s pour la photo floue.
 
+## 3 ter. Clôture : voyant ou code d'alarme demandé par écrit
+
+**Bug** : « voyant orange clignotant » sur PMP310, posé en texte sans photo, répondait « Je ne trouve pas cette
+information dans les manuels », alors que le tableau 4-1 donne la réponse (question tes-0136 du
+[rapport du reranker](rapport_reranker.md), section 6). La question écrite passait par la recherche hybride et la
+rédaction, pas par la recherche exacte des photos.
+
+**Correction** (`rag/photo.repondre_texte`, appelée par l'agent avant le modèle) : une question écrite qui nomme un
+voyant avec sa couleur, ou un code d'alarme (« P11 », « E30 »), suit la même décision que la photo, sans OCR, vision,
+CLIP ni modèle de rédaction :
+- équipement nommé et visible par le profil : ligne exacte du tableau 4-1 ou 4-2 lue par le code (filtre d'accès
+  dans la requête SQL), traduction relue, source ; si l'état dit (« clignotant ») diffère du manuel (« fixe »), c'est
+  écrit dans « Ce qui manque » ;
+- équipement non nommé : les sens possibles dans les manuels du profil, puis « De quel modèle d'équipement
+  s'agit-il (référence écrite sur la plaque signalétique) ? » ; la réponse (« PMP303 ») reprend la conversation ;
+- équipement interdit ou inexistant : « Je ne trouve pas cette information dans les manuels. », sans le nommer ;
+- manuel nommé sans tableau des voyants ni des codes (manuels réels) : l'agent répond comme avant.
+
+Au passage, le tableau des codes est choisi par son titre (« Table 4-2 Alarm Codes ») : la section du tableau 4-1
+s'appelle « 4 Indicators and Alarm Codes » et pouvait être prise pour lui.
+
+**Tests rapides** (`tests/test_voyant_texte.py`, aucun modèle : un appel échouerait) : chaque voyant et chaque code
+des 27 documents fictifs, d'après `data/corpus/fiches.json` (81 voyants, 108 codes) : réponse sourcée, bon document,
+ligne exacte et traduction relue ; les 27 manuels demandés par le profil de l'autre groupe (`not_found`, référence
+jamais écrite) ; 4 questions sans équipement (le modèle est demandé) ; état différent du manuel ; questions qui ne
+sont pas sur un voyant laissées à l'agent ; reprise de la précision ; affichage « Ce que vous indiquez ».
+
+**Trois questions avec le vrai modèle** (agent complet, Ollama démarré ; `uv run pytest
+tests/test_voyant_texte_modele.py -m modele -s` ; attendus fixés avant, d'après `fiches.json` ; détail :
+[resultats_voyant_texte.json](resultats_voyant_texte.json)). Relues une par une :
+
+| Question | Profil | Réponse | Relu |
+|---|---|---|---|
+| Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ? | technicien pompes | **Voyant orange (clignotant)** [PMP310, p. 2] : Intervalle d'entretien atteint : inspecter la garniture et les roulements ↳ manuel : « Service interval reached: inspect seal and bearings » | juste |
+| Que faire si le MTR207 affiche le code A20 ? | technicien moteurs | **Code A20** [MTR207, p. 3] : Température des roulements élevée. Action : Arrêter le moteur ; vérifier la quantité de graisse et l'état des roulements. ↳ manuel : « Bearing temperature high — Stop the motor; … » | juste |
+| Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ? | technicien moteurs (pas d'accès) | Je ne trouve pas cette information dans les manuels. (aucune source, PMP310 jamais écrit) | juste |
+
+3 / 3, en 0,1 à 0,4 s. Le modèle de rédaction n'a rédigé aucune des trois réponses (choix « code : voyant écrit ») :
+c'est voulu, le sens est écrit par le code.
+
 ## 4. Échecs et limites constatés
 
 - **Sens déformé par la rédaction (01 et 12), corrigé à la tâche 2 (section 3 bis)** : « Maintenance due: regreasing interval reached » devient « la
@@ -114,10 +158,46 @@ rédaction, le temps restant est surtout le chargement des modèles, l'OCR et la
 - **Photos simulées** : dessins nets et réguliers ; de vraies photos (éclairage, angle, voyant clignotant) seront
   plus difficiles, en particulier pour l'OCR de la plaque.
 
+- **Voyant demandé par écrit** : reconnu par des mots (voyant, témoin, LED… avec une couleur, ou un code « P11 ») ;
+  une formulation sans ces mots passe par l'agent, comme avant. Une référence écrite qui n'est pas un manuel
+  (« DN150 ») est traitée comme un équipement inconnu. Pour une référence en deux éditions (MTR205), l'édition est
+  demandée même si les deux tableaux sont identiques.
+
 ## 5. Captures
 
 - [14_photo_reponse.png](captures/14_photo_reponse.png) : photo 01, réponse sourcée (technicien moteurs).
 - [15_photo_clarification.png](captures/15_photo_clarification.png) : photo 08, clarification.
+- [16_voyant_texte.png](captures/16_voyant_texte.png) : question écrite « Le voyant orange clignote sur la PMP310,
+  qu'est-ce que ça veut dire ? » (technicien pompes) : « Ce que vous indiquez », la ligne du tableau 4-1 et sa
+  traduction, la source [PMP310, p. 2].
 
-Elles sont faites par `uv run python scripts/captures.py 14 15`, avec le vrai modèle, un secret et des mots de
+Elles sont faites par `uv run python scripts/captures.py 14 15 16`, avec le vrai modèle, un secret et des mots de
 passe générés pour la session ; aucun secret n'y apparaît.
+
+![Voyant demandé par écrit](captures/16_voyant_texte.png)
+
+## 6. Bilan de l'étape 2 et limites
+
+| Livrable | Contenu | État |
+|---|---|---|
+| L2.1 | Module d'analyse d'images avec VLM | terminé : 12 / 12 photos simulées (sections 1 à 3 bis) |
+| L2.2 | Pipeline RAG multimodal | terminé : texte, tableaux, figures CLIP, photo, reranker, sortie structurée |
+| L2.3 | Jeu de données d'adaptation | terminé : 1 101 exemples, échantillon de 100 relu ([jeu_de_donnees.md](jeu_de_donnees.md)) |
+| L2.4 | Reranker adapté et versionné | terminé : entraîné sur Colab, poids hors git, version tracée dans chaque réponse |
+| L2.5 | Rapport comparatif des métriques | terminé : [rapport_reranker.md](rapport_reranker.md) |
+| L2.6 | Application V2 texte + photographie | terminé : API et Streamlit ; voyant écrit ou photographié, même réponse exacte |
+
+Limites qui restent à la fin de l'étape 2 :
+- **photos simulées** seulement : aucune vraie photo de panneau n'a été testée ;
+- **traductions des voyants et alarmes** écrites à la main pour les manuels fictifs ; un nouveau manuel n'aura que
+  l'original ;
+- **modèle de vision 2B** : il voit parfois un voyant éteint comme allumé ; le code décide, mais une couleur peut
+  manquer ;
+- **reranker** : adapté sur 27 manuels fictifs très réguliers ; sur les vrais manuels, il ne fait pas mieux que le
+  modèle d'origine, et il recule sur le dépannage ; environ 0,9 Go et 10 s de plus par recherche ; gain de MRR@10
+  non démontré ;
+- **jeu de données** : 13 positifs sans l'étape demandée (1,2 %), non corrigés ; 20 exemples contrôlés à la main,
+  dont val-0062 classé douteux ;
+- **mesures** : 12 réponses finales, 14 questions sur les vrais manuels, 3 questions écrites sur un voyant avec le
+  vrai modèle : des indications, pas des preuves ;
+- **durées sur CPU** : 75 à 190 s par photo, environ 1 min par question texte avec rédaction.

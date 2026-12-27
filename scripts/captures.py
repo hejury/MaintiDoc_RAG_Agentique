@@ -21,6 +21,7 @@ chaque réponse (jusqu'à 10 minutes), puis enregistre :
   docs/captures/13_reponse_connecte.png   réponse après connexion du technicien moteurs
   docs/captures/14_photo_reponse.png      question avec photo (simulée) : réponse sourcée
   docs/captures/15_photo_clarification.png photo des voyants seuls (simulée) : question de clarification
+  docs/captures/16_voyant_texte.png       question écrite sur un voyant, sans photo (technicien pompes)
 Les captures 04 à 09 sont faites avec le compte responsable (tous les documents).
 Il arrête à la fin l'API et l'application qu'il a démarrées.
 """
@@ -47,6 +48,7 @@ QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersi
 QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
 QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
 QUESTION_PROFILS = "Quel est l'intervalle de regraissage du moteur MTR207 ?"
+QUESTION_VOYANT = "Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ?"
 PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
 FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
 PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
@@ -187,6 +189,8 @@ def main(voulues=()):
                 capture_14(page)
             if voulu("15"):
                 capture_15(page)
+            if voulu("16"):
+                capture_16(page)
             navigateur.close()
     finally:
         for demarre in (processus, api):     # n'arrêter que ce que ce script a démarré
@@ -335,6 +339,17 @@ def capture_15(page):
     print("15 : photo des voyants seuls, clarification")
     capture_photo(page, "simulee_08_mtr201_voyants_seuls.jpg",
                   "Le voyant orange est allumé, qu'est-ce que ça veut dire ?", "15_photo_clarification.png")
+
+
+def capture_16(page):
+    print("16 : question écrite sur un voyant, sans photo")
+    page.set_viewport_size({"width": 1440, "height": 1100})
+    if page.locator(".st-key-panneau").count():
+        se_deconnecter(page)
+    se_connecter(page, "tech.pompes")
+    poser(page, QUESTION_VOYANT, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / "16_voyant_texte.png")
 
 
 if __name__ == "__main__":
