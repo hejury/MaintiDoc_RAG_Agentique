@@ -13,7 +13,10 @@ from dataclasses import dataclass, field
 from api.reglages import ConfigurationInvalide, charger_reglages
 from rag import config  # noqa: F401  (charge .env)
 
-HOTE = "127.0.0.1"                    # jamais exposé au réseau
+# Adresse d'écoute : 127.0.0.1, jamais exposé au réseau. Dans Docker Compose seulement, 0.0.0.0 sur le réseau
+# interne des conteneurs (port non publié) ; l'en-tête Host reste contrôlé (MAINTIDOC_MCP_HOTES_AUTORISES).
+HOTE = os.getenv("MAINTIDOC_MCP_HOTE", "127.0.0.1")
+HOTES_AUTORISES = [h.strip() for h in os.getenv("MAINTIDOC_MCP_HOTES_AUTORISES", "").split(",") if h.strip()]
 SCHEMA_VALIDE = re.compile(r"[a-z_][a-z0-9_]{0,40}")
 SECRET_MIN = 32
 

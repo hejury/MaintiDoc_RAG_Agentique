@@ -1,0 +1,27 @@
+# Rien de secret, de lourd ni de propriétaire dans le contexte de construction de l'image
+.env
+.env.*
+!.env.example
+.cache/
+.venv/
+.git/
+.github/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+**/__pycache__/
+*.pyc
+
+# Manuels, images, base et sauvegardes : montés en volumes (data/), jamais copiés
+data/
+*.pdf
+*.sql
+*.dump
+
+# Ni documentation, ni tests, ni notebooks dans l'image
+docs/
+tests/
+notebooks/
+*.ipynb
+scripts/
+src/

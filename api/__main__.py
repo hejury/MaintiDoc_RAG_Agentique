@@ -10,7 +10,9 @@ import uvicorn
 from api.main import creer_app
 from api.reglages import ConfigurationInvalide
 
-HOTE = "127.0.0.1"              # jamais exposée au réseau
+# 127.0.0.1 : jamais exposée au réseau. Dans Docker Compose, 0.0.0.0 dans le conteneur, port publié sur
+# 127.0.0.1 de la machine seulement (docker-compose.yml).
+HOTE = os.getenv("MAINTIDOC_API_HOTE", "127.0.0.1")
 PORT = int(os.getenv("MAINTIDOC_API_PORT", "8000"))
 
 

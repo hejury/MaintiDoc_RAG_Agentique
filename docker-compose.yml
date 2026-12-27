@@ -1,19 +1,125 @@
+# MaintiDoc avec Docker Compose (guide : docs/installation.md).
+#
+#   docker compose up -d --build            base, serveur MCP, API, Streamlit
+#   docker compose --profile bot up -d      + bot Telegram (un seul bot par jeton : arrêter celui lancé sans Docker)
+#   docker compose stop                     arrêt (les données restent)
+#
+# Jamais « docker compose down -v » : -v supprime le volume de la base (pgdata).
+#
+# Ollama reste sur le PC (http://host.docker.internal:11434) : sur 8 Go de RAM sans carte graphique, les modèles
+# (environ 3 Go en mémoire) tourneraient dans la machine virtuelle de Docker, limitée par défaut à la moitié de
+# la RAM, à côté de torch, du reranker et de CLIP ; ils seraient aussi téléchargés une seconde fois.
+#
+# Secrets : lus dans .env au démarrage (env_file), jamais copiés dans l'image (.dockerignore).
+# Ports publiés sur 127.0.0.1 seulement ; le serveur MCP n'est joignable que par l'API, sur le réseau interne.
+
+name: maintidoc_rag_agentique          # même projet qu'avant : le volume existant de la base est réutilisé
+
+x-maintidoc: &maintidoc
+  build: .
+  image: maintidoc:latest
+  env_file: .env
+  restart: unless-stopped
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - ./data:/app/data                                  # corpus, manuels, images (jamais dans l'image)
+    - ./.cache/reranker:/app/.cache/reranker:ro         # reranker adapté
+    - ${MAINTIDOC_HF_CACHE:-${USERPROFILE:-~}/.cache/huggingface}:/home/app/.cache/huggingface:ro   # CLIP, traduction
+
+x-environnement: &environnement        # remplace, dans les conteneurs, les adresses de .env prévues pour le PC
+  PG_HOST: pgvector
+  PG_PORT: "5432"
+  OLLAMA_URL: http://host.docker.internal:11434
+  MAINTIDOC_API_URL: http://api:8000
+  MAINTIDOC_MCP_URL: http://mcp:8765/mcp
+  MAINTIDOC_MCP_PORT: "8765"
+
 services:
   pgvector:
     image: pgvector/pgvector:pg16
     container_name: rag-pgvector
     environment:
-      POSTGRES_USER: rag
-      POSTGRES_PASSWORD: rag
-      POSTGRES_DB: ragdb
+      POSTGRES_USER: ${PG_USER:-rag}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-rag}
+      POSTGRES_DB: ${PG_DB:-ragdb}
     ports:
       - "127.0.0.1:5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rag -d ragdb"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+    restart: unless-stopped
+
+  mcp:
+    <<: *maintidoc
+    command: ["python", "-m", "mcp_maintenance"]
+    environment:
+      <<: *environnement
+      MAINTIDOC_MCP_HOTE: 0.0.0.0                       # réseau interne seulement : aucun port publié
+      MAINTIDOC_MCP_HOTES_AUTORISES: mcp:8765
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8765), 3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    <<: *maintidoc
+    command: ["python", "-m", "api"]
+    environment:
+      <<: *environnement
+      MAINTIDOC_API_HOTE: 0.0.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      pgvector:
+        condition: service_healthy
+      mcp:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+      start_period: 40s
+
+  streamlit:
+    <<: *maintidoc
+    command: ["streamlit", "run", "app.py", "--server.address", "0.0.0.0", "--server.port", "8502",
+              "--server.headless", "true", "--browser.gatherUsageStats", "false"]
+    environment:
+      <<: *environnement
+    ports:
+      - "127.0.0.1:8502:8502"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8502/_stcore/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  bot:
+    <<: *maintidoc
+    profiles: ["bot"]                                   # à part : jamais deux bots avec le même jeton
+    command: ["python", "-m", "bot_telegram"]
+    environment:
+      <<: *environnement
+    volumes:
+      - bot_etat:/app/.cache/bot_telegram               # mises à jour déjà traitées (aucune rejouée)
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
+  bot_etat:

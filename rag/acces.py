@@ -10,6 +10,7 @@ Le filtre est une condition WHERE sur la métadonnée allowed_groups de chaque l
 avant le classement (ORDER BY de la distance vectorielle, ts_rank de la recherche plein texte), jamais après.
 Un document interdit est traité comme un document qui n'existe pas : même réponse, même message d'erreur.
 """
+import re
 from pathlib import Path
 
 from sqlalchemy import text
@@ -75,9 +76,20 @@ def chemin_image(profil, chemin):
             f"SELECT 1 FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'chemin_image' = :c AND {condition} "
             f"UNION ALL SELECT 1 FROM data_{config.TABLE_CLIP} WHERE metadata_->>'chemin_image' = :c AND {condition} "
             f"LIMIT 1"), {"c": str(chemin), **parametres}).first()
-    if not trouve or not Path(chemin).exists():
+    fichier = fichier_image(chemin) if trouve else None
+    if fichier is None:
         raise DocumentIntrouvable(f"Image introuvable : {nom}")
-    return Path(chemin)
+    return fichier
+
+
+def fichier_image(chemin):
+    """Fichier d'une image référencée par l'index : le chemin enregistré s'il existe, sinon le même nom dans
+    data/images (index construit sur un autre système : chemin Windows lu dans Docker, chemin relatif en CI)."""
+    if Path(chemin).exists():
+        return Path(chemin)
+    nom = re.split(r"[\\/]", str(chemin))[-1]
+    candidat = config.DOSSIER_IMAGES / nom
+    return candidat if nom and candidat.exists() else None
 
 
 def documents_du_profil(profil):

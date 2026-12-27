@@ -28,7 +28,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from api.securite import Authentification, AuthentificationRefusee
 from mcp_maintenance import approbation
 from mcp_maintenance.base import Base
-from mcp_maintenance.reglages import HOTE
+from mcp_maintenance.reglages import HOTE, HOTES_AUTORISES
 
 journal = logging.getLogger("mcp_maintenance")
 
@@ -84,6 +84,17 @@ def _date(valeur):
     return valeur.isoformat() if hasattr(valeur, "isoformat") else valeur
 
 
+def _securite_transport():
+    """Protection contre le rebinding DNS : en-tête Host limité à 127.0.0.1 et localhost, plus les noms donnés
+    pour Docker (« mcp:8765 »). None sur 127.0.0.1 sans autre nom : réglage par défaut du SDK (le même)."""
+    if HOTE == "127.0.0.1" and not HOTES_AUTORISES:
+        return None
+    from mcp.server.transport_security import TransportSecuritySettings
+    hotes = ["127.0.0.1:*", "localhost:*", *HOTES_AUTORISES]
+    return TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hotes,
+                                     allowed_origins=[f"http://{h}" for h in hotes])
+
+
 def creer_serveur(reglages):
     """FastMCP configuré : authentification, trois outils, délais."""
     verificateur = VerificateurJWT(Authentification(reglages.api))
@@ -94,7 +105,7 @@ def creer_serveur(reglages):
         instructions="Données FICTIVES de maintenance MaintiDoc : historique, tickets ouverts, création d'un ticket "
                      "approuvé par l'utilisateur dans l'API (jeton d'approbation).",
         host=HOTE, port=reglages.port, stateless_http=True, json_response=True, log_level="WARNING",
-        token_verifier=verificateur,
+        token_verifier=verificateur, transport_security=_securite_transport(),
         auth=AuthSettings(issuer_url="http://127.0.0.1:8000", resource_server_url=f"{adresse}/mcp",
                           validate_token_resource=False))
 
