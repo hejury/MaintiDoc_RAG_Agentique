@@ -47,6 +47,8 @@ from rag.acces import clause, visible
 from rag.documents import fiche, libelle
 from rag.garde_fou import verifier
 from rag.glossaire import consigne_traduction, enrichir, termes_anglais
+from rag.affichage import sans_titre_final
+from rag.valeurs import valeur_de_tableau
 from rag.recherche import (citation, citations, figures_par_texte, manuels_avec_termes,
                            mots_du_corpus, nom_manuel, rechercher, resoudre_citation, similarite_max,
                            vocabulaire)
@@ -247,7 +249,8 @@ def ligne_du_tableau(question, extraits):
 # Grandeur demandée → unités canoniques du garde-fou (rag/garde_fou.py)
 GRANDEURS = [
     (r"profondeur|hauteur|distance|d[ée]gagement|longueur|altitude|\bjeu\b|[ée]cart|diam[èe]tre", {"ft", "in", "mm", "cm", "m", "mils"}),
-    (r"quantit[ée]|volume|combien de (?:graisse|huile)", {"cu_in", "gal", "quart", "litre", "ml"}),
+    (r"quantit[ée]|volume|combien de (?:graisse|huile)", {"cu_in", "gal", "quart", "litre", "ml", "g", "kg"}),
+    (r"\bpoids\b|\bmasse\b", {"kg", "g", "lb"}),
     (r"temp[ée]rature|chauff", {"°C", "°F"}),
     (r"fr[ée]quence|intervalle|tous les|combien de temps|dur[ée]e|p[ée]riodicit|quand", {"h", "min", "jour", "semaine", "mois", "an"}),
     (r"pression", {"psi", "kPa", "bar"}),
@@ -320,6 +323,7 @@ def corriger_citations(reponse, sources):
 def controler(reponse, sources, mots, question="", source_nommee=None):
     """Contrôles du code sur la rédaction du modèle. Renvoie (réponse, extrait_direct, valeurs douteuses)."""
     reponse = sans_repetitions(re.sub(r"\]\s*\((?:texte|tableau|image)\)", "]", reponse))
+    reponse = sans_titre_final(reponse).rstrip()     # « 10 bar. [PMP301, p. 1] Table 2-1 Technical Data »
     reste, recopies = sans_recopie(reponse, sources)
     if recopies and not _utile(reste):    # le modèle n'a fait que recopier : la ligne du tableau, sinon l'extrait
         ligne = ligne_du_tableau(question, recopies + [s for s in sources if s not in recopies])
@@ -748,6 +752,17 @@ class AgentMaintiDoc:
                 "avertissement": "", "pertinence": {}, "duree_choix": 0.0, "duree_recherche": 0.0,
                 "duree_redaction": 0.0, "duree": r.get("duree", 0.0)}
 
+    def _valeur_de_tableau(self, t, debut):
+        """Ligne du tableau du manuel nommé, écrite par le code (rag/valeurs.py) : aucun appel au modèle."""
+        choix = "code : ligne de tableau"
+        self.utilisations[choix] += 1
+        duree = round(time.time() - debut, 1)
+        return {"reponse": t["reponse"], "sources": t["sources"], "citations": citations(t["sources"]), "figures": [],
+                "figures_incertaines": False, "type": "valeur", "choix": choix, "outils": ["type : valeur", choix],
+                "extrait_direct": False, "valeurs_non_verifiees": [], "avertissement": "", "pertinence": {},
+                "sans_modele": True, "duree_choix": 0.0, "duree_recherche": duree, "duree_redaction": 0.0,
+                "duree": duree}
+
     def reprendre(self, question, thread_id, profil):
         """Question complétée par la précision attendue (« moteur ou pompe ? », « quelle édition ? ») dans la
         même conversation du même profil ; sinon la question telle quelle."""
@@ -778,6 +793,8 @@ class AgentMaintiDoc:
             r["duree"] = round(time.time() - debut, 1)        # voyant ou code d'alarme : même recherche que la photo
             return r
         source = source or manuel_nomme(question, profil)   # « MN403 » dans la question : ce manuel seulement
+        if source and type_demande(question) == "valeur" and (t := valeur_de_tableau(question, source, profil)):
+            return self._valeur_de_tableau(t, debut)         # une seule ligne d'un tableau : sans modèle
         requete_en = requete_anglaise(question)
         e = self.etat = {"question": question, "requete_en": requete_en, "source": source, "profil": profil,
                          "mots": mots_requete(requete_en, question), "type_code": type_demande(question)}

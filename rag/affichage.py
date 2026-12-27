@@ -26,6 +26,27 @@ def _nombres(texte):
     return {n.replace(",", ".") for n in NOMBRE.findall(texte)}
 
 
+# Titre de tableau ou de figure recopié à la fin d'une phrase (« 10 bar. [PMP301, p. 1] Table 2-1 Technical Data »)
+TITRE_FINAL = re.compile(r"(?<=[\].!?])\s*\(?(?:Table|Tableau|Figure|Fig\.)\s*\d+(?:[-.]\d+)*\b[^\n.\[\]]*$",
+                         re.MULTILINE)
+
+
+def sans_titre_final(texte):
+    return TITRE_FINAL.sub("", texte)
+
+
+def valeurs_citees(reponse):
+    """[(nombre, unité)] des valeurs de la réponse (hors citations) : celles que l'extrait doit montrer."""
+    from rag.garde_fou import valeurs
+    return list(dict.fromkeys((n, u) for _, n, u in valeurs(CITATION.sub(" ", reponse or ""))))
+
+
+def montre_les_valeurs(texte, reponse):
+    """L'extrait affiché contient-il chaque valeur chiffrée de la réponse (nombre et unité) ?"""
+    from rag.garde_fou import _present
+    return all(_present(n, u, [texte]) for n, u in valeurs_citees(reponse))
+
+
 def _riche(texte):
     """Texte échappé, avec le gras Markdown rendu et les retours à la ligne conservés."""
     texte = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", html.escape(texte, quote=False))
@@ -67,6 +88,17 @@ def lignes_utiles(tableau, question, reponse):
     if not trouvees:
         nombres = _nombres(CITATION.sub(" ", reponse))
         trouvees = [l for l in corps if nombres & _nombres(" ".join(l[1:]))]
+        if len(trouvees) > 1:                     # la ligne utile : nommée par la réponse, sinon même valeur ET unité
+            from rag.garde_fou import _present
+            citees = valeurs_citees(reponse)
+
+            def score(l):
+                rang = "|" + "|".join(tableau[1]) + "|\n|" + "|".join(l) + "|"
+                return (l[0].strip().lower() in reponse.lower(),
+                        sum(_present(n, u, [rang]) for n, u in citees),
+                        len(nombres & _nombres(" ".join(l[1:]))))
+            meilleur = max(map(score, trouvees))
+            trouvees = [l for l in trouvees if score(l) == meilleur]
     return (trouvees or corps)[:LIGNES_MAX], bool(trouvees)
 
 
@@ -89,6 +121,7 @@ def _passage(texte, reponse, question):
     nombres = _nombres(CITATION.sub(" ", reponse))
     mots = set(re.findall(r"[a-zà-ÿ]{5,}", (reponse + " " + question).lower()))
     phrases = re.split(r"(?<=[.;:!?])\s+(?=[A-Z0-9•*])", texte)
+    obligatoires = valeurs_citees(reponse)        # la fenêtre montre les valeurs de la réponse, si elle le peut
 
     def bloc(i):
         choisies, taille = [], 0
@@ -102,7 +135,8 @@ def _passage(texte, reponse, question):
     def score(i):
         b = bloc(i)
         return 3 * len(nombres & _nombres(b)) + sum(m in b.lower() for m in mots), -i
-    depart = max(range(len(phrases)), key=score)
+    departs = [i for i in range(len(phrases)) if obligatoires and montre_les_valeurs(bloc(i), reponse)]
+    depart = max(departs or range(len(phrases)), key=score)
     extrait = re.sub(r"\s+(?:[a-z]|\d{1,2})\.$", "", bloc(depart))          # numéro de liste resté seul à la fin
     if len(extrait) > TAILLE_EXTRAIT * 1.5:
         extrait = extrait[:TAILLE_EXTRAIT].rsplit(" ", 1)[0] + " …"
@@ -117,6 +151,26 @@ def _surligner(texte, reponse):
         return texte
     motif = "|".join(re.escape(n) for n in sorted(nombres, key=len, reverse=True))
     return re.sub(rf"(?<![\d.,])({motif})(?![\d]|[.,]\d)", r"<mark>\1</mark>", texte)
+
+
+def _texte_montre(source, question, reponse):
+    """Texte de l'extrait tel qu'il est affiché (tableau : titre, en-têtes et lignes montrées)."""
+    tableau = lire_tableau(source["texte"]) if source.get("type") == "tableau" else None
+    if tableau:
+        lignes = lignes_utiles(tableau, question, reponse)[0]
+        return "\n".join([tableau[0], "|" + "|".join(tableau[1]) + "|", *("|" + "|".join(l) + "|" for l in lignes)])
+    return _passage(source["texte"], reponse, question)
+
+
+def origine_verifiee(reponse, question, sources, origine):
+    """(extrait, vérifié) : l'extrait affiché doit contenir chaque valeur de la réponse. L'origine si elle la
+    montre, sinon un autre extrait consulté qui la montre ; à défaut l'origine, signalée comme non vérifiée."""
+    if not valeurs_citees(reponse):
+        return origine, True
+    for s in ([origine] if origine else []) + [s for s in sources if s is not origine]:
+        if montre_les_valeurs(_texte_montre(s, question, reponse), reponse):
+            return s, True
+    return origine, False
 
 
 def _bloc_extrait(source, question, reponse):
@@ -154,7 +208,7 @@ def _ligne_ecrite(tableau, ligne):
 def _reponse_courte(reponse, question, origine):
     """Texte du modèle, sans citation (affichée à part) ni tableau recopié. Si le modèle n'a fait que recopier un
     tableau, la réponse est la ligne demandée, écrite par le code."""
-    texte = CITATION.sub("", reponse)
+    texte = CITATION.sub("", sans_titre_final(reponse))
     texte = "\n".join(l for l in texte.split("\n") if not l.lstrip().startswith("|"))
     texte = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", texte))
     texte = re.sub(r"\n{3,}", "\n\n", texte).strip()
@@ -395,8 +449,8 @@ def _reponse_documentaire_html(echange):
         return f'<div class="r"><div class="txt">{corps}</div>{_volet("Détails", _technique(echange))}</div>'
 
     origine = _origine(reponse, sources)
-    direct = echange.get("extrait_direct")
-    if direct:                       # rédaction refusée par le contrôle des valeurs : passage du manuel seul
+    direct, verifiee = echange.get("extrait_direct"), True
+    if direct:                      # rédaction refusée par le contrôle des valeurs : passage du manuel seul
         # même page : le tableau qui contient la référence demandée (« 210TY ») plutôt que le texte aplati
         for s in sources:
             t = origine and s.get("type") == "tableau" and citation(s) == citation(origine) and lire_tableau(s["texte"])
@@ -414,9 +468,14 @@ def _reponse_documentaire_html(echange):
                    f'<p class="citation-manuel">{html.escape(" ".join((cite.group(1) if cite else reponse).split()))}</p>')
     else:
         texte = _reponse_courte(reponse, question, origine) or "Voici le passage du manuel qui répond à votre question."
+        origine, verifiee = origine_verifiee(reponse, question, sources, origine)
         extrait = _bloc_extrait(origine, question, reponse) if origine else ""
     alerte = echange.get("avertissement")
     bandeau = f'<div class="alerte">⚠ {html.escape(alerte)}</div>' if alerte else ""
+    non_verifiee = not direct and not verifiee
+    if non_verifiee:
+        bandeau += ('<div class="alerte">⚠ La valeur de la réponse ne figure pas dans l\'extrait du manuel : elle '
+                    "n'est pas vérifiée.</div>")
     citees = [citation(origine)] if origine else []
     if not direct and "|" not in reponse:
         connues = {citation(s) for s in sources}
@@ -425,8 +484,9 @@ def _reponse_documentaire_html(echange):
     pastilles = "".join(f'<span class="page">{html.escape(c.strip("[]"))}</span>' for c in dict.fromkeys(citees))
     ligne_source = f'<div class="meta"><span>Source</span>{pastilles}</div>' if pastilles else ""
     bloc = (f'<div class="extrait"><div class="titre-bloc">Extrait du manuel</div>{extrait}</div>'
-            + ("" if direct else '<div class="note">Réponse générée automatiquement : vérifiez la valeur dans '
-                                 "l'extrait du manuel.</div>") if extrait else "")
+            + ("" if direct or non_verifiee or echange.get("sans_modele") else
+               '<div class="note">Réponse générée automatiquement : vérifiez la valeur dans '
+               "l'extrait du manuel.</div>") if extrait else "")
     autres = _autres_passages(sources, origine)
     volet = _volet(f"Autres passages consultés ({len(autres)})" if autres else "Détails",
                    "".join(autres) + _technique(echange))

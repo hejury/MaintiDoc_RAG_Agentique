@@ -79,3 +79,51 @@ def consigne_traduction(question):
     """Lignes « français = anglais » à donner au LLM qui traduit la question."""
     return "; ".join(f"{fr} = {en}" for fr, en in termes_trouves(question))
 
+
+
+# ---------- Paramètres d'un tableau de caractéristiques (rag/valeurs.py) ----------
+# Mot ou expression français (même forme que GLOSSAIRE) → racines anglaises possibles, séparées par « | ». Sert
+# seulement à reconnaître le paramètre demandé dans la première cellule d'une ligne de tableau.
+PARAMETRES = {
+    "pression*": "pressure", "temperature*": "temperature|temp", "maxima*": "maximum|max", "maximum": "maximum|max",
+    "max": "maximum|max", "minima*": "minimum|min", "minimum": "minimum|min", "min": "minimum|min",
+    "nominal*": "nominal|rated", "assigne*": "rated|nominal", "admissible*": "maximum|permissible|allowable",
+    "fluide*": "fluid|liquid", "liquide*": "liquid|fluid", "debit*": "flow|capacity", "hauteur* manometrique*": "head",
+    "hauteur*": "head|height", "vitesse*": "speed", "puissance*": "power", "diametre*": "diameter",
+    "roue*": "impeller", "jeu": "clearance", "degagement*": "clearance", "bague* d'usure": "wear ring",
+    "bague*": "ring", "usure": "wear", "huile*": "oil", "graisse*": "grease", "volume*": "volume",
+    "quantite*": "quantity|amount", "intervalle*": "interval", "periodicite": "interval", "vidange*": "change",
+    "regraissage": "regreasing", "palier*": "bearing", "roulement*": "bearing", "carter*": "housing",
+    "logement*": "housing", "poids": "weight", "masse": "weight|mass", "tension": "voltage", "courant": "current",
+    "intensite": "current", "frequence": "frequency", "rendement": "efficiency", "service": "operating",
+    "fonctionnement": "operating", "continu*": "continuous", "aspiration": "suction", "refoulement": "discharge",
+    "requis*": "required", "isolement": "insulation", "isolation": "insulation", "classe": "class",
+    "indice* de protection": "protection", "degre* de protection": "protection", "protection": "protection",
+    "couple": "torque", "ambiante*": "ambient", "ambiant*": "ambient", "altitude": "altitude",
+    "resistance": "resistance", "taille*": "size", "carcasse*": "frame", "arbre*": "shaft",
+    "garniture* mecanique*": "mechanical seal", "garniture*": "seal", "etancheite": "seal", "npsh": "npsh",
+    "cote* entrainement": "drive-end|drive", "graisse* de roulement*": "bearing grease",
+}
+# Mots qui ne changent pas le paramètre demandé (questions, articles, équipement nommé à part).
+MOTS_NEUTRES = set("""quelle quel quels quelles est sont c ce cet cette ces la le les l de du des d un une a au aux en
+    pour par sur dans avec et ou qui que qu quoi combien faut il elle valeur valeurs donne donnez indique indiquez
+    manuel modele type selon son sa ses leur me nous peux pouvez dire connaitre svp quelles quelle exacte exact
+    pompe pompes moteur moteurs equipement machine version edition""".split())
+
+
+def mots_du_parametre(question):
+    """[{racines anglaises possibles}] : une entrée par mot ou expression du paramètre demandé. [] si un mot
+    de la question n'est ni neutre, ni une référence (« PMP301 », « v2 »), ni connu de PARAMETRES : la
+    question n'est alors pas assez claire pour lire un tableau sans modèle."""
+    texte = _sans_accents(question)
+    trouves = []
+    for cle in sorted(PARAMETRES, key=lambda c: -len(c)):          # expressions longues d'abord
+        motif = _motif(cle)
+        for m in motif.finditer(texte):
+            trouves.append(set(PARAMETRES[cle].split("|")))
+            texte = texte[:m.start()] + " " * (m.end() - m.start()) + texte[m.end():]
+    for mot in re.findall(r"[a-z0-9]+", texte):
+        if mot in MOTS_NEUTRES or re.search(r"\d", mot):
+            continue
+        return []
+    return trouves

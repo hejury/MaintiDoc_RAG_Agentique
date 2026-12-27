@@ -44,6 +44,8 @@ UNITES = {
     "mils": r"mils?",
     "MΩ": r"m[ée]gohms?|meg\s*-?\s*ohms?|mΩ|mohms?",
     "lb": r"lbs?\.?|livres?|pounds?",
+    "kg": r"kg|kilogrammes?|kilograms?",
+    "g": r"g|grammes?|grams?",
     "lb-ft": r"lb-?ft|ft-?lbs?|pieds?-livres?",
     "N.m": r"n\.?m",
 }

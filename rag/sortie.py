@@ -178,6 +178,8 @@ def _structurer(r, mode="agent"):
         incertitudes.append(r["avertissement"])
     prompts_utilises = PROMPTS_TEXTE.get(mode, PROMPTS_TEXTE["agent"])
     roles = ("redaction", "embeddings", "traduction")
+    if r.get("sans_modele"):                        # ligne de tableau écrite par le code : aucun modèle, aucun prompt
+        prompts_utilises, roles = (), ()
 
     question = _question_posee(reponse)
     if type_ in ("ambigu", "versions") or (r.get("figures_incertaines") and question):
