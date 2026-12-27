@@ -5,7 +5,8 @@ Lancer :  uv run python -m mcp_maintenance.donnees            (recrée le schém
           uv run python -m mcp_maintenance.donnees --schema autre_nom
 
 12 équipements (MOTEUR-001 à 006, POMPE-001 à 006), chacun relié à un modèle MTR ou PMP du corpus fictif et à son
-groupe d'accès (data/corpus/documents.json) ; 42 interventions passées tirées des manuels fictifs
+groupe d'accès ; deux modèles ont deux équipements (MTR201 : MOTEUR-001 et 006 ; PMP310 : POMPE-005 et 006), pour
+que « le PMP310 » seul reste ambigu (data/corpus/documents.json) ; 42 interventions passées tirées des manuels fictifs
 (data/corpus/fiches.json : plan d'entretien, dépannage, codes d'alarme) ; 12 tickets, dont 8 ouverts.
 Graine fixe et date de référence fixe : deux lancements donnent les mêmes lignes. Aucun nom de personne : les
 intervenants sont des codes (« Équipe M1 »), les auteurs des tickets des comptes de démonstration.
@@ -27,10 +28,10 @@ REFERENCE = date(2026, 12, 1)            # « aujourd'hui » des données : aucu
 EQUIPEMENTS = [  # identifiant, document du corpus, site
     ("MOTEUR-001", "MTR201_v1", "Atelier A, ligne 1"), ("MOTEUR-002", "MTR203_v1", "Atelier A, ligne 2"),
     ("MOTEUR-003", "MTR205_v2", "Atelier B, convoyeur"), ("MOTEUR-004", "MTR207_v1", "Atelier B, ventilation"),
-    ("MOTEUR-005", "MTR210_v1", "Atelier C, broyeur"), ("MOTEUR-006", "MTR212_v1", "Atelier C, compresseur"),
+    ("MOTEUR-005", "MTR210_v1", "Atelier C, broyeur"), ("MOTEUR-006", "MTR201_v1", "Atelier C, compresseur"),
     ("POMPE-001", "PMP301_v1", "Station 1, eau brute"), ("POMPE-002", "PMP304_v1", "Station 1, refoulement"),
     ("POMPE-003", "PMP306_v1", "Station 2, circuit de refroidissement"), ("POMPE-004", "PMP308_v1", "Station 2, appoint"),
-    ("POMPE-005", "PMP310_v1", "Station 3, transfert"), ("POMPE-006", "PMP312_v1", "Station 3, relevage"),
+    ("POMPE-005", "PMP310_v1", "Station 3, transfert"), ("POMPE-006", "PMP310_v1", "Station 3, relevage"),
 ]
 INTERVENTIONS_PAR_EQUIPEMENT = (4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3)        # 42 au total
 EQUIPES = {"moteur": ("Équipe M1", "Équipe M2"), "pompe": ("Équipe P1", "Équipe P2")}

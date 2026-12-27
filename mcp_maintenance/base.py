@@ -63,6 +63,18 @@ class Base:
             f"FROM {self.schema}.equipements e WHERE e.equipment_id = :id AND {condition}"),
             {"id": equipment_id, **parametres}).mappings().first()
 
+    def annuaire(self, profil, equipment_id=None, modele=None):
+        """Équipements visibles par le profil (identifiant, modèle, manuel), filtrés par identifiant ou modèle.
+        Lecture seule, utilisée par le graphe pour relier « POMPE-001 » à son manuel ; pas un outil MCP."""
+        condition, parametres = self._clause(profil)
+        with self._connexion() as c:
+            lignes = c.execute(text(
+                f"SELECT e.equipment_id, e.modele, e.document_id, e.famille, e.site FROM {self.schema}.equipements e "
+                f"WHERE {condition} AND (CAST(:id AS text) IS NULL OR e.equipment_id = :id) "
+                f"AND (CAST(:modele AS text) IS NULL OR e.modele = :modele) ORDER BY e.equipment_id"),
+                {"id": equipment_id, "modele": modele, **parametres}).mappings().all()
+        return [dict(l) for l in lignes]
+
     def historique(self, equipment_id, profil):
         with self._connexion() as c:
             e = self.equipement(c, equipment_id, profil)

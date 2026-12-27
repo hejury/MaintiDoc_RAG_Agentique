@@ -25,7 +25,7 @@ schéma porte le commentaire « Données fictives de démonstration ».
 
 | Table | Lignes | Contenu |
 |---|---:|---|
-| `equipements` | 12 | `MOTEUR-001` à `006` (MTR201, MTR203, MTR205 v2, MTR207, MTR210, MTR212) et `POMPE-001` à `006` (PMP301, PMP304, PMP306, PMP308, PMP310, PMP312) : modèle, `document_id` du manuel fictif, famille, **groupe** d'accès (`moteurs` ou `pompes`, repris de `data/corpus/documents.json`), site, numéro de série, mise en service (2021 à 2023) |
+| `equipements` | 12 | `MOTEUR-001` à `006` (MTR201, MTR203, MTR205 v2, MTR207, MTR210, MTR201) et `POMPE-001` à `006` (PMP301, PMP304, PMP306, PMP308, PMP310, PMP310) ; deux modèles ont deux équipements, pour que le modèle seul puisse être ambigu : modèle, `document_id` du manuel fictif, famille, **groupe** d'accès (`moteurs` ou `pompes`, repris de `data/corpus/documents.json`), site, numéro de série, mise en service (2021 à 2023) |
 | `interventions` | 42 | 3 ou 4 par équipement, entre la mise en service et le 1er décembre 2026 : préventive (tâche du plan d'entretien du manuel), corrective (symptôme, cause et action du tableau de dépannage), alarme (code du manuel de ce modèle) ; intervenant : un code d'équipe (« Équipe M1 »), jamais un nom |
 | `tickets` | 12 | 8 ouverts ou en cours, 4 clos ; auteur : un compte de démonstration (`tech.moteurs`, `tech.pompes`, `responsable`) ; `approval_id` **UNIQUE** (vide pour les tickets d'origine) |
 
