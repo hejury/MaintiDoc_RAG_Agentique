@@ -16,7 +16,7 @@ from sqlalchemy import text
 
 from rag import config
 from rag.acces import clause
-from rag.glossaire import mots_du_parametre
+from rag.glossaire import mots_du_parametre, parametre_ecrit
 
 DEPANNAGE = re.compile(r"symptom|cause|solution|problem|trouble|remed", re.IGNORECASE)
 
@@ -84,9 +84,21 @@ def valeur_unique(ligne, entete, unites):
     return cellule
 
 
+def phrase(question, etiquette, valeur, mots):
+    """« Température maximale du fluide : **90 °C** (manuel : « Maximum fluid temperature ») ». Le paramètre est
+    écrit en français avec les mots de la question seulement si chaque racine anglaise de l'étiquette du manuel
+    vient de ces mots (traduction sûre) ; sinon le terme du manuel est gardé tel quel."""
+    ecrit = parametre_ecrit(question)
+    alternatives = [a for m in mots for a in m]
+    r = racines([etiquette] + alternatives)
+    couvertes = frozenset().union(*r[1:]) if len(r) > 1 else frozenset()
+    if ecrit and r[0] and r[0] <= couvertes:
+        return f"{ecrit[0].upper()}{ecrit[1:]} : **{valeur}** (manuel : « {etiquette} »)"
+    return f"« {etiquette} » (terme du manuel) : **{valeur}**"
+
+
 def valeur_de_tableau(question, source, profil):
     """{reponse, sources} si une seule ligne d'un tableau du manuel répond clairement ; sinon None."""
-    from rag.affichage import _ligne_ecrite
     from rag.agent import grandeur
     from rag.recherche import citation
     if not source:
@@ -95,6 +107,12 @@ def valeur_de_tableau(question, source, profil):
     if not trouvees or len(trouvees) != 1:
         return None
     s, tableau, ligne = trouvees[0]
-    if valeur_unique(ligne, tableau[1], grandeur(question)) is None:
+    valeur = valeur_unique(ligne, tableau[1], grandeur(question))
+    if valeur is None:
         return None
-    return {"reponse": f"{_ligne_ecrite(tableau, ligne)} {citation(s)}", "sources": [s], "ligne": ligne}
+    entete = tableau[1][ligne.index(valeur)] if valeur in ligne else ""
+    unite = re.search(r"\(([^)]+)\)\s*$", entete)          # « Value (bar) » | « 10 » → « 10 bar »
+    if unite and not re.search(r"[^\d\s.,/-]", valeur):
+        valeur = f"{valeur} {unite.group(1)}"
+    texte = phrase(question, ligne[0].strip(), valeur.strip(), mots_du_parametre(question))
+    return {"reponse": f"{texte} {citation(s)}", "sources": [s], "ligne": ligne}

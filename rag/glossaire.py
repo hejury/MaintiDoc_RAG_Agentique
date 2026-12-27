@@ -111,6 +111,28 @@ MOTS_NEUTRES = set("""quelle quel quels quelles est sont c ce cet cette ces la l
     pompe pompes moteur moteurs equipement machine version edition""".split())
 
 
+LIAISONS = {"de", "du", "des", "d", "la", "le", "les", "l", "en", "a", "au", "aux", "par"}
+
+
+def parametre_ecrit(question):
+    """Le paramètre tel que la question l'écrit (« température maximale du fluide »), ou None : les mots du
+    glossaire doivent se suivre, reliés seulement par « de », « du », « la »…"""
+    texte = _sans_accents(question)
+    if len(texte) != len(question):                  # caractères décomposés : positions incertaines
+        return None
+    places = []
+    for cle in sorted(PARAMETRES, key=lambda c: -len(c)):
+        for m in _motif(cle).finditer(texte):
+            places.append((m.start(), m.end()))
+            texte = texte[:m.start()] + " " * (m.end() - m.start()) + texte[m.end():]
+    if not places:
+        return None
+    debut, fin = min(d for d, _ in places), max(f for _, f in places)
+    if any(mot not in LIAISONS for mot in re.findall(r"[a-z0-9]+", texte[debut:fin])):
+        return None
+    return " ".join(question[debut:fin].split())
+
+
 def mots_du_parametre(question):
     """[{racines anglaises possibles}] : une entrée par mot ou expression du paramètre demandé. [] si un mot
     de la question n'est ni neutre, ni une référence (« PMP301 », « v2 »), ni connu de PARAMETRES : la

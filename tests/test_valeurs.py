@@ -54,7 +54,20 @@ def lire(question, profil):
 def test_ligne_unique(question, profil, etiquette, valeur, cite):
     r = lire(question, profil)
     assert r, question
-    assert f"**{etiquette}**" in r["reponse"] and f"**{valeur}**" in r["reponse"] and r["reponse"].endswith(cite)
+    assert f"« {etiquette} »" in r["reponse"] and f"**{valeur}**" in r["reponse"] and r["reponse"].endswith(cite)
+
+
+@pytest.mark.parametrize("question, profil, attendu", [
+    ("Quelle est la température maximale du fluide de la pompe PMP301 ?", "technicien_pompes",
+     "Température maximale du fluide : **90 °C** (manuel : « Maximum fluid temperature ») [PMP301, p. 1]"),
+    ("Quelle est la vitesse nominale du moteur MTR202 ?", "technicien_moteurs",
+     "Vitesse nominale : **1440 rpm** (manuel : « Rated speed ») [MTR202, p. 1]"),
+    # « operating » n'est pas dans la question : pas de traduction sûre, le terme du manuel est gardé
+    ("Quelle est la pression maximale de la pompe PMP301 ?", "technicien_pompes",
+     "« Maximum operating pressure » (terme du manuel) : **10 bar** [PMP301, p. 1]"),
+])
+def test_phrase_en_francais(question, profil, attendu):
+    assert lire(question, profil)["reponse"] == attendu
 
 
 # ---------- Plusieurs lignes ou conditions, mot inconnu, paramètre absent : pas de choix par le code ----------
