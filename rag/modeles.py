@@ -26,9 +26,12 @@ def llm(temperature=0.0):
 @lru_cache
 def llm_vision(temperature=0.0, num_predict=600):
     """Modèle de vision Qwen3-VL (OLLAMA_LLM dans .env) : descriptions des images à l'indexation et des photos.
-    num_predict ne change pas le contexte : Ollama ne recharge pas le modèle quand seul ce réglage change."""
+    num_predict ne change pas le contexte : Ollama ne recharge pas le modèle quand seul ce réglage change.
+    Même contexte que le modèle de rédaction (4096 : la photo compte environ 1 250 tokens) : quand les deux noms
+    désignent le même modèle, Ollama ne le recharge pas entre la photo et la question suivante."""
     return ChatOllama(model=config.LLM, base_url=config.OLLAMA_URL, temperature=temperature,
-                      num_ctx=8192, num_predict=num_predict, repeat_penalty=1.15)
+                      num_ctx=NUM_CTX_TEXTE, num_predict=num_predict, repeat_penalty=1.15,
+                      keep_alive=config.OLLAMA_KEEP_ALIVE)
 
 
 @lru_cache

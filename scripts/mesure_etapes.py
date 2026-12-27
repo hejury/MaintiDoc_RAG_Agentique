@@ -1,6 +1,7 @@
 """Temps de chaque étape d'une question, à travers le même graphe que l'API (rag/graphe.py → agent).
 
     uv run python scripts/mesure_etapes.py [--froid] [--sortie docs/mesures_etapes.json] "question" ["question" …]
+    uv run python scripts/mesure_etapes.py --photo tests/photos/simulee_08_mtr201_voyants_seuls.jpg "question"
 
 --froid : modèles Ollama déchargés avant la première question (comme au premier appel après le démarrage).
 Mesure, sans rien changer au code mesuré : appels au modèle (durée, chargement, jetons lus et écrits, d'après
@@ -76,6 +77,13 @@ def installer():
     instrumenter(agent, "controler", "contrôles")
     instrumenter(agent, "ligne_de_tableau_directe", "valeur dans un tableau") if hasattr(agent, "ligne_de_tableau_directe") else None
     instrumenter(photo, "repondre_texte", "voyant écrit")
+    from rag import modeles
+    instrumenter(photo, "controler_image", "photo : contrôle de l'image")
+    instrumenter(photo, "lire", "photo : OCR")
+    instrumenter(photo, "decrire", "photo : modèle de vision")
+    instrumenter(photo, "figures_clip", "photo : CLIP")
+    instrumenter(photo, "repondre", "photo : décision et recherche")
+    instrumenter(modeles, "decharger_ollama", "déchargement d'Ollama")
     instrumenter(agent.AgentMaintiDoc, "demander", "agent")
 
 
@@ -97,6 +105,7 @@ def main():
     parser.add_argument("--froid", action="store_true")
     parser.add_argument("--profil", default="technicien_pompes")
     parser.add_argument("--sortie")
+    parser.add_argument("--photo", help="photo jointe à chaque question (chemin)")
     args = parser.parse_args()
 
     from rag import modeles
@@ -113,9 +122,11 @@ def main():
         for question in args.questions:
             EVENEMENTS.clear()
             debut = time.perf_counter()
-            r = workflow.demander(question, "mesure", args.profil, "mesure", agent)
+            r = workflow.demander(question, "mesure", args.profil, "mesure", agent, chemin_photo=args.photo)
             total = time.perf_counter() - debut
-            ligne = {"question": question, "reponse": r.get("reponse"), "choix": r.get("choix"),
+            ligne = {"question": question, "photo": args.photo and Path(args.photo).name,
+                     "statut_photo": (r.get("photo") or {}).get("status"),
+                     "reponse": r.get("reponse"), "choix": r.get("choix"),
                      "type": r.get("type"), **resume(list(EVENEMENTS), total)}
             sortie.append(ligne)
             print(json.dumps(ligne, ensure_ascii=False, indent=1), flush=True)

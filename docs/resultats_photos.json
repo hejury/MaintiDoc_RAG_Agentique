@@ -1,6 +1,6 @@
 {
  "_note": "Photos SIMULÉES ; résultats attendus écrits avant (tests/photos/attendus.json). Généré par tests/test_photo_modele.py.",
- "date": "2026-12-26",
+ "date": "2026-12-27",
  "versions": {
   "modeles": {
    "vision": "qwen3-vl:2b-instruct@afc393e3572c",
@@ -9,7 +9,7 @@
    "clip": "ViT-B-32 laion2b_s34b_b79k"
   },
   "prompts": {
-   "photo_vision": 1
+   "photo_vision": 2
   },
   "index": "1c88eefe91c5"
  },
@@ -37,7 +37,7 @@
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR201.",
-     "Voyants (modèle de vision) : allumés : orange, vert ; éteints : gris, gris.",
+     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
      "Code affiché (OCR) : A10.",
      "Libellés lus : STATUS, RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
@@ -59,7 +59,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 167.8,
+   "duree_s": 308.8,
    "reussi": true
   },
   {
@@ -84,7 +84,7 @@
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR204.",
-     "Voyants (modèle de vision) : allumé : rouge ; éteints : gris, gris.",
+     "Voyants (modèle de vision) : allumés : rouge, bleu ; éteint : gris.",
      "Code affiché (OCR) : A13.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
@@ -112,7 +112,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 106.7,
+   "duree_s": 293.2,
    "reussi": true
   },
   {
@@ -132,25 +132,24 @@
     "documents": [
      "MTR207_v1"
     ],
-    "answer": "**Code A12** [MTR207, p. 3] : Température du bobinage élevée (sonde CTP). Action : Réduire la charge ; vérifier le débit d'air de refroidissement. Le moteur peut redémarrer après refroidissement sous 105 °C.\n  ↳ manuel : « Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C. »",
+    "answer": "**Voyant orange (fixe)** [MTR207, p. 2] : Température du bobinage au-dessus du seuil d'alerte (pas encore de déclenchement)\n  ↳ manuel : « Winding temperature above warning limit (not yet a trip) »",
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : MTR207.",
-     "Voyants (modèle de vision) : allumés : orange, vert ; éteints : gris, gris.",
+     "Voyants (modèle de vision) : allumés : orange, bleu ; éteint : gris.",
      "Code affiché (OCR) : A12.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
     "uncertainties": [
-     "Le modèle de vision voit plusieurs voyants allumés (orange, vert) : précisez lequel vous intéresse.",
      "Vérifiez sur l'équipement que le voyant décrit est bien celui qui est allumé."
     ],
     "clarification_question": null,
     "citations": [
      {
       "document_id": "MTR207_v1",
-      "page": 3,
-      "element_id": "MTR207_v1:p3:tableau:402aa8cfaf",
-      "extrait": "Code : A12 · Description : Winding temperature high (PTC sensor) · Action : Reduce load; check cooling air flow. The motor may restart after cooling below 105 °C."
+      "page": 2,
+      "element_id": "MTR207_v1:p2:tableau:c9ecbe0b91",
+      "extrait": "Indicator : Orange · State : Steady · Meaning : Winding temperature above warning limit (not yet a trip)"
      }
     ],
     "choix": "code : photo (answered)"
@@ -159,7 +158,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 135.4,
+   "duree_s": 274.4,
    "reussi": true
   },
   {
@@ -205,7 +204,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 154.7,
+   "duree_s": 280.6,
    "reussi": true
   },
   {
@@ -259,7 +258,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 156.9,
+   "duree_s": 278.1,
    "reussi": true
   },
   {
@@ -283,7 +282,7 @@
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Référence lue sur la photo (OCR) : PMP312.",
-     "Voyants (modèle de vision) : allumé : rouge ; éteints : gris, gris.",
+     "Voyants (modèle de vision) : allumés : rouge, bleu ; éteint : gris.",
      "Code affiché (OCR) : P13.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
@@ -311,7 +310,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 114.4,
+   "duree_s": 279.5,
    "reussi": true
   },
   {
@@ -343,7 +342,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 0.1,
+   "duree_s": 0.7,
    "reussi": true
   },
   {
@@ -361,14 +360,12 @@
     "documents": [],
     "answer": "Un voyant orange n'a pas le même sens selon le modèle d'équipement ; la couleur seule ne suffit pas. Dans vos manuels :\n- « Winding temperature above warning limit (not yet a trip) » : MTR202, MTR207, MTR212\n- « Maintenance due: regreasing interval reached » : MTR201, MTR206, MTR211\n- « Phase imbalance above 5 % detected » : MTR203, MTR208, MTR213\n- « Communication with the drive lost » : MTR204, MTR209\n- et 1 autre sens.\n\nPouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "observations": [
-     "Composant : équipement industriel (modèle de vision).",
      "Aucune référence d'équipement lisible sur la photo.",
-     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
+     "Sans référence lisible, l'analyse s'arrête après la lecture du texte : ni modèle de vision, ni comparaison avec les figures des manuels.",
      "Libellés lus : RUN, WARNING, FAULT."
     ],
     "uncertainties": [
-     "Référence de l'équipement (plaque signalétique)",
-     "Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de plusieurs modèles se ressemblent) : MTR201, MTR207, MTR204."
+     "Référence de l'équipement (plaque signalétique)"
     ],
     "clarification_question": "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "citations": [],
@@ -378,7 +375,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 105.6,
+   "duree_s": 13.0,
    "reussi": true
   },
   {
@@ -396,14 +393,12 @@
     "documents": [],
     "answer": "Un voyant orange n'a pas le même sens selon le modèle d'équipement ; la couleur seule ne suffit pas. Dans vos manuels :\n- « Winding temperature above warning limit (not yet a trip) » : MTR202, MTR207, MTR212\n- « Maintenance due: regreasing interval reached » : MTR201, MTR206, MTR211\n- « Phase imbalance above 5 % detected » : MTR203, MTR208, MTR213\n- « Communication with the drive lost » : MTR204, MTR209\n- et 6 autres sens.\n\nPouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "observations": [
-     "Composant : panel d'indicateurs (modèle de vision).",
      "Aucune référence d'équipement lisible sur la photo.",
-     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
+     "Sans référence lisible, l'analyse s'arrête après la lecture du texte : ni modèle de vision, ni comparaison avec les figures des manuels.",
      "Libellés lus : RUN, WARNING, FAULT."
     ],
     "uncertainties": [
-     "Référence de l'équipement (plaque signalétique)",
-     "Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de plusieurs modèles se ressemblent) : PMP301, PMP305, MTR201."
+     "Référence de l'équipement (plaque signalétique)"
     ],
     "clarification_question": "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "citations": [],
@@ -413,7 +408,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 104.1,
+   "duree_s": 10.0,
    "reussi": true
   },
   {
@@ -431,15 +426,13 @@
     "documents": [],
     "answer": "Un voyant orange n'a pas le même sens selon le modèle d'équipement ; la couleur seule ne suffit pas. Dans vos manuels :\n- « Winding temperature above warning limit (not yet a trip) » : MTR202, MTR207, MTR212\n- « Maintenance due: regreasing interval reached » : MTR201, MTR206, MTR211\n- « Phase imbalance above 5 % detected » : MTR203, MTR208, MTR213\n- « Communication with the drive lost » : MTR204, MTR209\n- et 1 autre sens.\n\nPouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "observations": [
-     "Composant : CONTROL PANEL (modèle de vision).",
      "Aucune référence d'équipement lisible sur la photo.",
-     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
+     "Sans référence lisible, l'analyse s'arrête après la lecture du texte : ni modèle de vision, ni comparaison avec les figures des manuels.",
      "Code affiché (OCR) : A13.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
     "uncertainties": [
-     "Référence de l'équipement (plaque signalétique)",
-     "Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de plusieurs modèles se ressemblent) : MTR204, MTR207, MTR201."
+     "Référence de l'équipement (plaque signalétique)"
     ],
     "clarification_question": "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?",
     "citations": [],
@@ -449,7 +442,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 101.1,
+   "duree_s": 10.6,
    "reussi": true
   },
   {
@@ -473,7 +466,7 @@
     "observations": [
      "Composant : CONTROL PANEL (modèle de vision).",
      "Une référence est lue sur la photo (OCR).",
-     "Voyants (modèle de vision) : allumé : orange ; éteints : gris, gris.",
+     "Voyants (modèle de vision) : allumés : orange, bleu ; éteint : gris.",
      "Code affiché (OCR) : P13.",
      "Libellés lus : RUN, WARNING, FAULT, MODE, START, STOP, RESET, AUTO, MANUAL."
     ],
@@ -488,7 +481,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 99.0,
+   "duree_s": 271.7,
    "reussi": true
   },
   {
@@ -542,7 +535,7 @@
    "document_ok": true,
    "contient_ok": true,
    "interdit_ok": true,
-   "duree_s": 101.6,
+   "duree_s": 250.4,
    "reussi": true
   }
  ]

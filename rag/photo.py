@@ -65,6 +65,9 @@ MOTS_SUSPECTS = ("ignore", "disregard", "assistant", "instruction", "prompt", "f
 PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
 INTROUVABLE = PHRASE_VIDE + " Aucun manuel accessible ne correspond à l'équipement de la photo."
 PLAQUE = "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?"
+PLAQUE_ET_VOYANT = ("Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte et la "
+                    "couleur du voyant allumé ?")
+SORTIE_VISION = 200      # tokens : le JSON attendu (composant, voyants) en compte moins de 100
 TITRE_VOYANTS, TITRE_CODES = "Status Indicators", "Alarm Codes"
 # Question écrite : un voyant nommé avec sa couleur, ou un code d'alarme (« P11 », « E30 »)
 MOTS_VOYANT = re.compile(r"\b(?:voyants?|leds?|t[ée]moins?|lampes?|indicateurs?|lumineux|indicator)\b", re.IGNORECASE)
@@ -184,7 +187,7 @@ def decrire(image):
     message = HumanMessage(content=[
         {"type": "text", "text": prompts.texte("photo_vision")},
         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(tampon.getvalue()).decode()}}])
-    return modeles.llm_vision().invoke([message]).content
+    return modeles.llm_vision(num_predict=SORTIE_VISION).invoke([message]).content
 
 
 # ---------- 3. CLIP ----------
@@ -260,9 +263,12 @@ def sens_de_la_couleur(profil, couleur, titre=TITRE_VOYANTS):
 
 
 # ---------- Analyse ----------
-def analyser(chemin, question, profil, vision=None):
+def analyser(chemin, question, profil, vision=None, source=None):
     """Analyse de la photo : contrôle, OCR, vision. Le résultat (sans l'image) est gardé si une précision est
-    demandée. vision : fonction image → texte du modèle (remplacée par un faux dans les tests rapides)."""
+    demandée. vision : fonction image → texte du modèle (remplacée par un faux dans les tests rapides).
+    Arrêt après l'OCR si aucune référence n'est lisible ni écrite (ni manuel choisi) : l'équipement ne peut pas
+    être identifié, la réponse sera une clarification ; le modèle de vision (plus de 100 s sur CPU) n'y
+    changerait rien, et ses voyants ne seraient de toute façon pas confirmés."""
     debut = time.time()
     image, mesure, probleme = controler_image(chemin)
     analyse = {"question": question, "nettete": round(mesure, 1), "probleme": probleme, "references": [],
@@ -275,6 +281,13 @@ def analyser(chemin, question, profil, vision=None):
     trie = trier_texte(lire(chemin))
     analyse.update(references=trie["references"], codes=trie["codes"], libelles=trie["libelles"],
                    autres=trie["autres"][:3], consigne_detectee=bool(trie["suspectes"]))
+    sans_reference = not trie["references"] and not REFERENCE_TEXTE.search(question or "") and not source
+    # référence inexistante ou interdite : la réponse sera « introuvable », sans rien en dire ; la vision n'y sert pas
+    hors_manuels = bool(trie["references"]) and any(r not in references_visibles(profil) for r in trie["references"])
+    if sans_reference or hors_manuels:
+        analyse["arret_apres_ocr"] = True
+        analyse["duree_analyse"] = round(time.time() - debut, 1)
+        return analyse
     try:
         brut = (vision or decrire)(image)
         analyse["vision"] = lire_description(brut)
@@ -336,6 +349,9 @@ def _observations(analyse, identifiee):
                    else "Une référence est lue sur la photo (OCR).")
     elif not analyse["probleme"]:
         obs.append("Aucune référence d'équipement lisible sur la photo.")
+    if analyse.get("arret_apres_ocr"):
+        obs.append("Sans référence lisible, l'analyse s'arrête après la lecture du texte : ni modèle de vision, "
+                   "ni comparaison avec les figures des manuels.")
     voyants = vision.get("voyants") or []
     if voyants and analyse.get("equipement_inconnu"):
         # équipement non identifié : ce que le modèle croit voir (reflet, autocollant, spot) n'est pas confirmé
@@ -379,7 +395,9 @@ def _resultat(analyse, status, reponse, identifiee=False, citations=(), sources=
                       "uncertainties": list(incertitudes), "clarification_question": question,
                       "citations": list(citations), "prompts": list(dict.fromkeys(analyse["prompts"])),
                       # question écrite : aucun modèle (tableau lu directement, traduction relue)
-                      "roles": () if texte else ("vision", "embeddings", "ocr", "clip")},
+                      "roles": () if texte else ("ocr",) if analyse.get("arret_apres_ocr") and not analyse["precisions"]
+                      else ("ocr", "embeddings") if analyse.get("arret_apres_ocr")
+                      else ("vision", "embeddings", "ocr", "clip")},
             "analyse": analyse}
 
 
@@ -456,7 +474,7 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
             explication = "L'équipement n'est pas nommé."
         else:
             explication = "Je ne peux pas identifier l'équipement sur cette photo."
-        if chemin is not None:                        # CLIP : indice seulement, jamais une identification
+        if chemin is not None and not analyse.get("arret_apres_ocr"):   # CLIP : indice seulement
             try:
                 proches = (clip or figures_clip)(chemin, None, profil, 3)
             except Exception:
@@ -465,7 +483,9 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
                 incertitudes.append("Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de "
                                     "plusieurs modèles se ressemblent) : "
                                     + ", ".join(dict.fromkeys(libelle(f.get('source')) for f in proches)) + ".")
-        return _clarifier(analyse, explication, MODELE if analyse.get("texte") else PLAQUE,
+        demande = (MODELE if analyse.get("texte") else
+                   PLAQUE_ET_VOYANT if analyse.get("arret_apres_ocr") and not couleur and not codes else PLAQUE)
+        return _clarifier(analyse, explication, demande,
                           ["Référence de l'équipement (plaque signalétique)", *incertitudes])
 
     if len(lues) > 1:
@@ -491,7 +511,9 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     indices = " ".join(x for x in (reference, COULEURS.get(couleur, ""), "indicator meaning",
                                    *(f"alarm code {c}" for c in codes)) if x)
     trouves = [] if analyse.get("texte") else rechercher(     # question écrite : lecture directe des tableaux
-        indices, k=8, source=source, autres=(f"{reference} Status Indicators Alarm Codes",), profil=profil)
+        indices, k=8, source=source, autres=(f"{reference} Status Indicators Alarm Codes",), profil=profil,
+        reclasser=False)   # seuls les tableaux des voyants et des codes servent, repérés par leur titre : le reranker
+                           # (chargé puis libéré pour CLIP sur 8 Go) coûtait plus d'une minute sans rien changer
     figures = []
     if chemin is not None:
         try:
@@ -658,7 +680,7 @@ def repondre_texte(question, profil, source=None):
 def repondre_photo(chemin, question, profil, source=None, vision=None, clip=None):
     """Question avec photo : analyse puis réponse."""
     debut = time.time()
-    analyse = analyser(chemin, question, profil, vision=vision)
+    analyse = analyser(chemin, question, profil, vision=vision, source=source)
     try:
         r = repondre(analyse, profil, source=source, chemin=chemin, clip=clip)
     except Exception as erreur:

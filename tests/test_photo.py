@@ -229,7 +229,7 @@ def test_api_photo_reponse_sourcee(client, reglages_test, faux_assistant):
     assert sortie["status"] == "answered" and sortie["proposed_action"] is None
     assert {c["document_id"] for c in sortie["citations"]} == {"MTR201_v1"}
     assert set(sortie["versions"]) == {"modeles", "prompts", "index"}
-    assert sortie["versions"]["prompts"] == {"photo_vision": 1}
+    assert sortie["versions"]["prompts"] == {"photo_vision": 2}
     assert "vision" in sortie["versions"]["modeles"] and sortie["versions"]["index"]
     html = r.json()["affichage_html"]
     assert html.index("Ce que je vois") < html.index("Ce que dit le manuel") < html.index("Ce qui manque")
@@ -342,19 +342,43 @@ def test_plusieurs_voyants_allumes_signales():
     assert any("plusieurs voyants allumés" in u for u in r["photo"]["uncertainties"])
 
 
-def test_equipement_non_identifie_voyants_a_verifier():
-    """Essai réel (climatiseur mural, hors des manuels) : le modèle de vision a annoncé un voyant bleu allumé alors
-    qu'aucun voyant n'était allumé (autocollants bleus, spot au plafond). Sans équipement identifié, les voyants
-    vus sont « à vérifier » et aucune conclusion n'en est tirée."""
-    import json as j
+def test_equipement_non_identifie_arret_apres_ocr():
+    """Essai réel (climatiseur mural, hors des manuels) : le modèle de vision avait annoncé un voyant bleu allumé
+    alors qu'aucun voyant n'était allumé (autocollants bleus, spot au plafond), en 184,5 s. Sans référence lisible
+    ni écrite, l'analyse s'arrête après l'OCR : aucun modèle de vision, aucun CLIP, aucun voyant annoncé ; la
+    clarification demande la plaque et la couleur du voyant."""
     from rag import photo
     attendu = next(a for a in ATTENDUS if a["fichier"].startswith("simulee_08"))       # aucune référence lisible
-    vision = lambda image: j.dumps({"composant": "climatiseur mural",
-                                    "voyants": [{"couleur": "bleu", "etat": "allumé"}]})
+
+    def interdit(*a, **k):
+        raise AssertionError("ni vision ni CLIP sans référence lisible")
     r = photo.repondre_photo(DOSSIER / attendu["fichier"], "Que signifie ce voyant ?", "technicien_moteurs",
-                             vision=vision, clip=lambda *a: [])
+                             vision=interdit, clip=interdit)
     tout = texte_complet(r)
-    assert r["photo"]["status"] == "needs_clarification" and "plaque signalétique" in tout
-    assert any("Voyants à vérifier" in o and "aucune conclusion" in o for o in r["photo"]["observations"])
-    assert not re.search(r"allumés? : bleu|voyant bleu", tout, flags=re.IGNORECASE)
-    assert not re.search(r"allumé", r["reponse"], flags=re.IGNORECASE)
+    assert r["photo"]["status"] == "needs_clarification"
+    assert r["photo"]["clarification_question"] == photo.PLAQUE_ET_VOYANT
+    assert any("s'arrête après la lecture du texte" in o for o in r["photo"]["observations"])
+    assert not re.search(r"allumés? : |voyant bleu", tout, flags=re.IGNORECASE)
+    assert r["photo"]["roles"] == ("ocr",)
+
+
+def test_voyants_non_confirmes_si_equipement_inconnu():
+    """Défense : si le modèle de vision a tourné sans que l'équipement soit identifié, ses voyants sont « à
+    vérifier » et n'entraînent aucune conclusion."""
+    from rag import photo
+    analyse = {"question": "Que signifie ce voyant ?", "references": [], "codes": [], "libelles": [], "autres": [],
+               "consigne_detectee": False, "probleme": None, "equipement_inconnu": True,
+               "vision": {"lisible": True, "composant": "climatiseur mural",
+                          "voyants": [{"couleur": "bleu", "allume": True}]}}
+    obs = photo._observations(analyse, False)
+    assert any("Voyants à vérifier" in o and "aucune conclusion" in o for o in obs)
+    assert not any("allumé : bleu" in o for o in obs)
+
+
+def test_reprise_apres_arret_ocr_avec_couleur_ecrite(agent):
+    """Après l'arrêt sans référence, la référence et la couleur écrites suffisent (sans la photo)."""
+    fichier = DOSSIER / "simulee_08_mtr201_voyants_seuls.jpg"
+    r = agent.demander("Que signifie ce voyant ?", "c9", chemin_photo=fichier, profil="technicien_moteurs")
+    assert r["photo"]["status"] == "needs_clarification"
+    r = agent.demander("MTR201, voyant orange", "c9", profil="technicien_moteurs")
+    assert r["photo"]["status"] == "answered" and re.search("regreas", texte_complet(r), flags=re.IGNORECASE)
