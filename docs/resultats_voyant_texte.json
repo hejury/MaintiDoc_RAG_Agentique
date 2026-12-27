@@ -1,0 +1,119 @@
+{
+ "_note": "Questions écrites sur un voyant ou un code ; attendus fixés avant le passage (tests/test_voyant_texte_modele.py, data/corpus/fiches.json).",
+ "date": "2026-12-27",
+ "reussies": 3,
+ "total": 3,
+ "questions": [
+  {
+   "question": "Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ?",
+   "profil": "technicien_pompes",
+   "status": "answered",
+   "document_id": "PMP310_v1",
+   "contient": [
+    "Service interval reached: inspect seal and bearings"
+   ],
+   "obtenu": {
+    "status": "answered",
+    "documents": [
+     "PMP310_v1"
+    ],
+    "answer": "**Voyant orange (clignotant)** [PMP310, p. 2] : Intervalle d'entretien atteint : inspecter la garniture et les roulements\n  ↳ manuel : « Service interval reached: inspect seal and bearings »",
+    "observations": [
+     "Question écrite, sans photo : le sens est lu dans le tableau du manuel, sans modèle.",
+     "Équipement nommé : PMP310.",
+     "Voyant indiqué : orange clignotant."
+    ],
+    "uncertainties": [
+     "Vérifiez sur l'équipement que le voyant décrit est bien celui qui est allumé."
+    ],
+    "citations": [
+     {
+      "document_id": "PMP310_v1",
+      "page": 2,
+      "element_id": "PMP310_v1:p2:tableau:99a38c7145",
+      "extrait": "Indicator : Orange · State : Flashing · Meaning : Service interval reached: inspect seal and bearings"
+     }
+    ],
+    "choix": "code : voyant écrit (answered)",
+    "modeles": {}
+   },
+   "status_ok": true,
+   "document_ok": true,
+   "contient_ok": true,
+   "interdit_ok": true,
+   "duree_s": 0.4,
+   "reussi": true
+  },
+  {
+   "question": "Que faire si le MTR207 affiche le code A20 ?",
+   "profil": "technicien_moteurs",
+   "status": "answered",
+   "document_id": "MTR207_v1",
+   "contient": [
+    "Bearing temperature high",
+    "Stop the motor; check grease quantity and bearing condition."
+   ],
+   "obtenu": {
+    "status": "answered",
+    "documents": [
+     "MTR207_v1"
+    ],
+    "answer": "**Code A20** [MTR207, p. 3] : Température des roulements élevée. Action : Arrêter le moteur ; vérifier la quantité de graisse et l'état des roulements.\n  ↳ manuel : « Bearing temperature high — Stop the motor; check grease quantity and bearing condition. »",
+    "observations": [
+     "Question écrite, sans photo : le sens est lu dans le tableau du manuel, sans modèle.",
+     "Équipement nommé : MTR207.",
+     "Code indiqué : A20."
+    ],
+    "uncertainties": [],
+    "citations": [
+     {
+      "document_id": "MTR207_v1",
+      "page": 3,
+      "element_id": "MTR207_v1:p3:tableau:402aa8cfaf",
+      "extrait": "Code : A20 · Description : Bearing temperature high · Action : Stop the motor; check grease quantity and bearing condition."
+     }
+    ],
+    "choix": "code : voyant écrit (answered)",
+    "modeles": {}
+   },
+   "status_ok": true,
+   "document_ok": true,
+   "contient_ok": true,
+   "interdit_ok": true,
+   "duree_s": 0.1,
+   "reussi": true
+  },
+  {
+   "question": "Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ?",
+   "profil": "technicien_moteurs",
+   "status": "not_found",
+   "document_id": null,
+   "contient": [],
+   "interdit": [
+    "PMP310",
+    "PMP"
+   ],
+   "obtenu": {
+    "status": "not_found",
+    "documents": [],
+    "answer": "Je ne trouve pas cette information dans les manuels.",
+    "observations": [
+     "Question écrite, sans photo : le sens est lu dans le tableau du manuel, sans modèle.",
+     "Voyant indiqué : orange clignotant."
+    ],
+    "uncertainties": [
+     "Aucun manuel accessible avec votre compte ne correspond à cet équipement."
+    ],
+    "citations": [],
+    "choix": "code : voyant écrit (not_found)",
+    "modeles": {}
+   },
+   "status_ok": true,
+   "document_ok": true,
+   "contient_ok": true,
+   "interdit_ok": true,
+   "duree_s": 0.1,
+   "reussi": true
+  }
+ ]
+}

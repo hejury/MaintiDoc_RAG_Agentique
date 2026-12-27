@@ -37,7 +37,7 @@ class SortieStructuree(BaseModel):
     status: Literal["answered", "needs_clarification", "not_found", "error"]
     answer: str
     citations: list[Citation] = []
-    observations: list[str] = Field([], description="Ce qui est vu sur la photo (vide sans photo)")
+    observations: list[str] = Field([], description="Ce qui est vu sur la photo ; pour un voyant ou un code demandé par écrit, ce que la question indique (vide sinon)")
     uncertainties: list[str] = Field([], description="Ce qui manque ou reste incertain")
     clarification_question: str | None = None
     proposed_action: None = None
@@ -92,7 +92,8 @@ def versions(prompts_utilises, roles=None):
         index = version_index()
     except Exception:
         index = "indisponible"
-    return Versions(modeles=modeles.versions_modeles(*(roles or ())),
+    # roles = () : aucun modèle utilisé (voyant ou code demandé par écrit : tableau lu par le code)
+    return Versions(modeles={} if roles == () else modeles.versions_modeles(*(roles or ())),
                     prompts=prompts.versions(*prompts_utilises) if prompts_utilises else {}, index=index)
 
 
@@ -106,7 +107,7 @@ def structurer(r, mode="agent"):
             citations=[citation_de(s, e) for s, e in photo["citations"]],
             observations=photo["observations"], uncertainties=photo["uncertainties"],
             clarification_question=photo.get("clarification_question"),
-            versions=versions(photo["prompts"], ("vision", "embeddings", "ocr", "clip")))
+            versions=versions(photo["prompts"], photo.get("roles", ("vision", "embeddings", "ocr", "clip"))))
 
     reponse, sources, type_ = r.get("reponse", ""), r.get("sources") or [], r.get("type")
     incertitudes = []

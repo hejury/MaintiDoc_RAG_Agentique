@@ -1,6 +1,9 @@
 """Réponse aux questions d'un technicien de maintenance, en français, avec la page du manuel.
 
 1. Avant l'agent, le code :
+   - répond lui-même à un voyant (couleur) ou un code d'alarme demandé par écrit, comme pour une photo
+     (rag/photo.py, repondre_texte) : ligne exacte du tableau, traduction relue, source ; sans équipement
+     nommé, il demande le modèle ;
    - traduit la question en anglais (les manuels sont en anglais), avec le glossaire ;
    - demande l'équipement s'il manque et que plusieurs manuels traitent le sujet (« moteur ou pompe ? ») ;
    - refuse une question hors sujet sans appeler le modèle (pertinence : similarité et termes importants
@@ -713,20 +716,35 @@ class AgentMaintiDoc:
         if chemin_photo:
             r = photo.repondre_photo(chemin_photo, question, profil, source)
         else:
-            r = photo.reprendre(self.photos[cle], question, profil, source)
+            attente = self.photos[cle]
+            # voyant demandé par écrit : une longue phrase est une nouvelle question, pas la précision attendue
+            longue = attente.get("texte") and len(question.split()) > 8
+            r = None if longue else photo.reprendre(attente, question, profil, source)
             if r is None:                                  # nouvelle question : la photo n'attend plus rien
                 self.photos.pop(cle, None)
                 return None
+        return self._emballer(cle, r, "voyant écrit" if r["type"] == "voyant" else "photo",
+                              "" if chemin_photo else " après précision")
+
+    def _voyant_ecrit(self, cle, question, source, profil):
+        """Voyant ou code d'alarme demandé par écrit (rag/photo.py, repondre_texte) : ligne exacte du manuel,
+        traduction relue et source, sans modèle. None si la question n'en est pas une (l'agent répond)."""
+        from rag import photo
+        r = photo.repondre_texte(question, profil, source)
+        return None if r is None else self._emballer(cle, r, "voyant écrit")
+
+    def _emballer(self, cle, r, quoi, suite=""):
+        """Résultat de rag/photo.py au format de l'agent ; l'analyse est gardée si une précision est demandée."""
         analyse = r.pop("analyse")
         if r["photo"]["status"] == "needs_clarification":
             self.photos[cle] = analyse
         else:
             self.photos.pop(cle, None)
         statut = r["photo"]["status"]
-        choix = f"code : photo ({statut})" + ("" if chemin_photo else " après précision")
+        choix = f"code : {quoi} ({statut}){suite}"
         self.utilisations[choix] += 1
         return {**r, "citations": citations(r["sources"]), "figures_incertaines": False, "choix": choix,
-                "outils": ["type : photo", choix], "extrait_direct": False, "valeurs_non_verifiees": [],
+                "outils": [f"type : {r['type']}", choix], "extrait_direct": False, "valeurs_non_verifiees": [],
                 "avertissement": "", "pertinence": {}, "duree_choix": 0.0, "duree_recherche": 0.0,
                 "duree_redaction": 0.0, "duree": r.get("duree", 0.0)}
 
@@ -756,6 +774,9 @@ class AgentMaintiDoc:
                 r["duree"] = round(time.time() - debut_photo, 1)
                 return r
         question = self.reprendre(question, thread_id, profil)
+        if source != AUCUN_MANUEL and (r := self._voyant_ecrit(cle, question, source, profil)) is not None:
+            r["duree"] = round(time.time() - debut, 1)        # voyant ou code d'alarme : même recherche que la photo
+            return r
         source = source or manuel_nomme(question, profil)   # « MN403 » dans la question : ce manuel seulement
         requete_en = requete_anglaise(question)
         e = self.etat = {"question": question, "requete_en": requete_en, "source": source, "profil": profil,

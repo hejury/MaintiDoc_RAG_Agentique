@@ -259,14 +259,15 @@ def reponse_photo_html(echange):
               + " · modèles : " + html.escape(", ".join(f"{r} {v}" for r, v in (versions.get("modeles") or {}).items()))
               + " · prompts : " + html.escape(", ".join(f"{n} v{v}" for n, v in (versions.get("prompts") or {}).items()))
               + " · index : " + html.escape(str(versions.get("index", ""))) + "</p>")
-    return ('<div class="r photo">' + _rubrique("Ce que je vois", _liste(sortie["observations"]))
+    vu = "Ce que vous indiquez" if echange.get("type") == "voyant" else "Ce que je vois"
+    return ('<div class="r photo">' + _rubrique(vu, _liste(sortie["observations"]))
             + _rubrique("Ce que dit le manuel", manuel) + _rubrique("Ce qui manque", manque)
             + _volet("Détails", detail) + "</div>")
 
 
 def reponse_html(echange):
     """Bloc HTML complet d'une réponse."""
-    if echange.get("type") == "photo" and echange.get("sortie"):
+    if echange.get("type") in ("photo", "voyant") and echange.get("sortie"):
         return reponse_photo_html(echange)
     reponse, question, sources = echange["reponse"], echange["question"], echange.get("sources") or []
     type_ = echange.get("type")

@@ -20,6 +20,10 @@
 
 Une clarification garde l'analyse de la photo : la réponse de l'utilisateur (« C'est un MTR207 ») reprend la
 même conversation sans renvoyer la photo (reprendre()).
+
+Question écrite, sans photo (repondre_texte()) : un voyant (couleur) ou un code d'alarme suit la même décision
+et la même recherche exacte (étapes 5 à 7, sans OCR, vision, CLIP ni recherche hybride : le tableau est lu
+directement, filtre d'accès dans la requête). Sans équipement nommé, le code demande le modèle.
 """
 import base64
 import io
@@ -62,6 +66,12 @@ PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
 INTROUVABLE = PHRASE_VIDE + " Aucun manuel accessible ne correspond à l'équipement de la photo."
 PLAQUE = "Pouvez-vous photographier la plaque signalétique, ou m'écrire la référence qu'elle porte ?"
 TITRE_VOYANTS, TITRE_CODES = "Status Indicators", "Alarm Codes"
+# Question écrite : un voyant nommé avec sa couleur, ou un code d'alarme (« P11 », « E30 »)
+MOTS_VOYANT = re.compile(r"\b(?:voyants?|leds?|t[ée]moins?|lampes?|indicateurs?|lumineux|indicator)\b", re.IGNORECASE)
+CODE_ECRIT = re.compile(r"\b([AEP]\d{2})\b", re.IGNORECASE)
+ETATS_ECRITS = {"Flashing": re.compile(r"clignot|flash|blink|intermitt", re.IGNORECASE),
+                "Steady": re.compile(r"\bfixes?\b|steady|en continu", re.IGNORECASE)}
+MODELE = "De quel modèle d'équipement s'agit-il (référence écrite sur la plaque signalétique) ?"
 
 
 # ---------- 1. Contrôle de l'image ----------
@@ -209,7 +219,13 @@ def tableaux(profil, titre, source=None):
             f"SELECT text, metadata_ FROM data_{config.TABLE_CHUNKS} WHERE metadata_->>'type' = 'tableau' "
             f"AND text LIKE :titre AND {condition} AND (CAST(:source AS text) IS NULL OR metadata_->>'source' = :source)"),
             {"titre": f"%{titre}%", "source": source, **parametres}).all()
-    return [_resultat(t, m) for t, m in lignes]
+    # « Alarm Codes » figure aussi dans la section du tableau 4-1 (« 4 Indicators and Alarm Codes ») : on garde
+    # le tableau dont c'est le titre (« Table 4-2 Alarm Codes »)
+    return [_resultat(t, m) for t, m in lignes if est_tableau(t, titre)]
+
+
+def est_tableau(texte, titre):
+    return bool(re.search(rf"Table\s+\d+-\d+\s+{re.escape(titre)}", texte or ""))
 
 
 def ligne(tableau, premiere_cellule):
@@ -228,14 +244,15 @@ def texte_ligne(entete, cellules):
     return " · ".join(f"{e} : {c}" if e else c for e, c in zip(entete, cellules) if c)
 
 
-def sens_de_la_couleur(profil, couleur):
-    """{signification: [références]} de la couleur dans les tableaux des voyants des manuels visibles."""
+def sens_de_la_couleur(profil, couleur, titre=TITRE_VOYANTS):
+    """{signification: [références]} de la couleur (ou du code, titre=TITRE_CODES) dans les tableaux des manuels
+    visibles."""
     from rag.documents import libelle
     sens = {}
-    for t in tableaux(profil, TITRE_VOYANTS):
-        trouve = ligne(t, COULEURS[couleur])
+    for t in tableaux(profil, titre):
+        trouve = ligne(t, COULEURS.get(couleur, couleur))
         if trouve:
-            signification = trouve[1][-1]
+            signification = trouve[1][1] if titre == TITRE_CODES else trouve[1][-1]   # code : la description
             sens.setdefault(signification, [])
             if libelle(t["source"]) not in sens[signification]:
                 sens[signification].append(libelle(t["source"]))
@@ -279,8 +296,37 @@ def _couleur_demandee(texte):
     return trouvees.pop() if len(trouvees) == 1 else None
 
 
+def _etat_demande(texte):
+    """« Flashing » ou « Steady » si la question dit clignotant ou fixe (un seul des deux), sinon None."""
+    trouves = [etat for etat, motif in ETATS_ECRITS.items() if motif.search(texte or "")]
+    return trouves[0] if len(trouves) == 1 else None
+
+
+def codes_ecrits(texte):
+    return list(dict.fromkeys(c.upper() for c in CODE_ECRIT.findall(texte or "")))
+
+
+def _observations_texte(analyse, identifiee):
+    """« Ce que vous indiquez » pour une question écrite : la référence, le voyant et le code relevés par le code."""
+    question = " ".join([analyse["question"], *analyse["precisions"]])
+    obs = ["Question écrite, sans photo : le sens est lu dans le tableau du manuel, sans modèle."]
+    references = list(dict.fromkeys(r.upper() for r in REFERENCE_TEXTE.findall(question)))
+    if references and identifiee:
+        obs.append(f"Équipement nommé : {', '.join(references)}.")
+    elif not references:
+        obs.append("Aucun équipement nommé.")
+    if couleur := _couleur_demandee(question):
+        etat = _etat_demande(question)
+        obs.append(f"Voyant indiqué : {couleur}{' ' + ETAT_FR[etat.lower()] if etat else ''}.")
+    if codes := codes_ecrits(question):
+        obs.append(f"Code indiqué : {', '.join(codes)}.")
+    return obs
+
+
 def _observations(analyse, identifiee):
     """« Ce que je vois » : seulement des valeurs contrôlées, jamais le texte libre d'une étiquette."""
+    if analyse.get("texte"):
+        return _observations_texte(analyse, identifiee)
     obs = []
     vision = analyse.get("vision") or {}
     if vision.get("composant"):
@@ -321,10 +367,14 @@ def _observations(analyse, identifiee):
 
 def _resultat(analyse, status, reponse, identifiee=False, citations=(), sources=(), figures=(), incertitudes=(),
               question=None):
-    return {"reponse": reponse, "sources": list(sources), "figures": list(figures), "type": "photo",
+    texte = bool(analyse.get("texte"))
+    return {"reponse": reponse, "sources": list(sources), "figures": list(figures),
+            "type": "voyant" if texte else "photo",
             "photo": {"status": status, "observations": _observations(analyse, identifiee),
                       "uncertainties": list(incertitudes), "clarification_question": question,
-                      "citations": list(citations), "prompts": list(dict.fromkeys(analyse["prompts"]))},
+                      "citations": list(citations), "prompts": list(dict.fromkeys(analyse["prompts"])),
+                      # question écrite : aucun modèle (tableau lu directement, traduction relue)
+                      "roles": () if texte else ("vision", "embeddings", "ocr", "clip")},
             "analyse": analyse}
 
 
@@ -350,7 +400,7 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     if source:
         lues = list(dict.fromkeys(lues + [libelle(source).split(" ")[0].upper()]))
     if any(r not in visibles for r in lues):         # inexistante ou interdite : même réponse, sans la nommer
-        return _resultat(analyse, "not_found", INTROUVABLE,
+        return _resultat(analyse, "not_found", PHRASE_VIDE if analyse.get("texte") else INTROUVABLE,
                          incertitudes=["Aucun manuel accessible avec votre compte ne correspond à cet équipement."])
 
     if analyse["probleme"] in ("floue", "petite") and not lues:
@@ -385,9 +435,18 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
             explication = (f"Un voyant {couleur} n'a pas le même sens selon le modèle d'équipement ; la couleur seule "
                            "ne suffit pas. Dans vos manuels :\n" + "\n".join(lignes)
                            + (f"\n- et {reste} autre{'s' if reste > 1 else ''} sens." if reste > 0 else ""))
+        elif analyse["codes"] and analyse.get("texte"):
+            code = analyse["codes"][0]
+            sens = sens_de_la_couleur(profil, code, TITRE_CODES)
+            lignes = [f"- « {s} » : {', '.join(refs[:4])}{' …' if len(refs) > 4 else ''}"
+                      for s, refs in list(sens.items())[:4]]
+            explication = (f"Le code {code} ne suffit pas à identifier l'équipement : son sens dépend du modèle."
+                           + (" Dans vos manuels :\n" + "\n".join(lignes) if lignes else ""))
         elif analyse["codes"]:
             explication = (f"Le code {analyse['codes'][0]} ne suffit pas à identifier l'équipement : plusieurs "
                            "modèles l'utilisent.")
+        elif analyse.get("texte"):
+            explication = "L'équipement n'est pas nommé."
         else:
             explication = "Je ne peux pas identifier l'équipement sur cette photo."
         if chemin is not None:                        # CLIP : indice seulement, jamais une identification
@@ -399,7 +458,8 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
                 incertitudes.append("Figures les plus ressemblantes (CLIP, indice seulement : les panneaux de "
                                     "plusieurs modèles se ressemblent) : "
                                     + ", ".join(dict.fromkeys(libelle(f.get('source')) for f in proches)) + ".")
-        return _clarifier(analyse, explication, PLAQUE, ["Référence de l'équipement (plaque signalétique)", *incertitudes])
+        return _clarifier(analyse, explication, MODELE if analyse.get("texte") else PLAQUE,
+                          ["Référence de l'équipement (plaque signalétique)", *incertitudes])
 
     if len(lues) > 1:
         return _clarifier(analyse, f"La photo montre plusieurs références : {', '.join(lues)}.",
@@ -423,8 +483,8 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     from rag.recherche import fusion_rrf, rechercher
     indices = " ".join(x for x in (reference, COULEURS.get(couleur, ""), "indicator meaning",
                                    *(f"alarm code {c}" for c in codes)) if x)
-    trouves = rechercher(indices, k=8, source=source, autres=(f"{reference} Status Indicators Alarm Codes",),
-                         profil=profil)
+    trouves = [] if analyse.get("texte") else rechercher(     # question écrite : lecture directe des tableaux
+        indices, k=8, source=source, autres=(f"{reference} Status Indicators Alarm Codes",), profil=profil)
     figures = []
     if chemin is not None:
         try:
@@ -434,7 +494,7 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     fusion = fusion_rrf([(r.get("element_id"), r) for r in trouves], [(f.get("element_id"), f) for f in figures])
 
     def tableau(titre):
-        pris = [r for r in fusion if r.get("type") == "tableau" and titre in r.get("texte", "")]
+        pris = [r for r in fusion if r.get("type") == "tableau" and est_tableau(r.get("texte"), titre)]
         return pris[0] if pris else next(iter(tableaux(profil, titre, source)), None)   # repli : lecture directe
 
     lignes = []                                     # (extrait du manuel, en-tête, cellules de la ligne)
@@ -442,6 +502,11 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     if couleur in COULEURS and t_voyants and (l := ligne(t_voyants, COULEURS[couleur])):
         lignes.append((t_voyants, *l))
         rouge = couleur == "rouge"
+        etat, etat_manuel = _etat_demande(question), l[1][1].strip() if len(l[1]) > 1 else ""
+        if etat and etat_manuel and etat_manuel.lower() != etat.lower():
+            incertitudes.append(f"Vous indiquez un voyant {couleur} {ETAT_FR[etat.lower()]} ; le manuel "
+                                f"{libelle(source)} décrit un voyant {couleur} "
+                                f"{ETAT_FR.get(etat_manuel.lower(), etat_manuel)}.")
     else:
         rouge = False
     if (sur_le_code or rouge or not lignes) and t_codes:
@@ -449,7 +514,8 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
             if l := ligne(t_codes, code):
                 lignes.append((t_codes, *l))
             else:
-                incertitudes.append(f"Le code {code} lu sur la photo n'est pas dans le tableau des codes de {libelle(source)}.")
+                incertitudes.append(f"Le code {code} {'indiqué' if analyse.get('texte') else 'lu sur la photo'} "
+                                    f"n'est pas dans le tableau des codes de {libelle(source)}.")
 
     if not lignes:
         couleurs_manuel = [c for c, en in COULEURS.items() if t_voyants and ligne(t_voyants, en)]
@@ -527,6 +593,38 @@ def reprendre(analyse, precision, profil, source=None, clip=None):
     if analyse["probleme"] in ("floue", "petite"):
         analyse["probleme_initial"], analyse["probleme"] = analyse["probleme"], None
     return repondre(analyse, profil, source=source, chemin=None, clip=clip)
+
+
+def question_voyant(question):
+    """La question écrite porte-t-elle sur un voyant (nommé avec sa couleur, ou une couleur avec « clignotant »,
+    « fixe », « allumé ») ou sur un code d'alarme (« P11 ») ?"""
+    if codes_ecrits(question):
+        return True
+    if not COULEUR_QUESTION.search(question or ""):
+        return False
+    return bool(MOTS_VOYANT.search(question) or _etat_demande(question)
+                or re.search(r"\ballum[ée]", question, flags=re.IGNORECASE))
+
+
+def repondre_texte(question, profil, source=None):
+    """Question écrite, sans photo, sur un voyant ou un code d'alarme : même décision et même recherche exacte que
+    pour une photo (ligne du tableau, traduction relue, source), sans modèle. None si ce n'est pas une telle
+    question, ou si le manuel nommé n'a ni tableau des voyants ni tableau des codes (manuels réels) : l'agent
+    répond alors comme avant."""
+    if not question_voyant(question):
+        return None
+    debut = time.time()
+    references = list(dict.fromkeys(r.upper() for r in REFERENCE_TEXTE.findall(question)))
+    visibles = references_visibles(profil)
+    nommes = [s for r in references if r in visibles for s in visibles[r]] + ([source] if source else [])
+    if nommes and not any(tableaux(profil, titre, s) for s in nommes for titre in (TITRE_VOYANTS, TITRE_CODES)):
+        return None
+    analyse = {"question": question, "texte": True, "nettete": 0.0, "probleme": None, "references": references,
+               "codes": codes_ecrits(question), "libelles": [], "autres": [], "consigne_detectee": False,
+               "vision": None, "prompts": [], "precisions": [], "duree_analyse": 0.0}
+    r = repondre(analyse, profil, source=source)
+    r["duree"] = round(time.time() - debut, 1)
+    return r
 
 
 def repondre_photo(chemin, question, profil, source=None, vision=None, clip=None):
