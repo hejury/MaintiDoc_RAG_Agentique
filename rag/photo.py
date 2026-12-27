@@ -517,6 +517,8 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
                 incertitudes.append(f"Le code {code} {'indiqué' if analyse.get('texte') else 'lu sur la photo'} "
                                     f"n'est pas dans le tableau des codes de {libelle(source)}.")
 
+    if not lignes and codes and t_codes and couleur not in COULEURS:   # code absent du manuel de CET équipement
+        return code_absent(analyse, codes, t_codes, source, incertitudes)
     if not lignes:
         couleurs_manuel = [c for c, en in COULEURS.items() if t_voyants and ligne(t_voyants, en)]
         if couleur and couleur not in COULEURS:
@@ -534,6 +536,25 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     return _resultat(analyse, "answered", reponse, identifiee=True,
                      citations=[(s, texte_ligne(e, c)) for s, e, c in lignes],
                      sources=_uniques([s for s, _, _ in lignes]), figures=figures, incertitudes=incertitudes)
+
+
+def code_absent(analyse, codes, t_codes, source, incertitudes):
+    """« Le code P11 n'existe pas dans le manuel PMP304 », puis les codes de ce manuel avec leur source ; jamais le
+    sens que donne un autre modèle."""
+    from rag.affichage import lire_tableau
+    from rag.documents import libelle
+    from rag.recherche import citation
+    lu = lire_tableau(t_codes["texte"])
+    existants = [l for l in (lu[2] if lu else []) if l and l[0].strip()]
+    absents = ", ".join(codes)
+    reponse = (f"Le code {absents} n'existe pas dans le manuel {libelle(source)}. Codes de ce manuel "
+               f"{citation(t_codes)} :\n" + "\n".join(f"- {l[0].strip()} : {l[1].strip() if len(l) > 1 else ''}"
+                                                       for l in existants))
+    autres = [i for i in incertitudes if not i.startswith("Le code ")]
+    return _resultat(analyse, "answered", reponse, identifiee=True,
+                     citations=[(t_codes, "Codes : " + ", ".join(l[0].strip() for l in existants))],
+                     sources=[t_codes], incertitudes=[*autres, "Vérifiez le code affiché sur l'équipement et le "
+                                                               "modèle de sa plaque signalétique."])
 
 
 def _uniques(sources):
