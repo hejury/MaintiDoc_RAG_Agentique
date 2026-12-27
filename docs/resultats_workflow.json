@@ -1,0 +1,155 @@
+[
+ {
+  "utilisateur": "tech.pompes",
+  "question": "Que signifie le voyant orange clignotant de POMPE-001 ? Consulte les dernières interventions et prépare un ticket.",
+  "status": "answered",
+  "reponse": "**Voyant orange (clignotant)** [PMP301, p. 2] : Alerte de marche à sec : pression d'aspiration trop basse\n  ↳ manuel : « Dry-run warning: suction pressure too low »",
+  "citations": [
+   "PMP301_v1 p.2"
+  ],
+  "historique": "ok",
+  "interventions": 4,
+  "tickets_ouverts": [
+   "TCK-1005"
+  ],
+  "note_ticket": null,
+  "brouillon": {
+   "type": "create_ticket",
+   "status": "awaiting_approval",
+   "demande_id": "2350fd2e589e4a7f97fb4cdb573ebf49",
+   "equipment_id": "POMPE-001",
+   "title": "Voyant orange clignotant – POMPE-001",
+   "description": "Demande de l'utilisateur : « Que signifie le voyant orange clignotant de POMPE-001 ? Consulte les dernières interventions et prépare un ticket. »\nÉquipement : POMPE-001 (PMP301, Station 1, eau brute)\nObservation : Voyant indiqué : orange clignotant.\nManuel [PMP301, p. 2] : « Indicator : Orange · State : Flashing · Meaning : Dry-run warning: suction pressure too low »\nDernière intervention (2024-09-29, préventive) : « Entretien « Every year » du manuel : Measure wear ring clearance (maximum 0.3 mm). »\nTickets ouverts sur l'équipement : TCK-1005 « Débit insuffisant en fin de poste » (aucun semblable).\nBrouillon préparé par MaintiDoc à partir des faits ci-dessus ; à valider par l'utilisateur.",
+   "evidence": [
+    "[PMP301, p. 2]"
+   ]
+  },
+  "graphe": {
+   "etapes": [
+    "verifier_acces",
+    "analyser_demande",
+    "rechercher_sources",
+    "consulter_historique",
+    "verifier_preuves",
+    "repondre",
+    "preparer_ticket"
+   ],
+   "appels_modele": 0,
+   "limite_modele": 6,
+   "appels_mcp": [
+    [
+     "get_equipment_history",
+     "ok"
+    ],
+    [
+     "get_open_tickets",
+     "ok"
+    ]
+   ],
+   "limite_mcp": 3,
+   "limite_etapes": 12,
+   "duree_s": 1.6,
+   "limite_duree_s": 60.0,
+   "duree_depassee": false
+  }
+ },
+ {
+  "utilisateur": "responsable",
+  "question": "Quel est l'intervalle de graissage des roulements du MTR201 ?",
+  "status": "answered",
+  "reponse": "L'intervalle de graissage des roulements du MTR201 est de 4000 heures d'exploitation. [MTR201, p. 1] Table 2-1 Technical Data: Regreasing interval | 4000 operating hours",
+  "citations": [
+   "MTR201_v1 p.1"
+  ],
+  "historique": null,
+  "interventions": 0,
+  "tickets_ouverts": [],
+  "note_ticket": null,
+  "brouillon": null,
+  "graphe": {
+   "etapes": [
+    "verifier_acces",
+    "analyser_demande",
+    "rechercher_sources",
+    "verifier_preuves",
+    "repondre"
+   ],
+   "appels_modele": 3,
+   "limite_modele": 6,
+   "appels_mcp": [],
+   "limite_mcp": 3,
+   "limite_etapes": 12,
+   "duree_s": 104.3,
+   "limite_duree_s": 60.0,
+   "duree_depassee": true
+  }
+ },
+ {
+  "utilisateur": "tech.pompes",
+  "question": "L'alarme P11 s'affiche sur POMPE-002 : que faut-il vérifier ? Prépare un ticket.",
+  "status": "needs_clarification",
+  "reponse": "L'équipement est identifié (PMP304), mais je ne sais pas quel voyant est allumé.\n\nQuel voyant est allumé : vert, orange ou rouge ?",
+  "citations": [],
+  "historique": "ok",
+  "interventions": 3,
+  "tickets_ouverts": [
+   "TCK-1006"
+  ],
+  "note_ticket": "Brouillon non préparé : répondez d'abord à la question ci-dessus, le ticket doit reposer sur des faits vérifiés.",
+  "brouillon": null,
+  "graphe": {
+   "etapes": [
+    "verifier_acces",
+    "analyser_demande",
+    "rechercher_sources",
+    "consulter_historique",
+    "verifier_preuves",
+    "repondre"
+   ],
+   "appels_modele": 0,
+   "limite_modele": 6,
+   "appels_mcp": [
+    [
+     "get_equipment_history",
+     "ok"
+    ],
+    [
+     "get_open_tickets",
+     "ok"
+    ]
+   ],
+   "limite_mcp": 3,
+   "limite_etapes": 12,
+   "duree_s": 1.4,
+   "limite_duree_s": 60.0,
+   "duree_depassee": false
+  }
+ },
+ {
+  "utilisateur": "tech.moteurs",
+  "question": "Consulte l'historique de POMPE-001 et prépare un ticket.",
+  "status": "not_found",
+  "reponse": "Je ne trouve pas l'équipement POMPE-001 parmi ceux accessibles avec votre compte.",
+  "citations": [],
+  "historique": null,
+  "interventions": 0,
+  "tickets_ouverts": [],
+  "note_ticket": null,
+  "brouillon": null,
+  "graphe": {
+   "etapes": [
+    "verifier_acces",
+    "analyser_demande",
+    "repondre"
+   ],
+   "appels_modele": 0,
+   "limite_modele": 6,
+   "appels_mcp": [],
+   "limite_mcp": 3,
+   "limite_etapes": 12,
+   "duree_s": 0.1,
+   "limite_duree_s": 60.0,
+   "duree_depassee": false
+  }
+ }
+]

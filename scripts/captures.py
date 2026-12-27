@@ -4,7 +4,8 @@ Lancer :  uv run python scripts/captures.py          (toutes les captures)
           uv run python scripts/captures.py 09       (seulement celles dont le numéro est donné)
           (une fois : uv run playwright install chromium)
 
-Le script démarre l'API sur le port 8000 et l'application sur le port 8502 (sauf si elles tournent déjà),
+Le script démarre l'API sur le port 8000, le serveur MCP de démonstration sur le port 8765 et l'application sur le
+port 8502 (sauf s'ils tournent déjà),
 se connecte avec les comptes de démonstration (mots de passe lus dans les variables MAINTIDOC_MDP_* ou .env,
 jamais affichés ni saisis avant une capture), pose de vraies questions à l'agent, attend la fin réelle de
 chaque réponse (jusqu'à 10 minutes), puis enregistre :
@@ -22,13 +23,15 @@ chaque réponse (jusqu'à 10 minutes), puis enregistre :
   docs/captures/14_photo_reponse.png      question avec photo (simulée) : réponse sourcée
   docs/captures/15_photo_clarification.png photo des voyants seuls (simulée) : question de clarification
   docs/captures/16_voyant_texte.png       question écrite sur un voyant, sans photo (technicien pompes)
+  docs/captures/17_workflow_brouillon.png voyant de POMPE-001, historique MCP et brouillon de ticket en attente
 Les captures 04 à 09 sont faites avec le compte responsable (tous les documents).
-Il arrête à la fin l'API et l'application qu'il a démarrées.
+Il arrête à la fin l'API, le serveur MCP et l'application qu'il a démarrés.
 """
 import os
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -48,6 +51,9 @@ QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersi
 QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
 QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
 QUESTION_PROFILS = "Quel est l'intervalle de regraissage du moteur MTR207 ?"
+QUESTION_WORKFLOW = ("Que signifie le voyant orange clignotant de POMPE-001 ? Consulte les dernières interventions "
+                     "et prépare un ticket.")
+URL_MCP = f"http://127.0.0.1:{os.getenv('MAINTIDOC_MCP_PORT', '8765')}/mcp"
 QUESTION_VOYANT = "Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ?"
 PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
 FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
@@ -82,6 +88,31 @@ def demarrer_api():
         time.sleep(1)
     processus.terminate()
     raise RuntimeError("L'API n'a pas démarré sur le port 8000")
+
+
+def mcp_pret():
+    try:
+        urllib.request.urlopen(URL_MCP, timeout=2)
+    except urllib.error.HTTPError:          # 401 sans jeton : le serveur répond
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def demarrer_mcp():
+    if mcp_pret():
+        return None
+    processus = subprocess.Popen([sys.executable, "-m", "mcp_maintenance"], cwd=RACINE,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        if mcp_pret():
+            return processus
+        if processus.poll() is not None:
+            raise RuntimeError("Le serveur MCP n'a pas démarré : vérifiez MAINTIDOC_APPROVAL_SECRET")
+        time.sleep(1)
+    processus.terminate()
+    raise RuntimeError("Le serveur MCP n'a pas démarré")
 
 
 def demarrer_application():
@@ -155,6 +186,7 @@ def main(voulues=()):
 
     load_dotenv(RACINE / ".env")
     api = demarrer_api()
+    mcp = demarrer_mcp() if voulu("17") else None
     processus = demarrer_application()
     try:
         with sync_playwright() as p:
@@ -191,9 +223,11 @@ def main(voulues=()):
                 capture_15(page)
             if voulu("16"):
                 capture_16(page)
+            if voulu("17"):
+                capture_17(page)
             navigateur.close()
     finally:
-        for demarre in (processus, api):     # n'arrêter que ce que ce script a démarré
+        for demarre in (processus, mcp, api):     # n'arrêter que ce que ce script a démarré
             if demarre:
                 demarre.terminate()
                 demarre.wait(timeout=30)
@@ -229,7 +263,7 @@ def capture_05(page):
 
 def capture_06(page):
     print("06 : recherche par image")
-    page.set_viewport_size({"width": 1440, "height": 1500})    # les autres figures en entier
+    page.set_viewport_size({"width": 1440, "height": 1900})    # les autres figures en entier
     page.get_by_role("button", name="Recherche par image").click()
     attendre_application(page)
     page.locator("input[type='file']").first.set_input_files(PHOTO)
@@ -350,6 +384,17 @@ def capture_16(page):
     poser(page, QUESTION_VOYANT, 1)
     montrer(page, ".st-key-chat .q")
     page.screenshot(path=DOSSIER / "16_voyant_texte.png")
+
+
+def capture_17(page):
+    print("17 : workflow LangGraph, historique MCP et brouillon de ticket en attente de validation")
+    page.set_viewport_size({"width": 1440, "height": 1900})
+    if page.locator(".st-key-panneau").count():
+        se_deconnecter(page)
+    se_connecter(page, "tech.pompes")
+    poser(page, QUESTION_WORKFLOW, 1)
+    montrer(page, ".st-key-chat .q")
+    page.screenshot(path=DOSSIER / "17_workflow_brouillon.png")
 
 
 if __name__ == "__main__":
