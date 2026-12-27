@@ -727,6 +727,22 @@ Détail, tests et essai manuel : [docs/bot_telegram.md](docs/bot_telegram.md).
 - **Tests** : faux Telegram à la place de la seule couche HTTP de python-telegram-bot, vraie API, vrai serveur MCP,
   nombre de tickets vérifié en base ; liaison depuis Streamlit testée avec Playwright.
 
+### Essai réel et temps de réponse
+
+L'essai réel depuis un téléphone a réussi (liaison, accès interdit, brouillon, ticket), avec deux défauts : 166,8 s
+puis 89,1 s pour deux valeurs justes du tableau de PMP301, et un extrait qui ne montrait pas 90 °C. Mesure par étape
+(`scripts/mesure_etapes.py`) : à froid, 86,7 s, dont 32,9 s de chargement du reranker, 9,5 s de chargement du modèle et
+trois appels au modèle (traduction 14,6 s, choix de l'outil 10,8 s, rédaction 21,8 s, surtout la lecture de 1 501
+tokens de contexte). La cause est donc le modèle sur CPU et le premier chargement, pas la recherche (moins de 6 s).
+
+Corrections : valeur d'un paramètre lue dans le tableau du manuel nommé quand une seule ligne et une seule valeur
+correspondent (`rag/valeurs.py`, sans modèle ni règle propre à une question) ; extrait qui contient la valeur citée,
+sinon mention « non vérifiée » ; titre de tableau retiré de la fin des réponses ; modèles préchargés au démarrage de
+l'API et gardés en mémoire. Les deux questions répondent en 0,3 s et 0,1 s. Banc de 42 questions : verdicts 27 / 10 / 5
+→ 28 / 9 / 5 (juste / partiel / faux), médiane 45,3 s → 28,8 s, réponses au-delà de 60 s 15 → 9 (36 % → 21 %). Les 9
+dépassements restants sont des réponses rédigées par le modèle (jusqu'à 113 s) ; réduire le contexte ou la sortie n'a
+pas été essayé.
+
 ## 14. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais

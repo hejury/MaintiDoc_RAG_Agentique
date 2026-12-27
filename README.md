@@ -177,7 +177,7 @@ serveur MCP, les réponses des manuels restent disponibles (« Historique indisp
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 317 tests, environ 5 min, aucun appel au modèle de rédaction (reranker désactivé)
+uv run pytest -m "not modele"              # tests rapides : 342 tests, environ 5 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 

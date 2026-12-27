@@ -193,6 +193,44 @@ Les quatre services lancés (section 2), le compte `tech.pompes` :
 6. Dans Streamlit, Paramètres → **« Délier Telegram »** ; dans Telegram, poser une question. Attendu : « Votre compte
    Telegram n'est pas relié ». (Pour nettoyer : supprimer dans la base le ticket créé à l'étape 4.)
 
+### Essai réel (27 décembre 2026)
+
+Essai fait depuis un téléphone avec le compte `tech.pompes` : liaison, accès interdit, question, brouillon et ticket
+ont fonctionné comme attendu. Le ticket créé pendant l'essai (TCK-1015) a ensuite été retiré de la base de
+démonstration ; les 12 autres tickets sont inchangés. Deux défauts ont été relevés puis corrigés :
+
+| Question | Avant | Après |
+|---|---|---|
+| « Quelle est la pression maximale de la pompe PMP301 ? » | 10 bar, juste, 166,8 s dans Telegram (premier appel) | 0,3 s, aucun modèle |
+| « Quelle est la température maximale du fluide de la pompe PMP301 ? » | 90 °C, juste, 89,1 s, extrait sans 90 °C | 0,1 s, aucun modèle |
+
+Temps de chaque étape mesurés avec `scripts/mesure_etapes.py` (l'essai dans Telegram ajoute l'attente et le
+réseau) : 86,7 s à froid pour la première question, dont 32,9 s de chargement du reranker, 9,5 s de chargement du
+modèle et trois appels au modèle (traduction 14,6 s, choix de l'outil 10,8 s, rédaction 21,8 s, dont 17,2 s à lire
+1 501 tokens de contexte) ; 49,3 s pour la seconde, modèles déjà chargés, dont 24,7 s de rédaction. Cause : les appels
+au modèle de 2 B sur CPU (lecture du contexte à environ 70 tokens/s) et, au premier appel, le chargement des modèles.
+
+Corrections (mêmes réponses dans Streamlit et Telegram, le bot affichant le bloc HTML de l'API) :
+
+- **Valeur lue dans le tableau** (`rag/valeurs.py`) : si la question nomme un modèle précis et qu'une seule ligne
+  d'un tableau de son manuel correspond au paramètre (glossaire français-anglais, racines anglaises de PostgreSQL)
+  avec une seule valeur, cette ligne est la réponse, écrite par le code. Plusieurs lignes (« débit » : nominal ou
+  minimal) ou plusieurs conditions (« 230 V triangle / 400 V étoile »), mot inconnu ou paramètre absent : chemin
+  habituel. Les tableaux sont lus avec la condition d'accès du profil dans la requête SQL.
+- **Extrait** : celui qui contient chaque valeur de la réponse ; pour un tableau, titre, en-têtes et ligne utile.
+  Si aucun extrait consulté ne contient la valeur, l'affichage indique qu'elle n'est pas vérifiée. Le titre de
+  tableau collé à la fin d'une réponse (« 10 bar. Table 2-1 Technical Data ») est retiré.
+- **Modèles préchargés** au démarrage de l'API, gardés 30 min en mémoire, vecteurs de requête réutilisés.
+
+Banc de 42 questions (`scripts/banc_temps.py`, mêmes questions qu'aux étapes précédentes, un seul passage) :
+
+| | Avant | Après |
+|---|---|---|
+| Verdicts (juste / partiel / faux) | 27 / 10 / 5 | 28 / 9 / 5 |
+| Durée totale | 2 025 s | 1 563 s (+ 37 s de préchargement au démarrage) |
+| Médiane | 45,3 s | 28,8 s |
+| Réponses au-delà de 60 s | 15 / 42 (36 %) | 9 / 42 (21 %) |
+
 ## 10. Limites
 
 - **Messages chez Telegram** : questions, réponses, photos et brouillons passent par ses serveurs et y restent
@@ -204,6 +242,8 @@ Les quatre services lancés (section 2), le compte `tech.pompes` :
 - **Conversations de l'API en mémoire** : après un redémarrage de l'API, le bot recommence une conversation (une
   clarification en cours est perdue) ; les brouillons, eux, sont dans l'état durable du graphe.
 - **Figures** : seule la figure principale est envoyée ; les autres figures proches restent dans Streamlit.
-- **Réponses lentes** : une réponse rédigée par le modèle peut dépasser une minute sur ce PC ; l'indicateur d'attente
-  reste affiché, sans délai propre au bot (330 s, comme Streamlit).
+- **Réponses lentes** : une réponse rédigée par le modèle dépasse encore une minute 9 fois sur 42 (jusqu'à 113 s) ;
+  l'indicateur d'attente reste affiché, sans délai propre au bot (330 s, comme Streamlit). Seules les valeurs lues
+  directement dans un tableau (3 questions sur 42 du banc) échappent au modèle. Un contexte plus court ou une
+  sortie plus courte n'ont pas été essayés.
 - **Données de maintenance fictives** (étape 3) : historique et tickets sont des données de démonstration.
