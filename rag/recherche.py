@@ -90,7 +90,7 @@ def _proches(table, vecteur, k, profil, type_=None, source=None):
 
 
 def _vectorielle(requete, k, type_=None, source=None, profil=None):
-    vecteur = modeles.embeddings_texte().get_query_embedding(requete)
+    vecteur = modeles.embedding_requete(requete)
     return [(node_id, _resultat(texte, meta))
             for node_id, texte, meta, _ in _proches(config.TABLE_CHUNKS, vecteur, k, profil, type_, source)]
 
@@ -164,7 +164,7 @@ def similarite_max(requetes, source=None, k=3, profil=None):
     meilleure = 0.0
     for requete in requetes:
         if requete and requete.strip():
-            vecteur = modeles.embeddings_texte().get_query_embedding(enrichir(requete))
+            vecteur = modeles.embedding_requete(enrichir(requete))
             meilleure = max([meilleure] + [float(s or 0.0) for *_, s in
                                            _proches(config.TABLE_CHUNKS, vecteur, k, profil, source=source)])
     return meilleure

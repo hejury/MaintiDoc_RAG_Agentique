@@ -142,6 +142,20 @@ def creer_app(reglages=None, assistant=None):
                               "Connectez-vous avec POST /auth/login, puis « Authorize » avec le jeton reçu.")
     app.state.reglages, app.state.assistant, app.state.generation = reglages, assistant, generation
 
+    # ---------- Préchauffage : modèles chargés au démarrage, pas à la première question ----------
+    def prechauffer():
+        debut = time.time()
+        try:
+            durees = assistant.prechauffer()
+        except Exception as erreur:              # l'API répond quand même : la première question chargera
+            journal.warning("Préchauffage en échec : %s", type(erreur).__name__)
+            return
+        journal.info("Préchauffage des modèles en %.1f s : %s", time.time() - debut, durees)
+
+    if hasattr(assistant, "prechauffer"):
+        app.router.on_startup.append(
+            lambda: threading.Thread(target=prechauffer, name="prechauffage", daemon=True).start())
+
     # ---------- Journal et erreurs : jamais de question, de photo ni de détail interne ----------
     @app.middleware("http")
     async def journaliser(request: Request, suivant):

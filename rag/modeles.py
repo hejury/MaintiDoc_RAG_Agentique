@@ -11,12 +11,16 @@ from PIL import Image
 from rag import config, prompts
 
 
+NUM_CTX_TEXTE = 4096
+
+
 @lru_cache
 def llm(temperature=0.0):
     """Modèle texte qui rédige les réponses (OLLAMA_LLM_TEXTE dans .env). Température 0 : réponses
     factuelles et reproductibles. Contexte de 4096 tokens : assez pour 5 extraits réduits, et moins de mémoire."""
     return ChatOllama(model=config.LLM_TEXTE, base_url=config.OLLAMA_URL, temperature=temperature,
-                      num_ctx=4096, num_predict=500, repeat_penalty=1.15)  # évite les phrases répétées
+                      num_ctx=NUM_CTX_TEXTE, num_predict=500, repeat_penalty=1.15,  # évite les phrases répétées
+                      keep_alive=config.OLLAMA_KEEP_ALIVE)
 
 
 @lru_cache
@@ -35,7 +39,50 @@ def embeddings_texte():
     indexés et « search_query: » devant les questions. Sans eux, la recherche est moins précise.
     Changer ces préfixes impose de réindexer."""
     return OllamaEmbedding(model_name=config.EMBED, base_url=config.OLLAMA_URL,
-                           text_instruction="search_document:", query_instruction="search_query:")
+                           text_instruction="search_document:", query_instruction="search_query:",
+                           keep_alive=config.OLLAMA_KEEP_ALIVE)
+
+
+@lru_cache(maxsize=512)
+def _embedding_requete(texte):
+    return tuple(embeddings_texte().get_query_embedding(texte))
+
+
+def embedding_requete(texte):
+    """Vecteur d'une question : gardé en mémoire, car la même formulation est cherchée plusieurs fois par
+    question (pertinence, outil de l'agent, figures)."""
+    return list(_embedding_requete(texte))
+
+
+def prechauffer():
+    """Charger d'avance ce qu'une question utilise (appelé au démarrage de l'API) : le modèle qui rédige, avec
+    le même contexte que ses appels (sinon Ollama le recharge), les embeddings et le reranker.
+    Renvoie {étape: secondes} ; une étape en échec est notée sans arrêter les autres."""
+    import json
+    import time
+    import urllib.request
+    durees = {}
+
+    def etape(nom, action):
+        debut = time.perf_counter()
+        try:
+            action()
+            durees[nom] = round(time.perf_counter() - debut, 1)
+        except Exception as erreur:                          # Ollama absent, modèle manquant…
+            durees[nom] = f"échec ({type(erreur).__name__})"
+
+    def charger_llm():
+        corps = {"model": config.LLM_TEXTE, "prompt": "", "keep_alive": config.OLLAMA_KEEP_ALIVE,
+                 "options": {"num_ctx": NUM_CTX_TEXTE}}
+        requete = urllib.request.Request(f"{config.OLLAMA_URL}/api/generate", data=json.dumps(corps).encode(),
+                                         headers={"Content-Type": "application/json"}, method="POST")
+        urllib.request.urlopen(requete, timeout=300).read()
+
+    from rag import reranker
+    etape("redaction", charger_llm)
+    etape("embeddings", lambda: embeddings_texte().get_query_embedding("pump"))
+    etape("reranker", lambda: reranker.reclasser("pump pressure", [{"texte": "Maximum pressure 10 bar"}, {"texte": "Grease the bearings"}]))
+    return durees
 
 
 def decharger_ollama():

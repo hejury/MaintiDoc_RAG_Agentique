@@ -77,6 +77,16 @@ class Assistant:
             return False
 
     @staticmethod
+    def prechauffer():
+        """Modèle de rédaction, embeddings et reranker chargés en arrière-plan au démarrage de l'API
+        (MAINTIDOC_PRECHAUFFER=0 pour s'en passer, par exemple sur un PC où la mémoire manque)."""
+        import os
+        if os.getenv("MAINTIDOC_PRECHAUFFER", "1") == "0":
+            return {}
+        from rag import modeles
+        return modeles.prechauffer()
+
+    @staticmethod
     def modeles():
         return {"redaction": config.LLM_TEXTE, "vision": config.LLM, "embeddings": config.EMBED,
                 "traduction": "opus-mt-en-fr", "base": "PGVector"}
