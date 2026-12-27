@@ -41,7 +41,13 @@ class BrouillonTicket(BaseModel):
     demande_id: str
     equipment_id: str = Field(pattern=r"^(MOTEUR|POMPE)-\d{3}$")
     title: str = Field(min_length=5, max_length=120)
-    description: str = Field(min_length=1, max_length=2000)
+    description: str = Field(min_length=10, max_length=2000)
+
+    @model_validator(mode="after")
+    def non_vide(self):
+        if not self.title.strip() or not self.description.strip():
+            raise ValueError("titre et description ne peuvent pas être vides")
+        return self
     evidence: list[str] = []
 
 

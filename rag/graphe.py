@@ -20,8 +20,10 @@
 - Le texte des manuels, des photos et des réponses MCP est une donnée : les réponses MCP ne sont jamais données au
   modèle ; elles sont affichées échappées et citées dans le brouillon.
 """
+import hashlib
 import json
 import operator
+import threading
 import os
 import re
 import time
@@ -73,6 +75,7 @@ class Etat(TypedDict, total=False):
     note_ticket: str | None
     decision: str | None
     ticket: dict | None
+    approbation: dict | None            # clé (approval_id), empreinte approuvée, statut ; jamais le jeton
     etapes: Annotated[list[str], operator.add]
 
 
@@ -322,25 +325,50 @@ def preparer_ticket(etat: Etat, runtime: Runtime[Contexte]):
     return {"brouillon": brouillon, "etapes": ["preparer_ticket"]}
 
 
+def empreinte_brouillon(b):
+    """Empreinte du contenu affiché (équipement, titre, description exacts) : l'approbation porte sur elle."""
+    contenu = [b.get("equipment_id"), b.get("title"), b.get("description")] if b else None
+    return hashlib.sha256(json.dumps(contenu, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
 def attendre_approbation(etat: Etat, runtime: Runtime[Contexte]):
-    """Pause durable (interrupt) : le brouillon attend la décision de son auteur (tâche suivante : l'interface)."""
-    decision = interrupt({"type": "approbation_ticket", "brouillon": etat["brouillon"]})
+    """Pause durable (interrupt) : le brouillon attend la décision de son auteur. Une approbation ne vaut que pour
+    l'empreinte du contenu qu'il a vu : si le brouillon a changé, elle est ignorée et la pause reprend."""
+    decision = interrupt({"type": "approbation_ticket", "brouillon": etat["brouillon"],
+                          "empreinte": empreinte_brouillon(etat["brouillon"])})
     choix = decision.get("decision") if isinstance(decision, dict) else None
-    return {"decision": choix if choix in ("approuve", "refuse") else "refuse", "etapes": ["attendre_approbation"]}
+    if choix == "approuve" and decision.get("empreinte") != empreinte_brouillon(etat["brouillon"]):
+        choix = "perimee"
+    return {"decision": choix if choix in ("approuve", "refuse", "perimee") else "refuse",
+            "etapes": ["attendre_approbation"]}
 
 
 def creer_ticket(etat: Etat, runtime: Runtime[Contexte]):
-    """Création par MCP, seulement avec le jeton d'approbation de l'API (contexte, jamais dans l'état)."""
-    b, ctx = etat["brouillon"], runtime.context
+    """Création par MCP avec le jeton d'approbation de l'API (contexte, jamais dans l'état). La clé de
+    l'approbation (approval_id) est enregistrée AVANT l'appel : après un serveur arrêté ou une réponse perdue, le
+    nouvel essai renvoie la même clé, et le serveur rend le ticket déjà créé au lieu d'un doublon."""
+    b, ctx, approbation = etat["brouillon"], runtime.context, dict(etat.get("approbation") or {})
     if not ctx.jeton_approbation:
-        return {"ticket": {"statut": "non créé", "message": "Approbation absente."}, "etapes": ["creer_ticket"]}
+        return {"ticket": {"statut": "non créé", "raison": "approbation", "message": "Approbation absente."},
+                "etapes": ["creer_ticket"]}
     try:
         t = ctx.client.appeler("create_ticket", equipment_id=b["equipment_id"], title=b["title"],
                                description=b["description"], approval_token=ctx.jeton_approbation)
-        ticket = {"statut": "créé", "ticket_id": t.get("ticket_id"), "deja_cree": t.get("deja_cree")}
-    except (McpIndisponible, McpRefus, LimiteMcp) as erreur:
-        ticket = {"statut": "non créé", "message": str(erreur) or type(erreur).__name__}
-    return {"ticket": ticket, "etapes": ["creer_ticket"]}
+        ticket = {"statut": "créé", "ticket_id": t.get("ticket_id"), "deja_cree": bool(t.get("deja_cree")),
+                  "equipment_id": b["equipment_id"]}
+        approbation["statut"] = "terminee"
+    except McpIndisponible:                          # arrêté, ou réponse perdue : peut-être créé, jamais affirmé
+        ticket = {"statut": "incertain", "raison": "indisponible",
+                  "message": "Le serveur de maintenance n'a pas confirmé la création."}
+        approbation["statut"] = "incertain"
+    except McpRefus as refus:
+        raison = "acces" if str(refus) == "Équipement introuvable." else "approbation"
+        ticket = {"statut": "non créé", "raison": raison, "message": str(refus)}
+        approbation["statut"] = "refusee"
+    except LimiteMcp:
+        ticket = {"statut": "non créé", "raison": "limite", "message": f"Limite de {LIMITE_MCP} appels MCP atteinte."}
+        approbation["statut"] = "refusee"
+    return {"ticket": ticket, "approbation": approbation, "etapes": ["creer_ticket"]}
 
 
 # ---------- Transitions (code) ----------
@@ -376,7 +404,15 @@ def apres_brouillon(etat):
 
 
 def apres_approbation(etat):
-    return "creer_ticket" if etat.get("decision") == "approuve" else END
+    decision = etat.get("decision")
+    if decision == "perimee":
+        return "attendre_approbation"              # brouillon changé : nouvelle validation demandée
+    return "creer_ticket" if decision == "approuve" else END
+
+
+def apres_creation(etat):
+    """Créé : fin. Non créé ou incertain : le brouillon reste en attente (nouvel essai avec la même clé)."""
+    return END if (etat.get("ticket") or {}).get("statut") == "créé" else "attendre_approbation"
 
 
 def construire(checkpointer=None):
@@ -396,8 +432,9 @@ def construire(checkpointer=None):
     g.add_edge("verifier_preuves", "repondre")
     g.add_conditional_edges("repondre", apres_reponse, ["preparer_ticket", END])
     g.add_conditional_edges("preparer_ticket", apres_brouillon, ["attendre_approbation", END])
-    g.add_conditional_edges("attendre_approbation", apres_approbation, ["creer_ticket", END])
-    g.add_edge("creer_ticket", END)
+    g.add_conditional_edges("attendre_approbation", apres_approbation,
+                            ["creer_ticket", "attendre_approbation", END])
+    g.add_conditional_edges("creer_ticket", apres_creation, ["attendre_approbation", END])
     return g.compile(checkpointer=checkpointer)
 
 
@@ -433,6 +470,7 @@ class Workflow:
     def __init__(self, checkpointer, annuaire=None, url_mcp=None):
         self.checkpointer, self.graphe = checkpointer, construire(checkpointer)
         self.url_mcp = url_mcp
+        self._verrous, self._verrous_lock = {}, threading.Lock()
         if annuaire is None:
             from mcp_maintenance.base import Base
             annuaire = Base(os.getenv("MAINTIDOC_MCP_SCHEMA", "maintenance"))
@@ -466,28 +504,148 @@ class Workflow:
         r["duree"] = round(duree, 1)
         return r
 
+    # ---------- Brouillons : lecture, modification, approbation, refus (seul l'auteur) ----------
+    def _fil(self, auteur, demande_id):
+        """Fil du brouillon de CET auteur, ou None (autre utilisateur ou inexistant : la même réponse)."""
+        if not isinstance(demande_id, str) or not re.fullmatch(r"[0-9a-f]{32}", demande_id):
+            return None
+        for c in self.checkpointer.list(None, filter={"auteur": auteur, "demande_id": demande_id}, limit=1):
+            fil = c.config["configurable"]["thread_id"]
+            if fil.startswith(f"{auteur}::") and fil.endswith(f"::{demande_id}"):
+                return fil
+        return None
+
+    def _verrou(self, fil):
+        with self._verrous_lock:
+            return self._verrous.setdefault(fil, threading.Lock())
+
+    @staticmethod
+    def _statut(etat):
+        v = etat.values
+        if (v.get("ticket") or {}).get("statut") == "créé":
+            return "cree"
+        if "attendre_approbation" in (etat.next or ()) and v.get("brouillon"):
+            return "en_attente"
+        return "refuse" if v.get("decision") == "refuse" else "clos"
+
+    def _vue(self, fil):
+        etat = self.graphe.get_state({"configurable": {"thread_id": fil}})
+        v = etat.values
+        if not v.get("brouillon"):
+            return None
+        approbation = v.get("approbation") or {}
+        return {"demande_id": fil.rsplit("::", 1)[-1], "conversation": v.get("conversation"),
+                "question": v.get("question"), "statut": self._statut(etat), "brouillon": v["brouillon"],
+                "empreinte": empreinte_brouillon(v["brouillon"]), "ticket": v.get("ticket"),
+                "creation_non_confirmee": approbation.get("statut") in ("en_cours", "incertain")}
+
+    def brouillon(self, auteur, demande_id):
+        fil = self._fil(auteur, demande_id)
+        return self._vue(fil) if fil else None
+
     def brouillons_en_attente(self, auteur):
         """Brouillons en attente d'approbation de CET auteur (lus dans l'état durable, après un redémarrage aussi)."""
-        fils, sortie = [], []
+        fils = []
         for c in self.checkpointer.list(None, filter={"auteur": auteur}):
             fil = c.config["configurable"]["thread_id"]
             if fil.startswith(f"{auteur}::") and fil not in fils:
                 fils.append(fil)
-        for fil in fils:
-            etat = self.graphe.get_state({"configurable": {"thread_id": fil}})
-            if etat.interrupts and etat.values.get("auteur") == auteur and etat.values.get("brouillon"):
-                sortie.append({"demande_id": fil.rsplit("::", 1)[-1], "conversation": etat.values["conversation"],
-                               "question": etat.values["question"], "brouillon": etat.values["brouillon"]})
-        return sortie
+        vues = [self._vue(fil) for fil in fils]
+        return [v for v in vues if v and v["statut"] == "en_attente"]
 
-    def decider(self, auteur, conversation, demande_id, decision, agent=None, jeton=None, jeton_approbation=None):
-        """Reprise après la décision de l'auteur (utilisée à la tâche suivante par l'interface)."""
-        config = {"configurable": {"thread_id": f"{auteur}::{conversation}::{demande_id}"},
-                  "recursion_limit": LIMITE_ETAPES}
-        etat = self.graphe.get_state(config)
-        if not etat.interrupts or etat.values.get("auteur") != auteur:
-            return None
-        contexte = Contexte(agent=agent, jeton=jeton, client=ClientMCP(jeton, url=self.url_mcp, limite=LIMITE_MCP),
-                            annuaire=self.annuaire, jeton_approbation=jeton_approbation)
-        final = self.graphe.invoke(Command(resume={"decision": decision}), config, context=contexte)
-        return {"decision": final.get("decision"), "ticket": final.get("ticket")}
+    def _ouvrir(self, auteur, demande_id, empreinte=None):
+        """(fil, vue) d'un brouillon en attente de cet auteur ; sinon BrouillonIntrouvable ou BrouillonConflit."""
+        fil = self._fil(auteur, demande_id)
+        vue = self._vue(fil) if fil else None
+        if vue is None:
+            raise BrouillonIntrouvable()
+        if vue["statut"] != "en_attente":
+            raise BrouillonConflit(MESSAGES_STATUT[vue["statut"]], vue)
+        if empreinte is not None and empreinte != vue["empreinte"]:
+            raise BrouillonConflit("Le brouillon a changé depuis son affichage : vérifiez le nouveau contenu et "
+                                   "validez de nouveau.", vue)
+        return fil, vue
+
+    def modifier(self, auteur, demande_id, empreinte, titre, description):
+        """Nouveau titre et nouvelle description : toute approbation précédente est annulée."""
+        from rag.sortie import BrouillonTicket
+        fil = self._fil(auteur, demande_id) or ""
+        with self._verrou(fil):
+            fil, vue = self._ouvrir(auteur, demande_id, empreinte)
+            if vue["creation_non_confirmee"]:
+                raise BrouillonConflit(NON_CONFIRMEE, vue)
+            titre, description = texte_saisi(titre), texte_saisi(description)
+            nouveau = {**vue["brouillon"], "title": titre, "description": description}
+            BrouillonTicket(demande_id=demande_id, equipment_id=nouveau["equipment_id"], title=titre,
+                            description=description)                   # mêmes limites que le serveur MCP
+            self.graphe.update_state({"configurable": {"thread_id": fil}},
+                                     {"brouillon": nouveau, "approbation": None, "decision": None, "ticket": None},
+                                     as_node="preparer_ticket")
+            return self._vue(fil)
+
+    def refuser(self, auteur, demande_id):
+        """Aucun ticket ; le brouillon est clos."""
+        fil = self._fil(auteur, demande_id) or ""
+        with self._verrou(fil):
+            fil, vue = self._ouvrir(auteur, demande_id)
+            if vue["creation_non_confirmee"]:
+                raise BrouillonConflit(NON_CONFIRMEE, vue)
+            self.graphe.invoke(Command(resume={"decision": "refuse"}),
+                               {"configurable": {"thread_id": fil}, "recursion_limit": LIMITE_ETAPES},
+                               context=Contexte(annuaire=self.annuaire))
+            return self._vue(fil)
+
+    def approuver(self, auteur, profil, demande_id, empreinte, jeton, fabriquer_jeton):
+        """Approbation de l'auteur pour le contenu d'empreinte donnée. fabriquer_jeton(cle, brouillon) : jeton
+        d'approbation créé par l'API (secret côté API), passé au graphe dans le contexte seulement. Un brouillon
+        déjà transformé en ticket renvoie ce ticket (double clic, deux onglets) : jamais un second ticket."""
+        fil = self._fil(auteur, demande_id) or ""
+        with self._verrou(fil):
+            vue = self._vue(fil) if fil else None
+            if vue is not None and vue["statut"] == "cree":
+                return {**vue, "deja_traite": True}
+            fil, vue = self._ouvrir(auteur, demande_id, empreinte)
+            b = vue["brouillon"]
+            if not self.annuaire.annuaire(profil, equipment_id=b["equipment_id"]):
+                raise AccesRetire()                     # droits retirés depuis la préparation du brouillon
+            etat = self.graphe.get_state({"configurable": {"thread_id": fil}}).values
+            precedente = etat.get("approbation") or {}
+            cle = precedente.get("cle") if precedente.get("empreinte") == empreinte else None
+            cle = cle or uuid.uuid4().hex               # même contenu : même clé (nouvel essai sans doublon)
+            config = {"configurable": {"thread_id": fil}, "recursion_limit": LIMITE_ETAPES}
+            self.graphe.update_state(config, {"approbation": {"cle": cle, "empreinte": empreinte,
+                                                              "statut": "en_cours"}},
+                                     as_node="preparer_ticket")    # clé enregistrée AVANT l'appel MCP
+            contexte = Contexte(jeton=jeton, client=ClientMCP(jeton, url=self.url_mcp, limite=LIMITE_MCP),
+                                annuaire=self.annuaire, jeton_approbation=fabriquer_jeton(cle, b))
+            self.graphe.invoke(Command(resume={"decision": "approuve", "empreinte": empreinte}), config,
+                               context=contexte)
+            return {**self._vue(fil), "deja_traite": False}
+
+
+class BrouillonIntrouvable(Exception):
+    """Inexistant ou d'un autre utilisateur : la même réponse."""
+
+
+class BrouillonConflit(Exception):
+    def __init__(self, message, vue=None):
+        super().__init__(message)
+        self.vue = vue
+
+
+class AccesRetire(Exception):
+    """L'utilisateur n'a plus accès à l'équipement du brouillon."""
+
+
+NON_CONFIRMEE = ("Une création de ticket n'a pas été confirmée par le serveur de maintenance : approuvez de nouveau "
+                 "pour vérifier son résultat (même clé, aucun doublon) avant de modifier ou refuser.")
+MESSAGES_STATUT = {"cree": "Ce brouillon a déjà donné un ticket.", "refuse": "Ce brouillon a été refusé.",
+                   "clos": "Ce brouillon est clos."}
+
+
+def texte_saisi(texte):
+    """Texte saisi dans l'interface : fins de ligne normalisées (\\r\\n → \\n), rien d'autre de modifié."""
+    texte = (texte or "").replace("\r\n", "\n").replace("\r", "\n")
+    if any(unicodedata.category(c) == "Cc" and c not in "\n\t" for c in texte):
+        raise ValueError("caractères de contrôle refusés")
+    return texte

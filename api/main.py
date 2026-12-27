@@ -357,6 +357,7 @@ def creer_app(reglages=None, assistant=None):
 
     def reponse_publique(question, conversation, r, mode):
         from rag.affichage import reponse_html
+        from rag.graphe import empreinte_brouillon
         from rag.sortie import structurer
         sortie = structurer(r, mode)                         # validée par Pydantic (rag/sortie.py)
         html = reponse_html({"question": question, **r, "sortie": sortie.model_dump()})
@@ -368,7 +369,8 @@ def creer_app(reglages=None, assistant=None):
             figures_incertaines=bool(r.get("figures_incertaines")), extrait_direct=bool(r.get("extrait_direct")),
             avertissement=r.get("avertissement", ""), duree=r.get("duree", 0.0),
             duree_recherche=r.get("duree_recherche"), duree_redaction=r.get("duree_redaction"),
-            affichage_html=sans_chemin(html), sortie=sortie, demande_id=r.get("demande_id"))
+            affichage_html=sans_chemin(html), sortie=sortie, demande_id=r.get("demande_id"),
+            brouillon_empreinte=empreinte_brouillon(r["brouillon"]) if r.get("brouillon") else None)
 
     @app.get("/brouillons", summary="Brouillons de ticket en attente de validation", tags=["questions"],
              response_model=list[schemas.BrouillonEnAttente], responses=ERREURS)
@@ -376,6 +378,106 @@ def creer_app(reglages=None, assistant=None):
         """Brouillons de ticket de l'utilisateur connecté en attente de validation (état durable du graphe,
         conservé après un redémarrage de l'API). Ceux des autres utilisateurs ne sont jamais renvoyés."""
         return [schemas.BrouillonEnAttente(**b) for b in assistant.brouillons(u.identifiant)]
+
+    # ---------- Validation humaine d'un brouillon (seul l'auteur) ----------
+    def _workflow():
+        w = assistant.workflow() if hasattr(assistant, "workflow") else None
+        if w is None:
+            raise HTTPException(503, "Les brouillons de ticket ne sont pas disponibles.")
+        return w
+
+    def brouillon_public(vue, message=""):
+        from rag.affichage import bloc_brouillon
+        b, ticket = vue["brouillon"], vue.get("ticket") or {}
+        cree = vue["statut"] == "cree"
+        return schemas.Brouillon(
+            demande_id=vue["demande_id"], statut=vue["statut"], equipment_id=b["equipment_id"], titre=b["title"],
+            description=b["description"], empreinte=vue["empreinte"],
+            ticket_id=ticket.get("ticket_id") if cree else None,
+            deja_cree=bool(cree and (vue.get("deja_traite") or ticket.get("deja_cree"))),
+            creation_non_confirmee=bool(vue.get("creation_non_confirmee")), message=message,
+            brouillon_html=bloc_brouillon(vue))
+
+    def refus(code, message, vue=None):
+        """Erreur avec le brouillon actuel : l'interface l'affiche de nouveau."""
+        corps = {"detail": message}
+        if vue is not None:
+            corps["brouillon"] = brouillon_public(vue, message).model_dump()
+        return JSONResponse(corps, code)
+
+    def action_brouillon(action):
+        from rag.graphe import AccesRetire, BrouillonConflit, BrouillonIntrouvable
+        try:
+            return action()
+        except BrouillonIntrouvable:
+            raise HTTPException(404, INTROUVABLE) from None
+        except BrouillonConflit as conflit:
+            return refus(409, str(conflit), conflit.vue)
+        except AccesRetire:
+            raise HTTPException(403, "Vous n'avez plus accès à cet équipement : aucun ticket n'a été créé.") from None
+        except ValueError as erreur:                    # titre ou description hors limites
+            raise HTTPException(422, "Titre (5 à 120 caractères) ou description (10 à 2000 caractères) invalide."
+                                ) from erreur
+
+    @app.get("/brouillons/{demande_id}", summary="Contenu exact d'un brouillon", response_model=schemas.Brouillon,
+             tags=["brouillons"], responses=ERREURS)
+    def lire_brouillon(demande_id: str, u: Connecte):
+        """Équipement, titre et description exacts, empreinte et statut ; celui d'un autre utilisateur : 404."""
+        vue = _workflow().brouillon(u.identifiant, demande_id)
+        if vue is None:
+            raise HTTPException(404, INTROUVABLE)
+        return brouillon_public(vue)
+
+    @app.post("/brouillons/{demande_id}/modifier", summary="Modifier le titre et la description",
+              response_model=schemas.Brouillon, tags=["brouillons"],
+              responses={**ERREURS, 409: {"description": "Brouillon changé ou clos : nouvel affichage"}})
+    def modifier_brouillon(demande_id: str, donnees: schemas.Modification, u: Connecte):
+        """Toute modification annule l'approbation précédente : le nouveau contenu doit être validé de nouveau."""
+        w = _workflow()
+        return action_brouillon(lambda: brouillon_public(
+            w.modifier(u.identifiant, demande_id, donnees.empreinte, donnees.titre, donnees.description),
+            "Brouillon modifié : vérifiez-le puis validez de nouveau."))
+
+    @app.post("/brouillons/{demande_id}/refuser", summary="Refuser un brouillon", response_model=schemas.Brouillon,
+              tags=["brouillons"], responses=ERREURS)
+    def refuser_brouillon(demande_id: str, u: Connecte):
+        """Aucun ticket ; le brouillon est clos."""
+        w = _workflow()
+        return action_brouillon(lambda: brouillon_public(w.refuser(u.identifiant, demande_id),
+                                                         "Brouillon refusé : aucun ticket n'a été créé."))
+
+    @app.post("/brouillons/{demande_id}/approuver", summary="Approuver et créer le ticket",
+              response_model=schemas.Brouillon, tags=["brouillons"],
+              responses={**ERREURS, 409: {"description": "Brouillon changé ou approbation refusée"},
+                         503: {"description": "Création non confirmée : réessayer avec la même clé"}})
+    def approuver_brouillon(demande_id: str, donnees: schemas.Empreinte, request: Request, u: Connecte):
+        """L'API crée le jeton d'approbation pour CE contenu (empreinte affichée), reprend le graphe, et le serveur
+        MCP crée le ticket. Le numéro n'est donné qu'après la réponse du serveur. Le jeton d'approbation n'est
+        jamais renvoyé, ni enregistré, ni journalisé."""
+        from api.approbation import creer_jeton_approbation
+        if not reglages.secret_approbation:
+            raise HTTPException(503, "Approbation non configurée : MAINTIDOC_APPROVAL_SECRET manque.")
+        w = _workflow()
+
+        def fabriquer(cle, b):
+            return creer_jeton_approbation(reglages.secret_approbation, u.identifiant, b["equipment_id"], b["title"],
+                                           b["description"], duree_s=reglages.duree_approbation_s, jti=cle)
+
+        def approuver():
+            vue = w.approuver(u.identifiant, u.profil, demande_id, donnees.empreinte, request.state.jeton, fabriquer)
+            ticket = vue.get("ticket") or {}
+            if vue["statut"] == "cree":
+                deja = vue.get("deja_traite") or ticket.get("deja_cree")
+                return brouillon_public(vue, f"Ticket {ticket['ticket_id']} "
+                                             + ("déjà créé pour ce brouillon." if deja else "créé."))
+            if ticket.get("statut") == "incertain":
+                return refus(503, "Le serveur de maintenance n'a pas confirmé la création. Réessayez : la même clé "
+                                  "sera vérifiée, aucun doublon ne sera créé.", vue)
+            if ticket.get("raison") == "acces":
+                return refus(403, "Vous n'avez plus accès à cet équipement : aucun ticket n'a été créé.", vue)
+            return refus(409, "Approbation refusée par le serveur de maintenance (expirée ou contenu différent) : "
+                              "aucun ticket n'a été créé. Vérifiez le brouillon et validez de nouveau.", vue)
+        return action_brouillon(approuver)
 
     @app.delete("/conversations/{conversation_id}", summary="Supprimer une conversation", status_code=204, tags=["questions"], responses=ERREURS)
     def supprimer_conversation(conversation_id: uuid.UUID, u: Connecte):

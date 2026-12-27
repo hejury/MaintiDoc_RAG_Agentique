@@ -82,6 +82,8 @@ class Reponse(BaseModel):
                                                  "proposed_action (brouillon de ticket en attente de "
                                                  "validation, ou null), equipment_history, versions")
     demande_id: str | None = Field(None, description="Identifiant de la demande dans le graphe (brouillon en attente)")
+    brouillon_empreinte: str | None = Field(None, description="Empreinte du brouillon affiché (à renvoyer pour "
+                                                              "l'approuver ou le modifier)")
 
 
 class BrouillonEnAttente(BaseModel):
@@ -89,6 +91,32 @@ class BrouillonEnAttente(BaseModel):
     conversation: str
     question: str
     brouillon: dict
+    empreinte: str
+
+
+class Brouillon(BaseModel):
+    """État d'un brouillon de ticket après lecture, modification, approbation ou refus. Le jeton d'approbation
+    n'y figure jamais."""
+    demande_id: str
+    statut: str = Field(description="en_attente, cree, refuse ou clos")
+    equipment_id: str
+    titre: str
+    description: str
+    empreinte: str = Field(description="Empreinte du contenu affiché : à renvoyer pour approuver ou modifier")
+    ticket_id: str | None = Field(None, description="Numéro réel renvoyé par le serveur de maintenance")
+    deja_cree: bool = False
+    creation_non_confirmee: bool = False
+    message: str = ""
+    brouillon_html: str
+
+
+class Empreinte(BaseModel):
+    empreinte: str = Field(min_length=64, max_length=64, pattern="^[0-9a-f]{64}$")
+
+
+class Modification(Empreinte):
+    titre: str = Field(min_length=5, max_length=120)
+    description: str = Field(min_length=10, max_length=2000)
 
 
 class Document(BaseModel):

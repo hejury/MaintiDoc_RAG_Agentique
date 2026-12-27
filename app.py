@@ -112,6 +112,10 @@ footer, #MainMenu { display: none; }
 .rubrique li { margin: 2px 0; line-height: 1.5; }
 .rubrique .meta { margin: 8px 0 6px; }
 .rubrique .precision { margin: 8px 0 2px; font-size: 16px; }
+.description-ticket { white-space: pre-wrap; overflow-wrap: anywhere; background: #FBEAF0; border-radius: 10px;
+    padding: 8px 12px; font-size: 14px; line-height: 1.5; }
+.rubrique .titre-ticket { margin: 6px 0; }
+.rubrique.cree .ticket-cree { font-size: 16px; }
 .alerte { background: #FFF4D6; border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-size: 14px; color: #5C3D00; }
 .st-key-chat [data-testid="stImage"] img { max-height: max(300px, calc(100vh - 27rem)); width: auto !important; max-width: 100%; margin: 0 auto; display: block; }
 .st-key-chat [data-testid="stImageCaption"] { text-align: center; color: #333; font-size: 14px; }
@@ -424,6 +428,100 @@ with gauche:
                 indexer_document(pdf, decrire)
 
 
+# ---------- Brouillon de ticket : approuver, modifier, refuser ----------
+DEBUT_BROUILLON, FIN_BROUILLON = "<!--brouillon-->", "<!--/brouillon-->"
+
+
+def _remplacer_brouillon(echange, bloc_html):
+    """Remplace le bloc du brouillon dans la réponse affichée par celui que renvoie l'API."""
+    page = echange["affichage_html"]
+    debut, fin = page.find(DEBUT_BROUILLON), page.find(FIN_BROUILLON)
+    if debut >= 0 and fin > debut:
+        echange["affichage_html"] = page[:debut] + bloc_html + page[fin + len(FIN_BROUILLON):]
+
+
+def _etat_brouillon(echange):
+    """État du brouillon de cet échange, gardé dans la conversation (statut, empreinte du contenu affiché)."""
+    if "brouillon_etat" not in echange:
+        b = echange["sortie"]["proposed_action"]
+        echange["brouillon_etat"] = {"statut": "en_attente", "empreinte": echange.get("brouillon_empreinte"),
+                                     "titre": b["title"], "description": b["description"], "message": "",
+                                     "niveau": "info", "modifier": False}
+    return echange["brouillon_etat"]
+
+
+def agir_brouillon(echange, action):
+    """Appel à l'API pour approuver, modifier ou refuser. Le numéro de ticket n'est affiché qu'après la
+    réponse du serveur ; si le brouillon a changé (autre onglet), son nouveau contenu est affiché."""
+    etat = _etat_brouillon(echange)
+    if etat["statut"] != "en_attente":                 # double clic : l'action est déjà faite
+        return
+    demande_id = echange["demande_id"]
+    corps = {"empreinte": etat["empreinte"]}
+    if action == "modifier":
+        corps |= {"titre": st.session_state[f"titre_{demande_id}"],
+                  "description": st.session_state[f"description_{demande_id}"]}
+    try:
+        reponse = httpx.post(f"{API}/brouillons/{demande_id}/{action}", json=None if action == "refuser" else corps,
+                             headers={"Authorization": f"Bearer {jeton()}"}, timeout=DELAI_API)
+    except httpx.HTTPError:
+        etat.update(message="L'API MaintiDoc ne répond pas : aucune action n'a été confirmée.", niveau="error")
+        return
+    if reponse.status_code == 401:
+        oublier_session("Votre session a expiré : reconnectez-vous.")
+        return
+    try:
+        donnees = reponse.json()
+    except ValueError:
+        donnees = {}
+    brouillon = donnees.get("brouillon") if reponse.status_code >= 400 else donnees
+    if brouillon:                                      # contenu et statut actuels, venus du serveur
+        etat.update(statut=brouillon["statut"], empreinte=brouillon["empreinte"], titre=brouillon["titre"],
+                    description=brouillon["description"])
+        _remplacer_brouillon(echange, brouillon["brouillon_html"])
+    message = donnees.get("message") if reponse.status_code < 400 else donnees.get("detail")
+    etat["message"] = message if isinstance(message, str) else f"Erreur de l'API ({reponse.status_code})."
+    etat["niveau"] = ("success" if reponse.status_code < 400 and etat["statut"] == "cree" else
+                      "info" if reponse.status_code < 400 else "warning" if reponse.status_code in (409, 503)
+                      else "error")
+    if reponse.status_code < 400 or brouillon:
+        etat["modifier"] = False
+
+
+def basculer_modification(echange, ouvrir):
+    etat = _etat_brouillon(echange)
+    etat["modifier"], etat["message"] = ouvrir, ""
+    if ouvrir:                                         # le formulaire part du contenu affiché
+        st.session_state[f"titre_{echange['demande_id']}"] = etat["titre"]
+        st.session_state[f"description_{echange['demande_id']}"] = etat["description"]
+
+
+def actions_brouillon(echange):
+    """Sous le brouillon : « Approuver et créer », « Modifier », « Refuser » (aucun bouton une fois traité)."""
+    etat, demande_id = _etat_brouillon(echange), echange["demande_id"]
+    if etat["message"]:
+        getattr(st, etat["niveau"])(etat["message"])
+    if etat["statut"] != "en_attente":
+        return
+    if etat["modifier"]:
+        with st.form(key=f"form_{demande_id}", border=True):
+            st.text_input("Titre", key=f"titre_{demande_id}", max_chars=120)
+            st.text_area("Description", key=f"description_{demande_id}", max_chars=2000, height=240)
+            st.caption("Toute modification annule l'approbation précédente : le nouveau contenu devra être validé.")
+            with st.container(horizontal=True):
+                st.form_submit_button("Enregistrer les modifications", type="primary", icon=":material/save:",
+                                      on_click=agir_brouillon, args=(echange, "modifier"))
+                st.form_submit_button("Annuler", on_click=basculer_modification, args=(echange, False))
+        return
+    with st.container(horizontal=True, key=f"actions_{demande_id}"):
+        st.button("Approuver et créer", type="primary", icon=":material/check:", key=f"approuver_{demande_id}",
+                  on_click=agir_brouillon, args=(echange, "approuver"))
+        st.button("Modifier", icon=":material/edit:", key=f"modifier_{demande_id}",
+                  on_click=basculer_modification, args=(echange, True))
+        st.button("Refuser", icon=":material/close:", key=f"refuser_{demande_id}",
+                  on_click=agir_brouillon, args=(echange, "refuser"))
+
+
 # ---------- Zone de conversation ----------
 def afficher(echange):
     photo = f" 📎 {html.escape(echange['photo'])}" if echange.get("photo") else ""
@@ -433,6 +531,8 @@ def afficher(echange):
     if "reponse" not in echange:
         return
     st.html(echange["affichage_html"])          # bloc mis en forme par l'API (rag/affichage.py)
+    if (echange.get("sortie") or {}).get("proposed_action") and echange.get("demande_id"):
+        actions_brouillon(echange)
     figures = echange.get("figures") or []
     if not figures:
         return

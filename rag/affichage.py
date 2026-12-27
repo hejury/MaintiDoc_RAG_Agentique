@@ -249,8 +249,8 @@ def _extrait_cite(cite, sources):
     return pastille + f'<p class="citation-manuel">{html.escape(cite.get("extrait") or _passage(s.get("texte", ""), "", ""))}</p>'
 
 
-def reponse_photo_html(echange):
-    """Réponse à une question avec photo (la photo est affichée au-dessus par l'interface)."""
+def _parties_photo(echange):
+    """(rubriques, détails) d'une réponse à une photo ou à un voyant écrit."""
     sortie, sources = echange["sortie"], echange.get("sources") or []
     question = sortie.get("clarification_question")
     texte = sortie["answer"].replace(question, "").strip() if question else sortie["answer"]
@@ -265,9 +265,14 @@ def reponse_photo_html(echange):
               + " · prompts : " + html.escape(", ".join(f"{n} v{v}" for n, v in (versions.get("prompts") or {}).items()))
               + " · index : " + html.escape(str(versions.get("index", ""))) + "</p>")
     vu = "Ce que vous indiquez" if echange.get("type") == "voyant" else "Ce que je vois"
-    return ('<div class="r photo">' + _rubrique(vu, _liste(sortie["observations"]))
-            + _rubrique("Ce que dit le manuel", manuel) + _rubrique("Ce qui manque", manque)
-            + _volet("Détails", detail) + "</div>")
+    return (_rubrique(vu, _liste(sortie["observations"])) + _rubrique("Ce que dit le manuel", manuel)
+            + _rubrique("Ce qui manque", manque)), detail
+
+
+def reponse_photo_html(echange):
+    """Réponse à une question avec photo (la photo est affichée au-dessus par l'interface)."""
+    rubriques, detail = _parties_photo(echange)
+    return '<div class="r photo">' + _alerte_duree(echange) + rubriques + _volet("Détails", detail) + "</div>"
 
 
 def _texte(valeur):
@@ -294,11 +299,38 @@ def _historique_html(h):
     return "".join(lignes)
 
 
-def _brouillon_html(b):
-    description = "".join(f"<li>{_texte(l)}</li>" for l in b["description"].splitlines() if l.strip())
-    return (f'<p><b>{_texte(b["title"])}</b></p><div class="meta"><span>Équipement</span>'
-            f'<span class="page">{_texte(b["equipment_id"])}</span></div><ul>{description}</ul>'
-            '<div class="note">Brouillon en attente de validation : aucun ticket n\'a été créé.</div>')
+DEBUT_BROUILLON, FIN_BROUILLON = "<!--brouillon-->", "<!--/brouillon-->"
+
+
+def _contenu_brouillon(b):
+    """Contenu exact qui sera envoyé au serveur MCP : équipement, titre, description (échappés, non reformatés)."""
+    return (f'<div class="meta"><span>Équipement</span><span class="page">{html.escape(b["equipment_id"])}</span>'
+            f'</div><p class="titre-ticket"><b>{html.escape(b["title"])}</b></p>'
+            f'<div class="description-ticket">{html.escape(b["description"])}</div>')
+
+
+def bloc_brouillon(vue):
+    """Bloc du brouillon selon son statut (en attente, créé, refusé), entre deux marqueurs : l'interface le
+    remplace après une modification, une approbation ou un refus. vue : brouillon, statut, ticket,
+    creation_non_confirmee (rag/graphe.Workflow)."""
+    b, statut, ticket = vue["brouillon"], vue.get("statut", "en_attente"), vue.get("ticket") or {}
+    if statut == "cree":
+        corps = (f'<p class="ticket-cree">Ticket <b>{html.escape(str(ticket.get("ticket_id")))}</b> créé par le '
+                 "serveur de maintenance.</p>" + _contenu_brouillon(b))
+        bloc = _rubrique("Ticket créé", corps, "brouillon cree")
+    elif statut == "refuse":
+        bloc = _rubrique("Brouillon refusé", "<p>Aucun ticket n'a été créé ; ce brouillon est clos.</p>"
+                         + _contenu_brouillon(b), "brouillon refuse")
+    elif statut == "clos":
+        bloc = _rubrique("Brouillon clos", _contenu_brouillon(b), "brouillon")
+    else:
+        alerte = ('<div class="alerte">⚠ Création non confirmée par le serveur de maintenance : approuvez de nouveau '
+                  "pour vérifier son résultat (même clé, aucun doublon possible).</div>"
+                  if vue.get("creation_non_confirmee") else "")
+        bloc = _rubrique("Brouillon de ticket – en attente de validation", alerte + _contenu_brouillon(b)
+                         + '<div class="note">Aucun ticket n\'a été créé. Vérifiez ce contenu exact avant de '
+                           "l'approuver.</div>", "brouillon")
+    return DEBUT_BROUILLON + bloc + FIN_BROUILLON
 
 
 def _duree_html(g):
@@ -310,24 +342,45 @@ def _duree_html(g):
             f'{g["limite_mcp"]} · étapes : {html.escape(" → ".join(g["etapes"]))}</p>')
 
 
+def _alerte_duree(echange):
+    """Avertissement visible (hors du volet) si la limite de 60 s est dépassée."""
+    g = echange.get("graphe") or {}
+    if not g.get("duree_depassee"):
+        return ""
+    return (f'<div class="alerte">⚠ Réponse obtenue en {g["duree_s"]:.1f} s : au-delà de la limite de '
+            f'{g["limite_duree_s"]:.0f} s.</div>')
+
+
+def _sans_cadre(bloc):
+    """Contenu d'un bloc « <div class="r">…</div> », pour le placer dans une rubrique de même largeur."""
+    debut, fin = '<div class="r">', "</div>"
+    return bloc[len(debut):-len(fin)] if bloc.startswith(debut) and bloc.endswith(fin) else bloc
+
+
 def reponse_html(echange):
-    """Bloc HTML complet d'une réponse ; réponse du graphe : manuel, historique, brouillon, durée."""
+    """Bloc HTML complet d'une réponse ; réponse du graphe : manuel, historique, brouillon, puis « Détails »."""
     sortie = echange.get("sortie") or {}
     h, b = sortie.get("equipment_history"), sortie.get("proposed_action")
+    if echange.get("type") in ("photo", "voyant") and sortie and not (h or b):
+        return reponse_photo_html(echange)
     if not (h or b):                                    # question documentaire : affichage habituel
-        return _reponse_documentaire_html(echange)
-    blocs = []
+        bloc = _reponse_documentaire_html(echange)
+        alerte = _alerte_duree(echange)
+        return bloc.replace('<div class="r">', '<div class="r">' + alerte, 1) if alerte else bloc
+    blocs, detail = [], _technique(echange)
     if echange.get("type") in ("photo", "voyant") and sortie:
-        blocs.append(reponse_photo_html(echange))           # garde « Ce que dit le manuel » de la photo
+        rubriques, detail = _parties_photo(echange)    # mêmes rubriques, sans cadre imbriqué
+        blocs.append(rubriques)
     elif echange.get("type") != "historique":
-        blocs.append(_rubrique("Ce que dit le manuel", _reponse_documentaire_html(echange)))
+        blocs.append(_rubrique("Ce que dit le manuel", _sans_cadre(_reponse_documentaire_html(echange))))
     if h:
         blocs.append(_rubrique("Historique de l'équipement", _historique_html(h)))
         if h.get("ticket_note"):
             blocs.append(_rubrique("Brouillon de ticket", f'<p>{_texte(h["ticket_note"])}</p>'))
     if b:
-        blocs.append(_rubrique("Brouillon de ticket – en attente de validation", _brouillon_html(b), "brouillon"))
-    return '<div class="r graphe">' + "".join(blocs) + _duree_html(echange.get("graphe")) + "</div>"
+        blocs.append(bloc_brouillon({"brouillon": b, "statut": "en_attente"}))
+    return ('<div class="r graphe">' + _alerte_duree(echange) + "".join(blocs) + _volet("Détails", detail)
+            + "</div>")
 
 
 def _reponse_documentaire_html(echange):

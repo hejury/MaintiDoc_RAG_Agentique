@@ -27,9 +27,12 @@ def empreinte_contenu(titre, description):
     return hashlib.sha256(json.dumps([titre, description], ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
-def creer_jeton_approbation(secret, identifiant, equipment_id, titre, description, duree_s=300, maintenant=None):
-    """Jeton d'approbation pour CE ticket de CET utilisateur. maintenant : pour les tests (jeton expiré)."""
+def creer_jeton_approbation(secret, identifiant, equipment_id, titre, description, duree_s=300, maintenant=None,
+                            jti=None):
+    """Jeton d'approbation pour CE ticket de CET utilisateur. maintenant : pour les tests (jeton expiré).
+    jti : clé de l'approbation, gardée par le graphe pour un même contenu ; un nouvel essai (serveur arrêté, réponse
+    perdue) renvoie la même clé et le serveur rend le ticket déjà créé au lieu d'en créer un second."""
     debut = int(time.time() if maintenant is None else maintenant)
     charge = {"sub": identifiant, "equipment_id": equipment_id, "contenu": empreinte_contenu(titre, description),
-              "jti": uuid.uuid4().hex, "iat": debut, "exp": debut + int(duree_s), "iss": EMETTEUR, "aud": DESTINATAIRE}
+              "jti": jti or uuid.uuid4().hex, "iat": debut, "exp": debut + int(duree_s), "iss": EMETTEUR, "aud": DESTINATAIRE}
     return jwt.encode(charge, secret, algorithm=ALGORITHME)
