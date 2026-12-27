@@ -33,13 +33,19 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L2.4 | Reranker adapté et versionné (entraîné sur Colab, révision du modèle de départ, versions et empreintes notées) | [notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb), `rag/reranker.py`, poids dans `.cache/reranker/` (hors git) | terminé : voir [Reranker](#reranker) |
 | L2.5 | Rapport comparatif des métriques (sans reranker, d'origine, adapté ; vrais manuels ; réponses finales) | [docs/rapport_reranker.md](docs/rapport_reranker.md), [docs/resultats_reranker.json](docs/resultats_reranker.json), `scripts/reranker_reels.py` | terminé |
 | L2.6 | Application V2 texte + photographie (API et Streamlit) | `api/`, `app.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | terminé : un voyant écrit ou photographié reçoit la même réponse exacte |
+| L3.1 | Workflow LangGraph documenté | — | à venir |
+| L3.2 | Serveur MCP de démonstration | `mcp_maintenance/`, `api/approbation.py`, `tests/test_mcp.py`, [docs/mcp.md](docs/mcp.md) | terminé : voir [Serveur MCP](#serveur-mcp-de-démonstration) |
+| L3.3 | Client MCP intégré | — | à venir |
+| L3.4 | Génération de brouillons de tickets | — | à venir |
+| L3.5 | Validation humaine et contrôles d'accès | — | à venir (le jeton d'approbation et sa vérification existent déjà) |
+| L3.6 | Démonstration de bout en bout | — | à venir |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
-| Étape 3 | LangGraph et MCP | à venir |
+| Étape 3 | LangGraph et MCP | **en cours** : serveur MCP de démonstration fait (L3.2, [docs/mcp.md](docs/mcp.md)) ; workflow LangGraph, client MCP, brouillons de tickets et validation humaine à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
@@ -159,7 +165,7 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 220 tests, environ 3 min, aucun appel au modèle de rédaction (reranker désactivé)
+uv run pytest -m "not modele"              # tests rapides : 245 tests, environ 4 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -688,6 +694,28 @@ Le gain de nDCG@5 sur le test est net ; **le gain de MRR@10 n'est pas démontré
 relues une par une, donne 7 justes, 3 partielles et 2 fausses contre 5, 3 et 4 sans reranker. Pour le désactiver :
 `MAINTIDOC_RERANKER=aucun` dans `.env`.
 
+## Serveur MCP de démonstration
+
+Étape 3, tâche 1 (livrable L3.2). Détails, sécurité et exemple MCP Inspector : [docs/mcp.md](docs/mcp.md).
+
+**Données fictives** dans un schéma PostgreSQL séparé, `maintenance` : 12 équipements (`MOTEUR-001`… reliés aux
+manuels MTR, `POMPE-001`… aux PMP, avec leur groupe d'accès), 42 interventions tirées des manuels fictifs, 12 tickets
+dont 8 ouverts. `uv run python -m mcp_maintenance.donnees` les recrée (toujours les mêmes).
+
+**Serveur** : `uv run python -m mcp_maintenance`, processus séparé, SDK MCP Python (`mcp<2`), streamable HTTP sur
+`http://127.0.0.1:8765/mcp` (`MAINTIDOC_MCP_PORT`). Trois outils : `get_equipment_history(equipment_id)`,
+`get_open_tickets(equipment_id)`, `create_ticket(equipment_id, title, description, approval_token)`.
+
+- **Identité** : le jeton de connexion de l'API dans l'en-tête `Authorization`, vérifié à chaque appel ; jamais un
+  paramètre. Sans jeton valide : 401. Un équipement interdit reçoit la même réponse qu'un équipement inexistant.
+- **Approbation** : `approval_token` est créé par l'API seulement (`api/approbation.py`), signé avec
+  `MAINTIDOC_APPROVAL_SECRET` (distinct du secret JWT), lié à l'utilisateur, à l'équipement, au titre et à la
+  description exacts, valable 5 min, avec un identifiant unique ; le serveur MCP le vérifie seulement.
+- **Idempotence** : `approval_id` UNIQUE en base ; le même jeton envoyé deux fois ou dix fois en même temps crée un
+  seul ticket et renvoie le même identifiant.
+- Entrées contrôlées, SQL paramétré, délais maximaux, erreurs sans détail interne, journal sans jeton ni description.
+- Tests : `uv run pytest tests/test_mcp.py` (25 tests, vrai client MCP, schéma de test supprimé à la fin).
+
 ## Utilisation
 
 | Fichier | Rôle |
@@ -707,6 +735,8 @@ relues une par une, donne 7 justes, 3 partielles et 2 fausses contre 5, 3 et 4 s
 | `scripts/photos_test.py` | Génère les 12 photos simulées de `tests/photos/` et leurs résultats attendus |
 | `docs/rapport_reranker.md` | Rapport comparatif du reranker (livrable L2.5) ; mesures brutes : `docs/resultats_reranker.json` |
 | `docs/jeu_de_donnees.md` | Jeu de données du reranker (livrable L2.3) et entraînement sur Colab |
+| `docs/mcp.md` | Serveur MCP de démonstration (livrable L3.2) : données fictives, outils, sécurité, commandes |
+| `mcp_maintenance/` | Serveur MCP : `uv run python -m mcp_maintenance` ; données : `uv run python -m mcp_maintenance.donnees` |
 | `docs/tests_etape2.md` | Rapport de tests de l'étape 2 : photo, voyant écrit, bilan et limites de l'étape |
 | `docs/tests_etape1.md` | Rapport de tests de l'étape 1 (livrable L1.6) |
 | `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |
