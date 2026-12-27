@@ -1,0 +1,937 @@
+{
+ "parametres": {
+  "modele_origine": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "revision_origine": "1427fd652930e4ba29e8149678df786c240d8825",
+  "licence": "apache-2.0",
+  "max_longueur": 512,
+  "taux": 3e-05,
+  "epoques": 1,
+  "taille_lot": 16,
+  "negatifs_supplementaires": 3,
+  "graine": 2026,
+  "taux_candidats": [
+   1e-05,
+   2e-05,
+   3e-05
+  ],
+  "epoques_max": 4,
+  "patience": 1,
+  "perte": "BCEWithLogits",
+  "optimiseur": "AdamW (weight_decay 0.01), échauffement linéaire 10 %",
+  "selection": "nDCG@5 de validation",
+  "essai": false
+ },
+ "versions": {
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "transformers": "5.27.1",
+  "huggingface_hub": "2.4.0",
+  "gpu": "Tesla T4",
+  "donnees": {
+   "depot": "hejury/MaintiDoc_RAG_Agentique",
+   "commit": "99ea3bc41a89915b2a50846dbc79a93a0da1d20c",
+   "sha256": {
+    "entrainement.jsonl": "35412c9adf710b46244747cefc2b0d44f702f2ff90bac2af9417d44df65ea7cf",
+    "validation.jsonl": "280156836bb4723b11ff1da4582ca12e5369eb504f6adb36f4686e96afb30c7c",
+    "test.jsonl": "d8346c82581f0c437fc64308609e743b36d5a78b8e8d15e1085b13027c7b8317",
+    "candidats_validation.jsonl": "a787e3f61ece20643830bf488992b70bfb585e627b46136fdce95ca53571309a",
+    "candidats_test.jsonl": "cd1f61d74734f815860ae789f199be57ebb691b1885ad0be42e3fa420a07d4fe",
+    "passages.jsonl": "34e355c7d59ac29d5bc382a0db59e4373660f6784c76991647e13cc3b1301ec3"
+   }
+  }
+ },
+ "validation": {
+  "sans_reranker": {
+   "tous": {
+    "questions": 158,
+    "ndcg@5": {
+     "moyenne": 0.821,
+     "ic95": [
+      0.787,
+      0.855
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.906,
+     "ic95": [
+      0.871,
+      0.939
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.963,
+     "ic95": [
+      0.942,
+      0.983
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.871,
+     "ic95": [
+      0.81,
+      0.928
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "panne": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.688,
+     "ic95": [
+      0.589,
+      0.771
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.909,
+     "ic95": [
+      0.803,
+      1.0
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.699,
+     "ic95": [
+      0.573,
+      0.828
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.762,
+     "ic95": [
+      0.619,
+      0.905
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 20,
+    "ndcg@5": {
+     "moyenne": 0.883,
+     "ic95": [
+      0.802,
+      0.957
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.842,
+     "ic95": [
+      0.733,
+      0.942
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.78,
+     "ic95": [
+      0.704,
+      0.852
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.865,
+     "ic95": [
+      0.76,
+      0.958
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.859,
+     "ic95": [
+      0.79,
+      0.915
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.938,
+     "ic95": [
+      0.875,
+      1.0
+     ]
+    }
+   }
+  },
+  "reranker_origine": {
+   "tous": {
+    "questions": 158,
+    "ndcg@5": {
+     "moyenne": 0.842,
+     "ic95": [
+      0.805,
+      0.876
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.911,
+     "ic95": [
+      0.873,
+      0.944
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.968,
+     "ic95": [
+      0.933,
+      0.992
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.976,
+     "ic95": [
+      0.929,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.95,
+     "ic95": [
+      0.914,
+      0.981
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "panne": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.761,
+     "ic95": [
+      0.675,
+      0.834
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.902,
+     "ic95": [
+      0.803,
+      0.977
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.788,
+     "ic95": [
+      0.681,
+      0.892
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.786,
+     "ic95": [
+      0.643,
+      0.909
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 20,
+    "ndcg@5": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.728,
+     "ic95": [
+      0.583,
+      0.865
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.85,
+     "ic95": [
+      0.71,
+      0.965
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.722,
+     "ic95": [
+      0.673,
+      0.777
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.861,
+     "ic95": [
+      0.764,
+      0.958
+     ]
+    }
+   }
+  },
+  "reranker_adapte": {
+   "tous": {
+    "questions": 158,
+    "ndcg@5": {
+     "moyenne": 0.928,
+     "ic95": [
+      0.903,
+      0.95
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.975,
+     "ic95": [
+      0.952,
+      0.992
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.985,
+     "ic95": [
+      0.973,
+      0.996
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.969,
+     "ic95": [
+      0.938,
+      0.994
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "panne": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.839,
+     "ic95": [
+      0.768,
+      0.903
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.947,
+     "ic95": [
+      0.864,
+      1.0
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.963,
+     "ic95": [
+      0.916,
+      1.0
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.976,
+     "ic95": [
+      0.929,
+      1.0
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 20,
+    "ndcg@5": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.834,
+     "ic95": [
+      0.72,
+      0.931
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.902,
+     "ic95": [
+      0.794,
+      1.0
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.92,
+     "ic95": [
+      0.881,
+      0.955
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "test": {
+  "sans_reranker": {
+   "tous": {
+    "questions": 160,
+    "ndcg@5": {
+     "moyenne": 0.743,
+     "ic95": [
+      0.702,
+      0.783
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.902,
+     "ic95": [
+      0.863,
+      0.939
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.777,
+     "ic95": [
+      0.709,
+      0.849
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.84,
+     "ic95": [
+      0.74,
+      0.921
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.886,
+     "ic95": [
+      0.773,
+      0.977
+     ]
+    }
+   },
+   "panne": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.638,
+     "ic95": [
+      0.572,
+      0.699
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.881,
+     "ic95": [
+      0.762,
+      0.976
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.782,
+     "ic95": [
+      0.646,
+      0.903
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.881,
+     "ic95": [
+      0.762,
+      0.976
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.811,
+     "ic95": [
+      0.685,
+      0.923
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.762,
+     "ic95": [
+      0.619,
+      0.897
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.712,
+     "ic95": [
+      0.591,
+      0.818
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.907,
+     "ic95": [
+      0.793,
+      1.0
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 25,
+    "ndcg@5": {
+     "moyenne": 0.653,
+     "ic95": [
+      0.556,
+      0.749
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.96,
+     "ic95": [
+      0.88,
+      1.0
+     ]
+    }
+   }
+  },
+  "reranker_origine": {
+   "tous": {
+    "questions": 160,
+    "ndcg@5": {
+     "moyenne": 0.792,
+     "ic95": [
+      0.757,
+      0.826
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.883,
+     "ic95": [
+      0.843,
+      0.923
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.848,
+     "ic95": [
+      0.78,
+      0.916
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.955,
+     "ic95": [
+      0.885,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.921,
+     "ic95": [
+      0.874,
+      0.961
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "panne": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.55,
+     "ic95": [
+      0.456,
+      0.647
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.648,
+     "ic95": [
+      0.511,
+      0.786
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.714,
+     "ic95": [
+      0.594,
+      0.828
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.696,
+     "ic95": [
+      0.544,
+      0.845
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.971,
+     "ic95": [
+      0.912,
+      1.0
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.976,
+     "ic95": [
+      0.929,
+      1.0
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.71,
+     "ic95": [
+      0.647,
+      0.773
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 25,
+    "ndcg@5": {
+     "moyenne": 0.82,
+     "ic95": [
+      0.722,
+      0.898
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.867,
+     "ic95": [
+      0.747,
+      0.973
+     ]
+    }
+   }
+  },
+  "reranker_adapte": {
+   "tous": {
+    "questions": 160,
+    "ndcg@5": {
+     "moyenne": 0.829,
+     "ic95": [
+      0.795,
+      0.861
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.948,
+     "ic95": [
+      0.917,
+      0.975
+     ]
+    }
+   },
+   "alarme": {
+    "questions": 26,
+    "ndcg@5": {
+     "moyenne": 0.77,
+     "ic95": [
+      0.71,
+      0.83
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "entretien": {
+    "questions": 22,
+    "ndcg@5": {
+     "moyenne": 0.965,
+     "ic95": [
+      0.933,
+      0.994
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "panne": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.601,
+     "ic95": [
+      0.482,
+      0.706
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.778,
+     "ic95": [
+      0.619,
+      0.921
+     ]
+    }
+   },
+   "procédure": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.834,
+     "ic95": [
+      0.744,
+      0.915
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.873,
+     "ic95": [
+      0.77,
+      0.952
+     ]
+    }
+   },
+   "sécurité": {
+    "questions": 21,
+    "ndcg@5": {
+     "moyenne": 0.987,
+     "ic95": [
+      0.96,
+      1.0
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "valeur": {
+    "questions": 24,
+    "ndcg@5": {
+     "moyenne": 0.857,
+     "ic95": [
+      0.788,
+      0.923
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 1.0,
+     "ic95": [
+      1.0,
+      1.0
+     ]
+    }
+   },
+   "voyant": {
+    "questions": 25,
+    "ndcg@5": {
+     "moyenne": 0.796,
+     "ic95": [
+      0.697,
+      0.878
+     ]
+    },
+    "mrr@10": {
+     "moyenne": 0.96,
+     "ic95": [
+      0.88,
+      1.0
+     ]
+    }
+   }
+  }
+ },
+ "grille": [
+  {
+   "taux": 1e-05,
+   "meilleur_ndcg@5_validation": 0.926,
+   "historique": [
+    {
+     "epoque": 1,
+     "perte": 0.1271,
+     "ndcg@5_validation": 0.926,
+     "duree_s": 62
+    },
+    {
+     "epoque": 2,
+     "perte": 0.0223,
+     "ndcg@5_validation": 0.905,
+     "duree_s": 64
+    }
+   ]
+  },
+  {
+   "taux": 2e-05,
+   "meilleur_ndcg@5_validation": 0.923,
+   "historique": [
+    {
+     "epoque": 1,
+     "perte": 0.1056,
+     "ndcg@5_validation": 0.923,
+     "duree_s": 64
+    },
+    {
+     "epoque": 2,
+     "perte": 0.0246,
+     "ndcg@5_validation": 0.92,
+     "duree_s": 64
+    }
+   ]
+  },
+  {
+   "taux": 3e-05,
+   "meilleur_ndcg@5_validation": 0.928,
+   "historique": [
+    {
+     "epoque": 1,
+     "perte": 0.0955,
+     "ndcg@5_validation": 0.928,
+     "duree_s": 65
+    },
+    {
+     "epoque": 2,
+     "perte": 0.0279,
+     "ndcg@5_validation": 0.894,
+     "duree_s": 65
+    }
+   ]
+  }
+ ],
+ "paires_entrainement": 3915,
+ "questions": {
+  "validation": 158,
+  "test": 160
+ }
+}

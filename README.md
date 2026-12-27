@@ -27,15 +27,18 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L1.4 | API FastAPI et chaîne RAG | `api/`, `rag/agent.py` | terminé |
 | L1.5 | Interface Streamlit | `app.py` (client de l'API) | terminé |
 | L1.6 | Rapport de tests documentaires et d'accès | [docs/tests_etape1.md](docs/tests_etape1.md), `tests/` | terminé |
-| L2.1, L2.2, L2.6 | Étape 2, tâche 1 : analyse de photo et réponses structurées | `rag/photo.py`, `rag/sortie.py`, `prompts/`, `tests/test_photo*.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | voir [Photo et réponses structurées](#photo-et-réponses-structurées) |
-| L2.3 | Étape 2, tâche 2 : jeu de données du reranker (1 101 exemples, rien d'entraîné) | `data/reranker/`, `scripts/jeu_reranker.py`, `tests/test_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) | voir [Jeu de données du reranker](#jeu-de-données-du-reranker) |
-| L2.4 | Étape 2, tâche 3 : entraînement du reranker sur Google Colab (GPU T4), prêt à lancer, rien d'entraîné sur ce PC | [notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb), `scripts/reranker_reels.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md#9-entraînement-sur-google-colab-livrable-l24) | voir [Entraîner le reranker sur Colab](#entraîner-le-reranker-sur-colab) |
+| L2.1 | Module d'analyse d'images avec VLM (qwen3-vl:2b-instruct, OCR, contrôle de netteté) | `rag/photo.py`, `prompts/`, `tests/test_photo*.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | terminé : voir [Photo et réponses structurées](#photo-et-réponses-structurées) |
+| L2.2 | Pipeline RAG multimodal (texte, tableaux, figures CLIP, photo ; sortie structurée Pydantic) | `rag/recherche.py`, `rag/agent.py`, `rag/sortie.py`, `rag/reranker.py` | terminé |
+| L2.3 | Jeu de données d'adaptation (1 101 exemples des documents fictifs, relu sur un échantillon de 100) | `data/reranker/`, `scripts/jeu_reranker.py`, `tests/test_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) | terminé : voir [Jeu de données du reranker](#jeu-de-données-du-reranker) |
+| L2.4 | Reranker adapté et versionné (entraîné sur Colab, révision du modèle de départ, versions et empreintes notées) | [notebooks/04_reranker_colab.ipynb](notebooks/04_reranker_colab.ipynb), `rag/reranker.py`, poids dans `.cache/reranker/` (hors git) | terminé : voir [Reranker](#reranker) |
+| L2.5 | Rapport comparatif des métriques (sans reranker, d'origine, adapté ; vrais manuels ; réponses finales) | [docs/rapport_reranker.md](docs/rapport_reranker.md), [docs/resultats_reranker.json](docs/resultats_reranker.json), `scripts/reranker_reels.py` | terminé |
+| L2.6 | Application V2 texte + photographie (API et Streamlit) | `api/`, `app.py`, [docs/tests_etape2.md](docs/tests_etape2.md) | terminé |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
-| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **en cours** : tâche 1 (photo et réponses structurées), tâche 2 (jeu de données du reranker) et tâche 3 (notebook Colab, à lancer) faites ; 12 photos simulées conformes à l'attendu, avec les limites de la [section](#photo-et-réponses-structurées) |
+| Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **livrables L2.1 à L2.6 faits** : photo et réponses structurées, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ([Reranker](#reranker)) ; pas encore de tag |
 | Étape 3 | LangGraph et MCP | à venir |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
@@ -156,7 +159,7 @@ Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de pa
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 140 tests, environ 4 min, aucun appel au modèle de rédaction
+uv run pytest -m "not modele"              # tests rapides : 153 tests, environ 3 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -613,6 +616,8 @@ panne, entretien, procédure, sécurité), 137 à 207 exemples chacun. Chaque pa
   équilibre). Vérification humaine : `data/reranker/a_verifier.csv` (100 exemples, colonne `ok` à remplir, s'ouvre
   dans Excel).
 - Régénérer : `uv run python scripts/jeu_reranker.py` (7 min, base et Ollama démarrés).
+- **Relu** : échantillon de 100 exemples, 98 corrects, 1 incorrect, 1 douteux ; défaut connu sur 13 exemples (1,2 %)
+  de la question « comment ouvrir la vanne de refoulement » ([détails](docs/jeu_de_donnees.md#7-vérification-humaine)).
 
 Trois exemples (passages raccourcis) :
 
@@ -641,8 +646,34 @@ l'améliorer**. Le notebook mesure les trois systèmes sur les mêmes 20 candida
 Modèle de départ `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (révision `1427fd6`, Apache-2.0) ; données lues dans
 ce dépôt à un commit noté ; versions fixées ; graine fixe ; réglages et arrêt choisis sur le nDCG@5 de validation ;
 test utilisé une seule fois ; nDCG@5 et MRR@10 par type avec intervalles de confiance à 95 %. Publication sur
-Hugging Face facultative (`PUBLIER = True`, jeton dans les secrets de Colab). Détails :
-[docs/jeu_de_donnees.md](docs/jeu_de_donnees.md#9-entraînement-sur-google-colab-livrable-l24).
+Hugging Face facultative (`PUBLIER = True`, jeton dans les secrets de Colab). Si GitHub répond 503, le notebook
+réessaie (6 tentatives) ; avant le téléchargement, copie facultative sur Google Drive (`COPIER_DRIVE = True`).
+Détails : [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md#9-entraînement-sur-google-colab-livrable-l24).
+
+## Reranker
+
+Étape 2, tâche 4 (livrables L2.4 et L2.5). Rapport complet : [docs/rapport_reranker.md](docs/rapport_reranker.md).
+
+**Installer le modèle adapté** (poids hors git) : dézipper `reranker_maintidoc.zip` dans `.cache/reranker/` (on doit
+obtenir `.cache/reranker/modele/model.safetensors` et `.cache/reranker/parametres.json`).
+
+**Réglage** dans `.env` : `MAINTIDOC_RERANKER=aucun`, `origine` ou `adapte` (défaut : `adapte`). Le reranker reclasse
+les 20 premiers candidats de la recherche, **après** le filtre d'accès ; si le modèle manque ou échoue, la recherche
+garde son ordre actuel. CLIP et le reranker ne sont jamais en mémoire ensemble. Coût sur ce PC : environ 0,9 Go de
+RAM et 10 s de plus par recherche.
+
+| Mesure (mêmes 20 candidats) | Sans reranker | D'origine | Adapté |
+|---|---|---|---|
+| Test fictif, nDCG@5 [IC 95 %] | 0,743 [0,702 ; 0,783] | 0,792 [0,757 ; 0,826] | 0,829 [0,795 ; 0,861] |
+| Test fictif, MRR@10 [IC 95 %] | 0,902 [0,863 ; 0,939] | 0,883 [0,843 ; 0,923] | 0,948 [0,917 ; 0,975] |
+| Vrais manuels (14 questions), nDCG@5 | 0,774 | 0,815 | 0,809 |
+| Vrais manuels (14 questions), MRR@10 | 0,720 | 0,869 | 0,814 |
+
+Le gain de nDCG@5 sur le test est net ; **le gain de MRR@10 n'est pas démontré**, car les intervalles se chevauchent.
+
+**Décision : activé par défaut** (`adapte`), car il ne dégrade pas les vrais manuels et, sur 12 réponses finales
+relues une par une, donne 7 justes, 3 partielles et 2 fausses contre 5, 3 et 4 sans reranker. Pour le désactiver :
+`MAINTIDOC_RERANKER=aucun` dans `.env`.
 
 ## Utilisation
 
@@ -661,6 +692,8 @@ Hugging Face facultative (`PUBLIER = True`, jeton dans les secrets de Colab). D�
 | `tests/test_recopie.py` | Réponses qui recopient le manuel : blocs retirés, procédures gardées |
 | `tests/test_photo.py`, `tests/test_photo_modele.py` | Photo : 41 tests rapides (faux modèles) ; les 12 photos simulées avec le vrai modèle (`docs/resultats_photos.json`) |
 | `scripts/photos_test.py` | Génère les 12 photos simulées de `tests/photos/` et leurs résultats attendus |
+| `docs/rapport_reranker.md` | Rapport comparatif du reranker (livrable L2.5) ; mesures brutes : `docs/resultats_reranker.json` |
+| `docs/jeu_de_donnees.md` | Jeu de données du reranker (livrable L2.3) et entraînement sur Colab |
 | `docs/tests_etape2.md` | Rapport de tests de l'étape 2, tâche 1 |
 | `docs/tests_etape1.md` | Rapport de tests de l'étape 1 (livrable L1.6) |
 | `api/` | API FastAPI : `uv run python -m api` (http://127.0.0.1:8000, `/docs`) |

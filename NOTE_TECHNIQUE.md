@@ -1,7 +1,8 @@
 # Note technique — MaintiDoc : RAG agentique multimodal
 
 Les sections 1 à 8 décrivent la partie 1 (5 PDF). La section 9 décrit l'étape 1 de la feuille de route : corpus
-de 32 documents, droits d'accès, versions et API. Les commandes, les tableaux de résultats et les captures sont
+de 32 documents, droits d'accès, versions et API. Les sections 10 et 11 décrivent l'étape 2 : photo et réponses
+structurées, puis jeu de données et reranker adapté. Les commandes, les tableaux de résultats et les captures sont
 dans le [README](README.md) et dans [docs/tests_etape1.md](docs/tests_etape1.md).
 
 ## 1. Objectif
@@ -606,7 +607,42 @@ prompts existants ont été déplacés sans changement (comparés avant et aprè
 - les versions des prompts utilisés ;
 - la version de l'index : empreinte md5 des `element_id` des deux tables, qui change dès qu'un élément change.
 
-## 11. Limites observées
+## 11. Étape 2, tâches 2 à 4 : jeu de données et reranker
+
+| Livrable | Contenu | Fichiers |
+|---|---|---|
+| L2.1 | Module d'analyse d'images avec VLM | `rag/photo.py`, `prompts/` (section 10) |
+| L2.2 | Pipeline RAG multimodal | `rag/recherche.py`, `rag/agent.py`, `rag/sortie.py`, `rag/reranker.py` |
+| L2.3 | Jeu de données d'adaptation | `data/reranker/`, `scripts/jeu_reranker.py`, [docs/jeu_de_donnees.md](docs/jeu_de_donnees.md) |
+| L2.4 | Reranker adapté et versionné | `notebooks/04_reranker_colab.ipynb`, `rag/reranker.py`, poids dans `.cache/reranker/` (hors git) |
+| L2.5 | Rapport comparatif des métriques | [docs/rapport_reranker.md](docs/rapport_reranker.md), `docs/resultats_reranker.json` |
+| L2.6 | Application V2 texte + photographie | `api/`, `app.py` |
+
+**Pourquoi un reranker et pas un plus gros modèle.** Le PC n'a pas de GPU ; un cross-encoder de 118 millions de
+paramètres (`cross-encoder/mmarco-mMiniLMv2-L12-H384-v1`, multilingue, révision figée) s'adapte en une minute par
+époque sur le GPU T4 gratuit de Colab et tourne sur CPU en inférence. Rien n'est entraîné sur ce PC.
+
+**Jeu de données** : 1 101 questions en français sur les 27 manuels fictifs, avec un passage pertinent et un négatif
+difficile vérifié par le code ; séparation par équipement (783 / 158 / 160). Défaut connu : 13 positifs (1,2 %)
+contiennent le débit mais pas l'étape « ouvrir la vanne de refoulement » (règle « valeur identique suffit »).
+
+**Résultats (test, 160 questions)** : nDCG@5 0,743 sans reranker, 0,792 avec le modèle d'origine, 0,829 avec le
+modèle adapté (intervalles disjoints entre sans et adapté) ; MRR@10 0,902, 0,883 et 0,948 : le gain de MRR@10 n'est
+pas démontré, les intervalles se chevauchent. Les pannes reculent (MRR@10 0,881 → 0,778). Sur les 14 questions des
+vrais manuels : nDCG@5 0,774 → 0,809 et MRR@10 0,720 → 0,814 avec l'adapté, mais le modèle d'origine fait un peu
+mieux (0,815 et 0,869). Le notebook a été lancé deux fois avec les mêmes réglages (fichiers de la première session
+perdus) ; les deux lancements diffèrent un peu (GPU non déterministe).
+
+**Intégration** (`rag/reranker.py`) : les 20 premiers candidats de `rechercher`, déjà filtrés par les droits
+d'accès, sont reclassés avec `passage_complet()` et la question en français ; réglage `MAINTIDOC_RERANKER`
+(`aucun`, `origine`, `adapte`) ; si le modèle manque ou échoue, l'ordre hybride est gardé ; CLIP et le reranker ne
+sont jamais en mémoire ensemble. Coût sur ce PC : environ 0,9 Go de RAM et 10 s de plus par recherche.
+
+**Décision** : reranker adapté activé par défaut, car il ne dégrade pas les vrais manuels (moyennes en hausse ;
+2 questions sur 14 reculent d'un ou deux rangs sans changer la réponse) et les réponses finales passent de 5 à 7
+justes sur 12. Rapport complet : [docs/rapport_reranker.md](docs/rapport_reranker.md).
+
+## 12. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
   remplacé par le code), mais la rédaction reste peu fiable : valeur fausse (5), tableau recopié (9), réponse générale (C1, C6),
@@ -627,8 +663,11 @@ prompts existants ont été déplacés sans changement (comparés avant et aprè
 - **Étape 2, photo** : la phrase rédigée par le modèle 2B déforme parfois le sens de la ligne du manuel (« regreasing
   interval reached » devenu « maintenance effectuée ») ; la ligne exacte reste affichée dessous. Le modèle de vision
   voit parfois un voyant gris comme allumé. Les 12 photos sont simulées (dessins nets) ; 75 à 190 s par photo.
+- **Étape 2, reranker** : adapté sur des manuels fictifs très réguliers, il ne dépasse pas le modèle d'origine sur
+  les vrais manuels ; il classe moins bien le dépannage ; environ 10 s de plus par recherche sur CPU ; deux
+  entraînements identiques donnent des chiffres un peu différents.
 
-## 12. Améliorations possibles
+## 13. Améliorations possibles
 
 - Pertinence : compter un terme absent comme bloquant seulement s'il est absent de tout le corpus ; ne pas refuser
   une question qui déclenche la demande d'équipement.
