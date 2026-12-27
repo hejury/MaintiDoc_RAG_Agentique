@@ -106,8 +106,8 @@ def test_a_verifier_lisible_dans_excel():
     assert brut.startswith(b"\xef\xbb\xbf")                         # BOM : Excel lit les accents
     lignes = list(csv.DictReader(brut.decode("utf-8-sig").splitlines(), delimiter=";"))
     assert len(lignes) == 100
-    assert all(l["ok"] == "" for l in lignes)
-    types = Counter(l["type"] for l in lignes)
+    assert Counter(l["ok"] for l in lignes) == {"oui": 20, "": 80}
+    types =Counter(l["type"] for l in lignes)
     assert len(types) == 7 and max(types.values()) - min(types.values()) <= 1
     assert {l["partie"] for l in lignes} == set(jeu.PARTIES)
     assert any("é" in l["question"] for l in lignes)
@@ -142,13 +142,23 @@ def test_defaut_connu_vanne_de_refoulement(jeu_donnees):
     assert round(100 * len(defaut) / len(exemples), 1) == 1.2
 
 
+# Les 20 exemples contrôlés à la main : colonne « ok » = « oui », saisie à la main (jamais par le code).
+CONTROLES_A_LA_MAIN = {"ent-0083", "ent-0103", "ent-0365", "ent-0393", "ent-0414", "ent-0485", "ent-0540",
+                       "ent-0558", "ent-0583", "ent-0725", "tes-0032", "tes-0043", "tes-0052", "tes-0132",
+                       "tes-0145", "tes-0152", "val-0020", "val-0035", "val-0062", "val-0128"}
+
+
 def test_echantillon_relu():
     """a_verifier.csv : 100 exemples sur les 7 types, dont ent-0422 (incorrect, un des 13 cas) et val-0062
-    (douteux) ; aucun autre des 13 cas. La colonne « ok » n'est jamais remplie par le code."""
+    (douteux) ; aucun autre des 13 cas. 20 lignes « oui » (les 20 contrôlés à la main), 80 vides."""
     with open(DOSSIER / "a_verifier.csv", encoding="utf-8-sig", newline="") as f:
         lignes = list(csv.DictReader(f, delimiter=";"))
     ids = {l["id"] for l in lignes}
     assert len(lignes) == 100 and len({l["type"] for l in lignes}) == 7
     assert {"ent-0422", "val-0062"} <= ids
     assert ids & CAS_VANNE == {"ent-0422"}
-    assert all(not l["ok"].strip() for l in lignes)
+    oui = [l for l in lignes if l["ok"].strip()]
+    assert {l["id"] for l in oui} == CONTROLES_A_LA_MAIN and all(l["ok"] == "oui" for l in oui)
+    assert len({l["type"] for l in oui}) == 7                     # répartis sur les 7 types
+    assert "ent-0422" not in CONTROLES_A_LA_MAIN
+    assert "val-0062" in CONTROLES_A_LA_MAIN                      # le douteux est compté parmi les 20 « oui »

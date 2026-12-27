@@ -18,7 +18,7 @@ contrôles : `uv run pytest tests/test_reranker.py` (sans base) ou `uv run pytho
 | `candidats_validation.jsonl`, `candidats_test.jsonl` | les 20 premiers candidats de la recherche actuelle pour chaque question, avec leur pertinence |
 | `passages.jsonl` | les 359 passages des 27 documents fictifs, tels que le reranker les lit (avec leur ligne de contexte), pour les contrôles sans base |
 | `statistiques.json` | chiffres ci-dessous, mesures du classement actuel, liste des problèmes (vide) |
-| `a_verifier.csv` | 100 exemples pour la vérification humaine (colonne `ok` vide) |
+| `a_verifier.csv` | 100 exemples pour la vérification humaine (colonne `ok` : 20 « oui », 80 vides) |
 
 Un exemple (une ligne JSON) :
 
@@ -156,7 +156,8 @@ vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas l
 - chaque passage (des exemples et de `passages.jsonl`) commence par sa propre référence, une seule fois ;
 - équilibre : chaque type entre 8 et 25 % du jeu, chaque famille au moins 40 %, entraînement entre 62 et 78 % ;
 - candidats : 20 par question de validation et de test ; les mesures enregistrées sont recalculées ;
-- `a_verifier.csv` : 100 lignes, colonne `ok` vide, 7 types équilibrés (14 ou 15 chacun), les 3 parties ;
+- `a_verifier.csv` : 100 lignes, 7 types équilibrés (14 ou 15 chacun), les 3 parties ; colonne `ok` : exactement
+  les 20 exemples contrôlés à la main marqués « oui », les 80 autres vides ;
 - le défaut connu (section 7) : exactement 13 exemples, toujours les mêmes, et un seul d'entre eux (ent-0422) dans
   l'échantillon relu.
 
@@ -165,8 +166,9 @@ vérifier, sur ce PC et en inférence, que le reranker adapté ne dégrade pas l
 `data/reranker/a_verifier.csv` : 100 exemples tirés au hasard, 14 ou 15 par type, 58 en entraînement, 21 en
 validation et 21 en test. UTF-8 avec BOM et séparateur « ; » : Excel l'ouvre directement avec les accents. Colonnes :
 id, partie, type, famille, document, question, réponse attendue, passage pertinent, passage négatif, type de
-négatif, document du négatif, **ok** (vide, à remplir : la question est-elle naturelle, le positif répond-il, le
-négatif est-il proche sans répondre ?).
+négatif, document du négatif, **ok** (rempli à la main : « oui » pour les 20 exemples contrôlés à la main, vide pour
+les 80 autres ; critères : la question est-elle naturelle, le positif répond-il, le négatif est-il proche sans
+répondre ?). Une nouvelle génération du fichier (`scripts/jeu_reranker.py`) garde les valeurs déjà saisies.
 
 Vérification. Un échantillon de 100 exemples sur 1 101 a été relu : 98 corrects, 1 incorrect (ent-0422) et 1 douteux
 (val-0062). Parmi eux, 20 exemples tirés au hasard et répartis sur les 7 types ont été contrôlés à la main :
@@ -180,8 +182,12 @@ Ce que le code vérifie (`tests/test_reranker.py`) : les 13 exemples sont ceux d
 l'étape « Open the discharge valve slowly; never run the pump below … m3/h » et dont le passage pertinent contient le
 débit mais pas cette étape (9 en entraînement, 2 en validation, 2 en test : ent-0385, 0386, 0394, 0395, 0398, 0417,
 0422, 0424, 0428, val-0072, 0074, tes-0071, 0082) ; ent-0422 et val-0062 sont bien dans l'échantillon, et ent-0422
-est le seul des 13 à y figurer. Les verdicts de la relecture ne sont pas reportés dans `a_verifier.csv` : la colonne
-`ok` reste vide, et le code ne peut donc pas retrouver les 20 exemples contrôlés à la main.
+est le seul des 13 à y figurer. La colonne `ok` contient 20 « oui » et 80 cases vides ; les 20 exemples contrôlés à
+la main, listés par le code, sont : ent-0083, ent-0103, ent-0365, ent-0393, ent-0414, ent-0485, ent-0540, ent-0558,
+ent-0583, ent-0725, tes-0032, tes-0043, tes-0052, tes-0132, tes-0145, tes-0152, val-0020, val-0035, val-0062,
+val-0128 (10 en entraînement, 4 en validation, 6 en test ; 3 par type, 2 en procédure : les 7 types). ent-0422
+(incorrect) n'en fait pas partie. **À signaler :** val-0062, classé douteux dans la relecture des 100, est l'un des
+20 marqués « oui ». Les 80 autres exemples de l'échantillon ont été relus, pas contrôlés à la main.
 La même règle « toutes les valeurs » rend aussi pertinents 14 passages pour la question « combien de graisse
 injecter dans chaque roulement » ; ils contiennent la quantité demandée et répondent donc bien à la question.
 

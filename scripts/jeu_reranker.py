@@ -640,15 +640,20 @@ def a_verifier(exemples, nombre=100):
         for p, n in voulu.items():
             choisis += aleas.sample(par_partie[p], min(n, len(par_partie[p])))
     aleas.shuffle(choisis)
+    chemin = DOSSIER / "a_verifier.csv"
+    deja = {}                                    # colonne « ok » remplie à la main : jamais effacée
+    if chemin.exists():
+        with chemin.open(encoding="utf-8-sig", newline="") as f:
+            deja = {l["id"]: l.get("ok", "") for l in csv.DictReader(f, delimiter=";")}
     colonnes = ["id", "partie", "type", "famille", "document_id", "question", "reponse_attendue", "passage_pertinent",
                 "passage_negatif", "type_negatif", "document_id_negatif", "ok"]
-    with (DOSSIER / "a_verifier.csv").open("w", encoding="utf-8-sig", newline="") as fichier:
+    with chemin.open("w", encoding="utf-8-sig", newline="") as fichier:
         ecrivain = csv.writer(fichier, delimiter=";", quoting=csv.QUOTE_ALL)
         ecrivain.writerow(colonnes)
         for e in choisis:
             ecrivain.writerow([e["id"], e["partie"], e["type"], e["famille"], e["document_id"], e["question"],
                                e["reponse"], e["passage_pertinent"], e["passage_negatif"], e["type_negatif"],
-                               e["document_id_negatif"], ""])
+                               e["document_id_negatif"], deja.get(e["id"], "")])
     return choisis
 
 

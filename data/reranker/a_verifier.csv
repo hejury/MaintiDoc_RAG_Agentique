@@ -259,7 +259,7 @@ Table 4-2 Alarm Codes
 |E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
 |E41|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
 
-";"autre modèle";"MTR210_v1";""
+";"autre modèle";"MTR210_v1";"oui"
 "ent-0725";"entrainement";"voyant";"moteur";"MTR210_v1";"MTR210 voyant orange";"Orange (Steady) : Running in reduced-speed eco mode (normal)";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
 Table 4-1 Status Indicators
 
@@ -278,7 +278,7 @@ Table 4-1 Status Indicators
 |Orange|Steady|Winding temperature above warning limit (not yet a trip)|
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
-";"autre modèle";"MTR212_v1";""
+";"autre modèle";"MTR212_v1";"oui"
 "ent-0330";"entrainement";"panne";"moteur";"MTR213_v1";"Le moteur MTR213 vibre trop, que vérifier ?";"Excessive vibration : Misalignment with the driven machine ; Loose fixing bolts";"Reference: MTR213 | Version: 1 | Equipment: motor MTR213 | Section: Troubleshooting
 Troubleshooting – symptom: Excessive vibration (Vibrations excessives)
 Possible cause: Misalignment with the driven machine – Check / solution: Realign the coupling.
@@ -455,7 +455,7 @@ Table 4-2 Alarm Codes
 |E34|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
 |E40|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
 
-";"recherche";"MTR205_v1";""
+";"recherche";"MTR205_v1";"oui"
 "ent-0698";"entrainement";"voyant";"moteur";"MTR210_v1";"J'ai un voyant vert fixe sur le panneau du moteur MTR210, qu'est-ce qu'il indique ?";"Green (Steady) : Motor running normally";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 4 Indicators and Alarm Codes
 Table 4-1 Status Indicators
 
@@ -619,7 +619,7 @@ sensor
 See Table 4-1 and the alarm code on the
 display.";"Reference: PMP309 | Version: 1 | Equipment: pump PMP309 | Section: Figure 2-1 Typical Installation Diagram
 Figure 2-1 Typical Installation Diagram
-Description de la figure : La figure 2-1 présente un schéma de installation typique pour une pompe PMP309. Elle montre le système avec un réservoir (TANK) contenant du liquide, relié à la pompe par un tube et équipé d'un robinet de sortie (Discharge valve). Le tuyau est également connecté à un manomètre qui mesure la pression. La flèche indique que l'installation doit être configurée avec le réservoir en haut du système pour éviter les pertes de pression, ce qui signifie qu'il faut garder le tube d'entrée court et monté vers le haut par rapport à la pompe.";"recherche";"PMP309_v1";""
+Description de la figure : La figure 2-1 présente un schéma de installation typique pour une pompe PMP309. Elle montre le système avec un réservoir (TANK) contenant du liquide, relié à la pompe par un tube et équipé d'un robinet de sortie (Discharge valve). Le tuyau est également connecté à un manomètre qui mesure la pression. La flèche indique que l'installation doit être configurée avec le réservoir en haut du système pour éviter les pertes de pression, ce qui signifie qu'il faut garder le tube d'entrée court et monté vers le haut par rapport à la pompe.";"recherche";"PMP309_v1";"oui"
 "ent-0021";"entrainement";"alarme";"moteur";"MTR207_v1";"Alarme E31, que faire ?";"E31 : Insulation resistance below limit";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
 
@@ -848,7 +848,7 @@ Table 4-2 Alarm Codes
 |E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
 |E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
 
-";"recherche";"MTR206_v1";""
+";"recherche";"MTR206_v1";"oui"
 "val-0128";"validation";"valeur";"moteur";"MTR211_v1";"Donne-moi la classe d'isolation du moteur MTR211.";"Insulation class : F";"Reference: MTR211 | Version: 1 | Equipment: motor MTR211 | Section: 2 Technical Data
 Table 2-1 Technical Data
 
@@ -891,7 +891,7 @@ Table 2-1 Technical Data
 |Bearing oil change interval|4000 operating hours|
 |Bearing housing oil volume|0.4 L|
 
-";"autre modèle";"PMP304_v1";""
+";"autre modèle";"PMP304_v1";"oui"
 "ent-0551";"entrainement";"sécurité";"moteur";"MTR207_v1";"Selon la partie « Safety » du moteur MTR207, quel danger signale l'avertissement de sécurité ?";"WARNING: Hazardous voltage.";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 1 Safety
 Velmora Drives  |  MTR207  |  Version 1
 MTR207 Three-Phase Induction Motor - Installation and
@@ -1113,7 +1113,7 @@ Table 4-2 Alarm Codes
 |E31|Insulation resistance below limit|Do not restart. Measure insulation; minimum 50 MOhm at 500 V<br>DC.|
 |E41|Vibration above limit|Check alignment and fixing bolts; limit 7.1 mm/s RMS.|
 
-";"autre modèle";"MTR212_v1";""
+";"autre modèle";"MTR212_v1";"oui"
 "val-0155";"validation";"voyant";"pompe";"PMP304_v1";"Que m'indique le témoin vert de la pompe PMP304 ?";"Green (Steady) : Pump running normally";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
 Table 4-1 Status Indicators
 
@@ -1147,7 +1147,7 @@ bearings
 See Table 4-1 and the alarm code on the
 display.
 Fictional document - for educational use  |  PMP310  |  Version 1
-Page 2 of 2";"recherche";"PMP310_v1";""
+Page 2 of 2";"recherche";"PMP310_v1";"oui"
 "ent-0119";"entrainement";"alarme";"moteur";"MTR205_v1";"Que signifie le code A10 sur le moteur MTR205 v1 ?";"A10 : Winding temperature high (PTC sensor) — Reduce load; check cooling air flow. The motor may restart after cooling below 110 °C.";"Reference: MTR205 | Version: 1 | Equipment: motor MTR205 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
 
@@ -1283,7 +1283,7 @@ Table 4-1 Status Indicators
 |Orange|Steady|Maintenance due: regreasing interval reached|
 |Red|Flashing|Fault: motor stopped, see alarm code on the display|
 
-";"autre modèle";"MTR206_v1";""
+";"autre modèle";"MTR206_v1";"oui"
 "tes-0068";"test";"panne";"moteur";"MTR206_v1";"Selon le tableau de dépannage du moteur MTR206, d'où peut venir le problème si l'équipement chauffe trop ?";"Motor overheats : Overload ; Cooling fins or fan cover dirty ; Ambient temperature above 40 °C";"Reference: MTR206 | Version: 1 | Equipment: motor MTR206 | Section: Troubleshooting
 Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
@@ -2093,7 +2093,7 @@ Table 4-2 Alarm Codes
 |E33|Insulation resistance below limit|Do not restart. Measure insulation; minimum 20 MOhm at 500 V<br>DC.|
 |E40|Vibration above limit|Check alignment and fixing bolts; limit 4.5 mm/s RMS.|
 
-";"autre modèle";"MTR209_v1";""
+";"autre modèle";"MTR209_v1";"oui"
 "val-0006";"validation";"alarme";"pompe";"PMP304_v1";"Code P13 sur la pompe PMP304 : signification ?";"P13 : Dry running (no liquid at suction) — Stop the pump; check suction valve and tank level, then prime.";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
 
@@ -2367,7 +2367,7 @@ Table 2-1 Technical Data
 |Bearing oil change interval|4000 operating hours|
 |Bearing housing oil volume|1.2 L|
 
-";"autre modèle";"PMP311_v1";""
+";"autre modèle";"PMP311_v1";"oui"
 "ent-0656";"entrainement";"valeur";"moteur";"MTR207_v1";"Pour une intervention sur le moteur MTR207, j'ai besoin de connaître la limite de vibrations donnée dans les caractéristiques techniques.";"Vibration limit (RMS) : 4.5 mm/s";"Reference: MTR207 | Version: 1 | Equipment: motor MTR207 | Section: 2 Technical Data
 Table 2-1 Technical Data
 
@@ -3207,7 +3207,7 @@ Table 4-2 Alarm Codes
 |P32|Seal leak detected|Stop the pump and replace the mechanical seal.|
 |P41|Motor overload|Check impeller for clogging and the motor current.|
 
-";"recherche";"PMP308_v1";""
+";"recherche";"PMP308_v1";"oui"
 "val-0009";"validation";"alarme";"pompe";"PMP304_v1";"Code P41 sur la pompe PMP304 : signification ?";"P41 : Motor overload — Check impeller for clogging and the motor current.";"Reference: PMP304 | Version: 1 | Equipment: pump PMP304 | Section: 4 Indicators and Alarm Codes
 Table 4-2 Alarm Codes
 
@@ -3264,7 +3264,7 @@ Table 3-1 Maintenance Schedule
 Troubleshooting – symptom: Motor overheats (Surchauffe des moteurs)
 Possible cause: Overload – Check / solution: Compare measured current with the rated current (14.8 A); reduce load.
 Possible cause: Cooling fins or fan cover dirty – Check / solution: Clean the fins and the fan cover air inlet.
-Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR206_v1";""
+Possible cause: Ambient temperature above 40 °C – Check / solution: Improve ventilation of the room.";"recherche";"MTR206_v1";"oui"
 "ent-0422";"entrainement";"procédure";"pompe";"PMP301_v1";"Pour la pompe PMP301, comment ouvrir la vanne de refoulement au démarrage ?";"Open the discharge valve slowly; never run the pump below 1.2 m3/h.";"Reference: PMP301 | Version: 1 | Equipment: pump PMP301 | Section: 1 Safety
 Hydronel Pump Works  |  PMP301  |  Version 1
 PMP301 End-Suction Centrifugal Pump - Operation and
@@ -3400,7 +3400,7 @@ Table 3-1 Maintenance Schedule
 |Every 2500 operating hours|Change the bearing housing oil (1.0 L, ISO VG 68).|
 |Every year|Measure wear ring clearance (maximum 0.5 mm).|
 
-";"recherche";"PMP310_v1";""
+";"recherche";"PMP310_v1";"oui"
 "ent-0199";"entrainement";"entretien";"pompe";"PMP306_v1";"Pour préparer le planning d'entretien de la pompe PMP306, je dois savoir à quel intervalle il faut nettoyer la crépine d'aspiration.";"Every month : Clean the suction strainer.";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: 3 Maintenance
 Table 3-1 Maintenance Schedule
 
@@ -3787,7 +3787,7 @@ Red
 Flashing
 Fault: motor stopped, see alarm code on the display
 Fictional document - for educational use  |  MTR201  |  Version 1
-Page 2 of 3";"recherche";"MTR201_v1";""
+Page 2 of 3";"recherche";"MTR201_v1";"oui"
 "ent-0300";"entrainement";"panne";"pompe";"PMP306_v1";"La pompe PMP306 fait du bruit et vibre depuis ce matin, quelles sont les causes possibles et les solutions ?";"Noise and vibration : Cavitation ; Operation below minimum flow (5.0 m3/h)";"Reference: PMP306 | Version: 1 | Equipment: pump PMP306 | Section: Troubleshooting
 Troubleshooting – symptom: Noise and vibration (Bruit et vibrations)
 Possible cause: Cavitation – Check / solution: Check suction conditions and the NPSH.
@@ -3862,7 +3862,7 @@ Table 4-2 Alarm Codes
 |E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 10 MOhm at 500 V<br>DC.|
 |E41|Vibration above limit|Check alignment and fixing bolts; limit 3.5 mm/s RMS.|
 
-";"recherche";"MTR206_v1";""
+";"recherche";"MTR206_v1";"oui"
 "ent-0414";"entrainement";"procédure";"moteur";"MTR210_v1";"MTR210 que faut-il faire à la fin du regraissage ?";"Refit the outlet plug and record the date and operating hours.";"Reference: MTR210 | Version: 1 | Equipment: motor MTR210 | Section: 3 Maintenance
 Tarvik Electric Machines  |  MTR210  |  Version 1
 Figure 2-1 Terminal Box Connection Diagram
@@ -3909,7 +3909,7 @@ Table 3-1 Maintenance Schedule
 |Every 1800 operating hours|Regrease each bearing with 20 g of polyurea NLGI 2 grease.|
 |Every year|Measure insulation resistance (minimum 50 MOhm).|
 
-";"recherche";"MTR210_v1";""
+";"recherche";"MTR210_v1";"oui"
 "val-0035";"validation";"entretien";"pompe";"PMP308_v1";"Quel intervalle d'entretien pour vérifier l'absence de fuite à la garniture de la pompe PMP308 ?";"Every day : Check for leaks at the seal and unusual noise.";"Reference: PMP308 | Version: 1 | Equipment: pump PMP308 | Section: 3 Maintenance
 Table 3-1 Maintenance Schedule
 
@@ -3930,7 +3930,7 @@ Table 3-1 Maintenance Schedule
 |Every 1500 operating hours|Regrease each bearing with 25 g of lithium complex NLGI 2 grease.|
 |Every year|Measure insulation resistance (minimum 50 MOhm).|
 
-";"autre modèle";"MTR211_v1";""
+";"autre modèle";"MTR211_v1";"oui"
 "ent-0485";"entrainement";"sécurité";"moteur";"MTR201_v1";"Avant de travailler sur le moteur MTR201, qui a le droit d'intervenir ?";"Only qualified personnel may work on this motor.";"Reference: MTR201 | Version: 1 | Equipment: motor MTR201 | Section: 1 Safety
 Velmora Drives  |  MTR201  |  Version 1
 MTR201 Three-Phase Induction Motor - Installation and
@@ -3992,7 +3992,7 @@ Table 4-2 Alarm Codes
 |E30|Insulation resistance below limit|Do not restart. Measure insulation; minimum 5 MOhm at 500 V<br>DC.|
 |E40|Vibration above limit|Check alignment and fixing bolts; limit 2.8 mm/s RMS.|
 
-";"recherche";"MTR201_v1";""
+";"recherche";"MTR201_v1";"oui"
 "ent-0558";"entrainement";"sécurité";"pompe";"PMP303_v1";"Sécurité de la pompe PMP303 : que faut-il faire avant toute intervention de maintenance ?";"Before any maintenance, disconnect and lock out the power supply, close the suction and discharge valves and release the pressure.";"Reference: PMP303 | Version: 1 | Equipment: pump PMP303 | Section: 1 Safety
 Hydronel Pump Works  |  PMP303  |  Version 1
 PMP303 End-Suction Centrifugal Pump - Operation and
@@ -4101,4 +4101,4 @@ Minimum insulation resistance (500 V DC)
 Vibration limit (RMS)
 7.1 mm/s
 Fictional document - for educational use  |  MTR212  |  Version 1
-Page 1 of 3";"autre modèle";"MTR212_v1";""
+Page 1 of 3";"autre modèle";"MTR212_v1";"oui"
