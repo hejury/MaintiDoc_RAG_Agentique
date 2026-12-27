@@ -1,9 +1,9 @@
 # MaintiDoc — Serveur MCP de démonstration (livrable L3.2)
 
 Étape 3, tâche 1. Le serveur `mcp_maintenance/` expose des **données de maintenance fictives** (équipements,
-interventions, tickets) par le protocole MCP. Il n'y a pas encore de LangGraph ni de changement d'interface : le
-client MCP intégré à l'agent (L3.3), les brouillons de tickets (L3.4) et l'écran de validation humaine (L3.5)
-viendront ensuite.
+interventions, tickets) par le protocole MCP. Il est appelé par le client MCP du graphe LangGraph
+(`rag/client_mcp.py`, L3.3) pour l'historique et les tickets ouverts, et pour créer un ticket seulement après la
+validation humaine dans l'interface (L3.5) : voir [workflow.md](workflow.md).
 
 ## 1. Rôle
 
@@ -50,7 +50,13 @@ plus. Le titre et la description ne sont jamais modifiés (pas même les espaces
 **Identité.** Elle vient de l'en-tête `Authorization: Bearer <jeton>`, le jeton de connexion de l'API
 (`POST /auth/login`). Le SDK le vérifie à **chaque requête HTTP** (`VerificateurJWT`, qui réutilise
 `api/securite.py` : signature HS256, expiration, émetteur, compte existant, profil du compte) ; chaque outil le
-vérifie encore avant d'agir. Sans jeton, ou avec un jeton faux ou expiré : **401**, aucun outil n'est appelé.
+vérifie encore avant d'agir. Sans jeton, ou avec un jeton faux, expiré ou **révoqué** : **401**, aucun outil
+n'est appelé.
+
+**Déconnexion.** `POST /auth/logout` enregistre la révocation du jeton (son identifiant unique `jti` et son
+expiration, jamais le jeton) dans PostgreSQL, schéma `securite` (`api/revocations.py`,
+`MAINTIDOC_REVOCATIONS_SCHEMA`). Le serveur MCP vérifie les jetons avec le même code (`api/securite.py`) : un jeton
+révoqué y est refusé aussitôt, et le reste après un redémarrage. Base injoignable : jeton refusé.
 
 **Accès.** Le groupe de l'équipement est une condition de la requête SQL (`groupe = ANY(:groupes)`), comme pour les
 manuels : un technicien moteurs ne lit jamais une pompe. Un équipement interdit reçoit exactement le même message
@@ -66,13 +72,15 @@ description, l'équipement ou le jeton, un autre utilisateur, un jeton expiré o
 - La fonction qui le crée, `creer_jeton_approbation`, est dans `api/approbation.py`, **côté API seulement** ;
   `mcp_maintenance/approbation.py` ne fait que vérifier (un test contrôle qu'il n'importe pas la fonction de
   création). Aucun outil MCP ne crée, ne renvoie ni ne décode ce jeton ; le modèle ne le recevra pas (il sera
-  transmis par le code de l'API, étape L3.5).
+  transmis par le code de l'API : `POST /brouillons/{id}/approuver`, voir [workflow.md](workflow.md)).
 - Le jeton n'est pas chiffré : son contenu (identifiant, équipement, empreintes) est lisible par qui le détient,
   mais il ne contient ni le titre ni la description, et il ne peut pas être produit sans le secret.
 
 **Idempotence.** L'identifiant unique de l'approbation est enregistré dans `tickets.approval_id`, colonne
 **UNIQUE** ; l'insertion est `INSERT … ON CONFLICT (approval_id) DO NOTHING`. Le même jeton envoyé deux fois, ou dix
-fois en même temps, crée un seul ticket et renvoie toujours le même `ticket_id`.
+fois en même temps, crée un seul ticket et renvoie toujours le même `ticket_id`. Le graphe garde la même clé
+(`jti`) pour un même contenu approuvé et l'enregistre avant l'appel : après un serveur arrêté ou une réponse perdue,
+le nouvel essai reçoit le ticket déjà créé (`deja_cree: true`) au lieu d'un doublon.
 
 **Robustesse.** Requêtes SQL paramétrées (seul le nom du schéma, validé au démarrage, est dans le texte) ; délai
 maximal de 5 s par requête SQL (`SET LOCAL statement_timeout`) et de 10 s par appel d'outil ; une erreur imprévue
@@ -139,11 +147,11 @@ de l'inspecteur.
 ## 7. Limites
 
 - **Données fictives** seulement ; pas de lien avec une vraie GMAO.
-- **Déconnexion** : un jeton révoqué par `POST /auth/logout` reste accepté par le serveur MCP jusqu'à son
-  expiration (la liste des jetons révoqués est dans la mémoire de l'API, pas partagée).
+- **Révocations** : vérifiées dans PostgreSQL à chaque appel (une requête de plus) ; si la base est injoignable,
+  tous les jetons sont refusés.
 - **Même jeton de connexion** pour l'API et le serveur MCP (pas de destinataire distinct) : un jeton volé donne
   aussi l'accès en lecture au serveur MCP ; la création reste protégée par l'approbation.
-- **Approbation** : signée avec un secret partagé (HS256) ; le serveur MCP détient donc le secret qui permettrait
+- **Approbation** : signée avec un secret **partagé avec le serveur MCP** (HS256) ; le serveur MCP détient donc le secret qui permettrait
   d'en créer. Aucun de ses outils ne le fait ; une signature asymétrique (clé privée dans l'API seulement) le
   rendrait impossible.
 - **Ordre des contrôles** de `create_ticket` : un jeton d'approbation invalide est refusé avant la vérification

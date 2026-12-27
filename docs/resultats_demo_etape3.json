@@ -1,0 +1,34 @@
+{
+ "etapes": [
+  {
+   "etape": "brouillon",
+   "duree_s": 6.2,
+   "historique": true,
+   "brouillon": true
+  },
+  {
+   "etape": "modification et approbation",
+   "ticket": "TCK-1014",
+   "titre_modifie": true
+  },
+  {
+   "etape": "ticket dans l'historique",
+   "visible": true
+  },
+  {
+   "etape": "refus",
+   "refuse": true
+  },
+  {
+   "etape": "accès interdit",
+   "equipement_introuvable": true,
+   "brouillon_d_un_autre": [
+    404
+   ]
+  }
+ ],
+ "tickets_crees": [
+  "TCK-1014"
+ ],
+ "tickets_supprimes": 1
+}

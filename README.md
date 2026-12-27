@@ -36,16 +36,16 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L3.1 | Workflow LangGraph documenté | `rag/graphe.py`, [docs/workflow.md](docs/workflow.md) | terminé : voir [Workflow LangGraph](#workflow-langgraph) |
 | L3.2 | Serveur MCP de démonstration | `mcp_maintenance/`, `api/approbation.py`, `tests/test_mcp.py`, [docs/mcp.md](docs/mcp.md) | terminé : voir [Serveur MCP](#serveur-mcp-de-démonstration) |
 | L3.3 | Client MCP intégré | `rag/client_mcp.py`, `tests/test_graphe.py` | terminé : identité de l'utilisateur connecté, serveur arrêté géré |
-| L3.4 | Génération de brouillons de tickets | `rag/graphe.py`, `rag/sortie.py`, `rag/affichage.py` | terminé : brouillon en attente de validation, aucun ticket créé (pas encore de bouton) |
-| L3.5 | Validation humaine et contrôles d'accès | — | à venir (le jeton d'approbation et sa vérification existent déjà) |
-| L3.6 | Démonstration de bout en bout | — | à venir |
+| L3.4 | Génération de brouillons de tickets | `rag/graphe.py`, `rag/sortie.py`, `rag/affichage.py` | terminé : brouillon construit par le code, doublon signalé |
+| L3.5 | Validation humaine et contrôles d'accès | routes `/brouillons/…` (`api/main.py`), `app.py`, `api/revocations.py`, `tests/test_validation.py`, `tests/test_interface_brouillon.py` | terminé : voir [Validation humaine](#validation-humaine-et-démonstration) |
+| L3.6 | Démonstration de bout en bout | `scripts/demo_etape3.py`, [docs/tests_etape3.md](docs/tests_etape3.md) | terminé : captures 18 à 20 |
 
 | Étape | Contenu | État |
 |---|---|---|
 | Activité Classroom, partie 1 | RAG agentique multimodal | **terminée, avec limites connues** |
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
-| Étape 3 | LangGraph et MCP | **en cours** : serveur MCP (L3.2, [docs/mcp.md](docs/mcp.md)), workflow LangGraph, client MCP et brouillons de tickets (L3.1, L3.3, L3.4, [docs/workflow.md](docs/workflow.md)) faits ; validation humaine et démonstration de bout en bout à venir |
+| Étape 3 | LangGraph et MCP | **terminée, avec limites connues** (tag `etape-3`) : serveur MCP, workflow LangGraph, client MCP, brouillons de tickets, validation humaine, démonstration de bout en bout ; bilan et limites (dont données de maintenance fictives et secret d'approbation partagé avec le serveur MCP) : [docs/tests_etape3.md](docs/tests_etape3.md#5-bilan-de-létape-3-et-limites) |
 | Étape 4 | Clients, sécurité, déploiement | à venir |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
@@ -153,23 +153,28 @@ Coller la valeur affichée dans `MAINTIDOC_JWT_SECRET`, puis choisir les trois m
   et l'article *Attention* sont déjà dans le dépôt. Puis `uv run python indexer_tout.py` : environ une heure ;
   les descriptions des figures sont relues dans `data/descriptions.json`.
 
-**4. Lancer l'API, puis l'interface** (deux terminaux)
+**4. Lancer les 3 services** (trois terminaux ; `MAINTIDOC_APPROVAL_SECRET` dans `.env`, lu par l'API et le
+serveur MCP)
 
 ```bash
+uv run python -m mcp_maintenance.donnees              # une fois : données fictives de maintenance
+uv run python -m mcp_maintenance                      # serveur MCP : http://127.0.0.1:8765/mcp
 uv run python -m api                                  # API : http://127.0.0.1:8000 (documentation : /docs)
 uv run streamlit run app.py --server.port 8502        # interface : http://127.0.0.1:8502
 ```
 
-Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de passe choisi dans `.env`.
+Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de passe choisi dans `.env`. Sans le
+serveur MCP, les réponses des manuels restent disponibles (« Historique indisponible »).
 
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 274 tests, environ 4 min, aucun appel au modèle de rédaction (reranker désactivé)
+uv run pytest -m "not modele"              # tests rapides : 299 tests, environ 4 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
-Pour les captures seulement : `uv run playwright install chromium`, puis `uv run python scripts/captures.py`.
+Pour les captures et le test de l'interface : `uv run playwright install chromium`, puis
+`uv run python scripts/captures.py` ; démonstration de l'étape 3 : `uv run python scripts/demo_etape3.py`.
 
 ## Manuels utilisés
 
@@ -733,13 +738,14 @@ question documentaire n'appelle pas MCP, une photo seule ne crée pas de brouill
   réponse des manuels, avec « Historique indisponible ».
 - **Brouillon de ticket** construit par le code à partir des faits vérifiés (demande, observation, extrait du
   manuel avec sa page, historique, tickets ouverts), dans `proposed_action` avec le statut `awaiting_approval` ; un
-  ticket ouvert semblable est signalé au lieu d'un doublon. **Aucun ticket n'est créé** à cette étape.
+  ticket ouvert semblable est signalé au lieu d'un doublon. **Aucun ticket n'est créé** sans la validation
+  humaine (section suivante).
 - **Limites** : 3 appels MCP et 6 appels au modèle par demande, 12 étapes ; la durée est mesurée et comparée à
   60 s dans chaque réponse, sans être cachée.
 - **État durable** dans PostgreSQL (schéma `graphe`) : un brouillon en attente survit au redémarrage de l'API,
   `GET /brouillons` ne renvoie que ceux de l'utilisateur ; aucun jeton dans l'état.
 - Le texte des manuels, des photos et des réponses MCP est une donnée : les réponses MCP ne vont jamais au modèle.
-- Tests : `uv run pytest tests/test_graphe.py` (29 tests : faux modèle, vrai serveur MCP, vrai état durable).
+- Tests : `uv run pytest tests/test_graphe.py` (30 tests : faux modèle, vrai serveur MCP, vrai état durable).
 - Mesures avec le vrai modèle (4 demandes) : [docs/workflow.md](docs/workflow.md#mesures-avec-le-vrai-modèle) ; une
   réponse rédigée par le modèle a pris 104 s, au-delà de la limite de 60 s, et l'affiche.
 
@@ -749,6 +755,41 @@ question documentaire n'appelle pas MCP, une photo seule ne crée pas de brouill
 et prépare un ticket. » Sens du voyant lu dans le tableau du manuel [PMP301, p. 2], historique et ticket ouvert
 TCK-1005 lus par MCP, brouillon « Voyant orange clignotant – POMPE-001 » en attente de validation (aucun ticket
 créé) ; 1,3 s, 0 appel au modèle, 2 appels MCP.*
+
+## Validation humaine et démonstration
+
+Étape 3, dernière tâche (livrables L3.5, L3.6). Détail : [docs/workflow.md](docs/workflow.md#validation-humaine-l35) ;
+tests et démonstration : [docs/tests_etape3.md](docs/tests_etape3.md).
+
+Sous le brouillon, l'interface montre l'équipement, le titre et la description exacts, et trois actions :
+**Approuver et créer** (l'API crée le jeton d'approbation pour ce contenu, reprend le graphe, le serveur MCP crée le
+ticket ; le numéro réel n'est affiché qu'après sa réponse), **Modifier** (toute modification annule l'approbation
+précédente) et **Refuser** (aucun ticket, brouillon clos). Routes : `GET /brouillons`, `GET /brouillons/{id}`,
+`POST /brouillons/{id}/approuver|modifier|refuser` ; seul l'auteur peut agir (sinon 404).
+
+- L'approbation porte sur l'**empreinte du contenu affiché** : si le brouillon a changé (autre onglet), refus et
+  nouvel affichage. Le jeton d'approbation n'est jamais renvoyé au client, ni écrit dans l'état ou les journaux.
+- Double clic, deux onglets, approbation expirée, droits retirés, redémarrage de l'API, serveur MCP arrêté ou
+  réponse perdue : la clé d'approbation est enregistrée avant l'appel et réutilisée au nouvel essai ; **jamais de
+  fausse confirmation ni de doublon** (nombre de tickets vérifié en base par les tests).
+- Un jeton révoqué par `/auth/logout` est aussi refusé par le serveur MCP (révocations dans PostgreSQL).
+- Code d'alarme absent du manuel de l'équipement : « Le code P11 n'existe pas dans le manuel PMP304 », avec la liste
+  de ses codes et la source.
+
+![Brouillon et ses trois actions](docs/captures/18_brouillon_boutons.png)
+
+*Technicien pompes, voyant orange clignotant de POMPE-001 : manuel, historique et ticket ouvert lus par MCP, puis le
+brouillon exact et ses trois actions.*
+
+![Ticket créé](docs/captures/19_ticket_cree.png)
+
+*Après modification du titre puis approbation : ticket TCK-1014 créé par le serveur MCP (numéro renvoyé par le
+serveur), supprimé à la fin de la démonstration.*
+
+![Brouillon refusé](docs/captures/20_refus.png)
+
+*Le ticket créé apparaît dans les tickets ouverts de POMPE-001 ; un second brouillon (POMPE-003) est refusé : aucun
+ticket.*
 
 ## Utilisation
 
@@ -770,7 +811,10 @@ créé) ; 1,3 s, 0 appel au modèle, 2 appels MCP.*
 | `docs/rapport_reranker.md` | Rapport comparatif du reranker (livrable L2.5) ; mesures brutes : `docs/resultats_reranker.json` |
 | `docs/jeu_de_donnees.md` | Jeu de données du reranker (livrable L2.3) et entraînement sur Colab |
 | `docs/mcp.md` | Serveur MCP de démonstration (livrable L3.2) : données fictives, outils, sécurité, commandes |
-| `docs/workflow.md` | Workflow LangGraph (livrable L3.1) : diagramme généré, étapes, état, limites, mesures |
+| `docs/workflow.md` | Workflow LangGraph (livrable L3.1) : diagramme généré, étapes, état, limites, validation humaine |
+| `docs/tests_etape3.md` | Rapport de tests de l'étape 3 : cas limites, démonstration, bilan et limites |
+| `scripts/demo_etape3.py` | Démonstration de bout en bout avec les vrais services (captures 18 à 20, `docs/resultats_demo_etape3.json`) |
+| `tests/test_validation.py`, `tests/test_interface_brouillon.py` | Validation humaine : cas limites (vrai serveur MCP) et interface (Playwright) |
 | `rag/graphe.py`, `rag/client_mcp.py`, `rag/limites.py` | Graphe LangGraph, client MCP, limites des appels ; tests : `tests/test_graphe.py` |
 | `mcp_maintenance/` | Serveur MCP : `uv run python -m mcp_maintenance` ; données : `uv run python -m mcp_maintenance.donnees` |
 | `docs/tests_etape2.md` | Rapport de tests de l'étape 2 : photo, voyant écrit, bilan et limites de l'étape |
