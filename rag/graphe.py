@@ -1,0 +1,493 @@
+"""Workflow LangGraph de MaintiDoc (étape 3, livrables L3.1, L3.3, L3.4). Documentation : docs/workflow.md.
+
+  verifier_acces → analyser_demande → rechercher_sources → consulter_historique → verifier_preuves → repondre
+  → preparer_ticket → attendre_approbation (interrupt) → creer_ticket
+
+- L'agent LangChain et l'analyse de photo existants (rag/agent.py, rag/photo.py) sont appelés tels quels par
+  l'étape « rechercher_sources » (AgentMaintiDoc.demander) : ils ne sont pas réécrits.
+- Transitions décidées par le code : une question documentaire simple n'appelle pas MCP ; une photo seule ne crée
+  pas de brouillon ; un brouillon seulement si l'utilisateur le demande.
+- Équipement : « POMPE-001 » est relié à son modèle (PMP301) et donc à son manuel par l'annuaire des équipements
+  (lecture seule, même filtre d'accès que le serveur MCP). Modèle seul et plusieurs équipements : le code demande
+  lequel. Aucun identifiant n'est jamais inventé.
+- Client MCP (rag/client_mcp.py) : jeton de l'utilisateur connecté, passé dans le CONTEXTE d'exécution (jamais dans
+  l'état enregistré). Serveur arrêté : réponse des manuels et « historique indisponible ».
+- Brouillon de ticket construit par le code à partir des faits vérifiés ; un ticket ouvert semblable est signalé au
+  lieu d'un doublon ; le brouillon attend l'approbation (interrupt). Rien n'est écrit dans les tickets avant.
+- Limites appliquées par le code : 3 appels MCP, 6 appels au modèle, 12 étapes ; durée mesurée et comparée à 60 s.
+- État durable dans PostgreSQL (schéma « graphe ») : un brouillon en attente survit au redémarrage de l'API ; il
+  n'est lu que pour son auteur. Aucun jeton ni secret dans l'état.
+- Le texte des manuels, des photos et des réponses MCP est une donnée : les réponses MCP ne sont jamais données au
+  modèle ; elles sont affichées échappées et citées dans le brouillon.
+"""
+import json
+import operator
+import os
+import re
+import time
+import unicodedata
+import uuid
+from dataclasses import dataclass, field
+from typing import Annotated, Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
+from langgraph.types import Command, interrupt
+
+from rag.acces import PROFILS, visible
+from rag.client_mcp import ClientMCP, LimiteMcp, McpIndisponible, McpRefus
+from rag.limites import LIMITE_MODELE, LimiteModele, compter_appels
+
+LIMITE_MCP = 3
+LIMITE_ETAPES = 12
+LIMITE_DUREE_S = 60.0
+SANS_PROFIL = "Connectez-vous : sans profil, aucun document n'est accessible."
+EQUIPEMENT = re.compile(r"\b(MOTEUR|POMPE)-(\d{3})\b", re.IGNORECASE)
+MODELE = re.compile(r"\b((?:MTR|PMP)\d{3})\b", re.IGNORECASE)
+VEUT_TICKET = re.compile(
+    r"\b(?:pr[ée]par|cr[ée]|ouvr|r[ée]dig|fai|[ée]tabli|propos|d[ée]clar)\w*(?:[\s-]+(?:moi|nous))?\s+(?:un|une|le|la)\s+"
+    r"(?:brouillon\s+de\s+)?(?:ticket|demande\s+d'intervention|bon\s+de\s+travail)", re.IGNORECASE)
+VEUT_HISTORIQUE = re.compile(
+    r"historique|interventions?|d[ée]j[àa]\s+(?:[ée]t[ée]\s+)?(?:fait|r[ée]par|chang|remplac)|"
+    r"derni[èe]r\w*\s+(?:entretien|r[ée]paration|maintenance|visite)", re.IGNORECASE)
+VEUT_TICKETS_OUVERTS = re.compile(r"tickets?\s+(?:d[ée]j[àa]\s+)?(?:ouverts?|en\s+cours)", re.IGNORECASE)
+MOTS_VIDES = set("avec dans pour sans plus moins tres sur sous une des les aux est sont the and from with this".split())
+
+
+# ---------- État (enregistré dans PostgreSQL) et contexte (jamais enregistré) ----------
+class Etat(TypedDict, total=False):
+    auteur: str
+    profil: str
+    conversation: str
+    question: str
+    photo: bool
+    source: str | None
+    demande: dict
+    equipement: dict | None
+    clarification: dict | None
+    resultat: dict
+    historique: dict
+    preuves: dict
+    brouillon: dict | None
+    doublon: dict | None
+    note_ticket: str | None
+    decision: str | None
+    ticket: dict | None
+    etapes: Annotated[list[str], operator.add]
+
+
+@dataclass
+class Contexte:
+    """Objets de la demande en cours, jamais enregistrés : l'agent, le jeton de l'utilisateur (pour MCP), la photo."""
+    agent: Any = None
+    jeton: str | None = field(default=None, repr=False)
+    chemin_photo: Any = None
+    client: ClientMCP | None = field(default=None, repr=False)
+    annuaire: Any = None
+    jeton_approbation: str | None = field(default=None, repr=False)     # tâche suivante : fourni par l'API
+
+
+# ---------- Aides ----------
+def _donnee(valeur):
+    """Copie JSON (l'état enregistré ne garde que des types simples)."""
+    return json.loads(json.dumps(valeur, ensure_ascii=False, default=str))
+
+
+def _sans_accents(texte):
+    return "".join(c for c in unicodedata.normalize("NFD", texte or "") if unicodedata.category(c) != "Mn").lower()
+
+
+def _mots(texte):
+    return {m for m in re.findall(r"[a-z0-9]{3,}", _sans_accents(texte)) if m not in MOTS_VIDES}
+
+
+def _resultat_simple(reponse, type_, choix):
+    return {"reponse": reponse, "sources": [], "citations": [], "figures": [], "type": type_, "choix": choix,
+            "extrait_direct": False, "valeurs_non_verifiees": [], "avertissement": "", "figures_incertaines": False}
+
+
+def analyser(question, photo=False):
+    """Ce que demande l'utilisateur, lu par le code (jamais par le modèle)."""
+    equipements = list(dict.fromkeys(f"{a.upper()}-{b}" for a, b in EQUIPEMENT.findall(question or "")))
+    modeles = list(dict.fromkeys(m.upper() for m in MODELE.findall(question or "")))
+    veut_ticket = bool(VEUT_TICKET.search(question or ""))
+    veut_historique = bool(VEUT_HISTORIQUE.search(question or ""))
+    veut_tickets_ouverts = bool(VEUT_TICKETS_OUVERTS.search(question or ""))
+    # partie documentaire : les phrases qui ne sont pas seulement une demande d'historique ou de ticket
+    phrases = [p.strip() for p in re.split(r"(?<=[.?!;])\s+", (question or "").strip()) if p.strip()]
+    documentaire = [VEUT_TICKET.sub("", p).strip(" ,:;") if VEUT_TICKET.search(p) else p for p in phrases if not ((VEUT_TICKET.search(p) or VEUT_HISTORIQUE.search(p)
+                                                or VEUT_TICKETS_OUVERTS.search(p)) and len(_mots(p) - _mots(
+        " ".join(equipements) + " consulte consultez dernieres derniers interventions prepare preparez ticket "
+        "historique tickets ouverts quelles quels sont")) <= 1)]
+    return {"equipements": equipements, "modeles": modeles, "veut_ticket": veut_ticket,
+            "veut_historique": veut_historique or veut_ticket, "veut_tickets_ouverts": veut_tickets_ouverts or veut_ticket,
+            "question_documentaire": " ".join(documentaire), "photo": bool(photo)}
+
+
+# ---------- Étapes ----------
+def verifier_acces(etat: Etat, runtime: Runtime[Contexte]):
+    if etat.get("profil") not in PROFILS or not etat.get("auteur"):
+        return {"resultat": _resultat_simple(SANS_PROFIL, "sans profil", "graphe : sans profil"),
+                "etapes": ["verifier_acces"]}
+    return {"etapes": ["verifier_acces"]}
+
+
+def analyser_demande(etat: Etat, runtime: Runtime[Contexte]):
+    demande = analyser(etat["question"], etat.get("photo"))
+    profil, annuaire = etat["profil"], runtime.context.annuaire
+    besoin = demande["veut_historique"] or demande["veut_ticket"] or demande["veut_tickets_ouverts"]
+    equipement, clarification = None, None
+    try:
+        if len(demande["equipements"]) > 1:
+            clarification = {"type": "ambigu", "texte": "Votre demande cite plusieurs équipements ("
+                             + ", ".join(demande["equipements"]) + "). Lequel concerne-t-elle ?"}
+        elif demande["equipements"]:
+            trouves = annuaire.annuaire(profil, equipment_id=demande["equipements"][0]) if annuaire else []
+            if trouves:
+                equipement = {**trouves[0], "deduit_du_modele": False}
+            else:                                   # inexistant ou interdit : la même réponse
+                clarification = {"type": "introuvable", "texte": f"Je ne trouve pas l'équipement "
+                                 f"{demande['equipements'][0]} parmi ceux accessibles avec votre compte."}
+        elif len(demande["modeles"]) == 1 and besoin and annuaire:
+            trouves = annuaire.annuaire(profil, modele=demande["modeles"][0])
+            if len(trouves) == 1:
+                equipement = {**trouves[0], "deduit_du_modele": True}
+            elif len(trouves) > 1:
+                clarification = {"type": "ambigu", "texte": f"Plusieurs équipements correspondent au modèle "
+                                 f"{demande['modeles'][0]} : " + ", ".join(t["equipment_id"] for t in trouves)
+                                 + ". Lequel est concerné ?"}
+        if besoin and equipement is None and clarification is None:
+            clarification = {"type": "ambigu", "texte": "Pour l'historique ou un ticket, j'ai besoin de "
+                             "l'équipement. Quel est son identifiant (MOTEUR-… ou POMPE-…) ?"}
+    except Exception:                               # annuaire indisponible : pas d'identifiant deviné
+        if besoin:
+            clarification = {"type": "indisponible", "texte": "L'annuaire des équipements est indisponible : "
+                             "je ne peux pas relier votre demande à un équipement."}
+    source = etat.get("source")
+    if equipement and not source and visible(profil, f"{equipement['document_id']}.pdf"):
+        source = f"{equipement['document_id']}.pdf"
+    return {"demande": demande, "equipement": equipement, "clarification": clarification, "source": source,
+            "etapes": ["analyser_demande"]}
+
+
+def rechercher_sources(etat: Etat, runtime: Runtime[Contexte]):
+    """L'agent existant (et l'analyse de photo) répond à la partie documentaire, avec le manuel de l'équipement."""
+    ctx, demande = runtime.context, etat["demande"]
+    question = demande["question_documentaire"] or etat["question"]
+    fil = f"{etat['auteur']}:{etat['conversation']}"
+    try:
+        r = ctx.agent.demander(question, fil, chemin_photo=ctx.chemin_photo, source=etat.get("source"),
+                               profil=etat["profil"])
+    except LimiteModele:
+        r = _resultat_simple(f"Limite de {LIMITE_MODELE} appels au modèle atteinte pour cette demande : la réponse "
+                             "n'a pas pu être rédigée.", "limite", "graphe : limite des appels au modèle")
+    r, eq = _donnee(r), etat.get("equipement")
+    if eq and (r.get("photo") or {}).get("observations"):   # l'équipement est nommé par son identifiant
+        r["photo"]["observations"] = [f"Équipement nommé : {eq['equipment_id']} ({eq['modele']})."
+                                      if o == "Aucun équipement nommé." else o for o in r["photo"]["observations"]]
+    return {"resultat": r, "etapes": ["rechercher_sources"]}
+
+
+def consulter_historique(etat: Etat, runtime: Runtime[Contexte]):
+    """Appels MCP décidés par le code, avec l'identité de l'utilisateur (jeton du contexte)."""
+    client, demande, eq = runtime.context.client, etat["demande"], etat["equipement"]["equipment_id"]
+    historique = {"equipment_id": eq, "statut": "ok", "interventions": [], "tickets_ouverts": None, "message": ""}
+    try:
+        if demande["veut_historique"]:
+            h = client.appeler("get_equipment_history", equipment_id=eq)
+            historique["interventions"] = h.get("interventions", [])[:5]
+            historique["equipement"] = h.get("equipement", {})
+        if demande["veut_tickets_ouverts"]:
+            historique["tickets_ouverts"] = client.appeler("get_open_tickets", equipment_id=eq).get("tickets", [])
+    except McpIndisponible:
+        historique.update(statut="indisponible", message="Historique indisponible : le serveur de maintenance ne "
+                                                         "répond pas. La réponse vient des manuels seulement.")
+    except McpRefus as refus:
+        historique.update(statut="refus", message=str(refus))
+    except LimiteMcp:
+        historique.update(statut="limite", message=f"Limite de {LIMITE_MCP} appels MCP atteinte.")
+    return {"historique": _donnee(historique), "etapes": ["consulter_historique"]}
+
+
+def verifier_preuves(etat: Etat, runtime: Runtime[Contexte]):
+    """Faits vérifiés : extraits du manuel effectivement cités (avec page), observations, historique lu."""
+    from rag.documents import sans_contexte
+    from rag.recherche import citation
+    from rag.sortie import citations_du_texte
+    r = etat.get("resultat") or {}
+    manuel, observations = [], []
+    photo = r.get("photo") or {}
+    if photo.get("status") == "answered":
+        for source, ligne in photo.get("citations", []):
+            manuel.append({"citation": citation(source), "extrait": ligne})
+        observations = [o for o in photo.get("observations", []) if not o.startswith(("Question écrite",
+                                                                                       "Équipement nommé"))]
+    elif r.get("sources") and r.get("type") not in ("hors sujet", "ambigu", "versions", "limite"):
+        cites = citations_du_texte(r.get("reponse", ""), r["sources"]) or r["sources"][:1]
+        for s in cites[:2]:
+            extrait = " ".join(sans_contexte(s.get("texte", "")).split())
+            manuel.append({"citation": citation(s), "extrait": extrait[:240] + (" …" if len(extrait) > 240 else "")})
+    h = etat.get("historique") or {}
+    return {"preuves": {"manuel": manuel, "observations": observations, "historique_lu": h.get("statut") == "ok",
+                        "reponse_sourcee": bool(manuel)},
+            "etapes": ["verifier_preuves"]}
+
+
+def repondre(etat: Etat, runtime: Runtime[Contexte]):
+    """Réponse finale ou clarification (pas de nouvel appel au modèle : la rédaction a eu lieu dans l'agent)."""
+    if etat.get("resultat") and etat["resultat"].get("type") == "sans profil":
+        return {"etapes": ["repondre"]}
+    c = etat.get("clarification")
+    if c:
+        type_ = "ambigu" if c["type"] == "ambigu" else "équipement introuvable"
+        return {"resultat": _resultat_simple(c["texte"], type_, f"graphe : {c['type']}"), "etapes": ["repondre"]}
+    if (etat.get("demande") or {}).get("veut_ticket") and a_clarifier(etat.get("resultat")):
+        return {"note_ticket": "Brouillon non préparé : répondez d'abord à la question ci-dessus, le ticket doit "
+                               "reposer sur des faits vérifiés.", "etapes": ["repondre"]}
+    if not etat.get("resultat"):                    # historique seul, sans question sur les manuels
+        h = etat.get("historique") or {}
+        texte = (f"Historique de {h.get('equipment_id')} : {len(h.get('interventions') or [])} dernières "
+                 "interventions, ci-dessous." if h.get("statut") == "ok" else h.get("message") or "")
+        return {"resultat": _resultat_simple(texte, "historique", "graphe : historique"), "etapes": ["repondre"]}
+    return {"etapes": ["repondre"]}
+
+
+def a_clarifier(r):
+    """La partie documentaire attend une précision (photo, voyant, équipement ou version à préciser) ?"""
+    r = r or {}
+    return (r.get("photo") or {}).get("status") == "needs_clarification" or r.get("type") in ("ambigu", "versions")
+
+
+def _titre_du_brouillon(etat):
+    from rag import photo
+    question = etat["question"]
+    r = etat.get("resultat") or {}
+    couleur, codes = photo._couleur_demandee(question), photo.codes_ecrits(question)
+    if not couleur and r.get("photo"):
+        vues = [o for o in r["photo"].get("observations", []) if o.startswith("Voyant indiqué") or "allumé" in o]
+        couleur = next((c for c in ("vert", "orange", "rouge") if any(c in o for o in vues)), None)
+    if couleur:
+        etat_voyant = photo._etat_demande(question)
+        return f"Voyant {couleur}{' ' + photo.ETAT_FR[etat_voyant.lower()] if etat_voyant else ''}"
+    if codes:
+        return f"Alarme {codes[0]}"
+    documentaire = etat["demande"]["question_documentaire"] or question
+    premiere = re.split(r"(?<=[.?!])\s+", documentaire.strip())[0].rstrip(" ?.!")
+    return (premiere[:80].rsplit(" ", 1)[0] + " …") if len(premiere) > 80 else (premiere or "Demande d'intervention")
+
+
+def semblable(titre, tickets):
+    """Ticket ouvert dont le titre recouvre celui du brouillon (mêmes mots importants), ou None."""
+    mots = _mots(titre)
+    for t in tickets or []:
+        autres = _mots(t.get("titre", ""))
+        if mots and autres and len(mots & autres) / len(mots | autres) >= 0.5:
+            return t
+    return None
+
+
+def preparer_ticket(etat: Etat, runtime: Runtime[Contexte]):
+    """Brouillon construit par le code à partir des faits vérifiés ; jamais écrit dans les tickets ici."""
+    eq, h, preuves = etat["equipement"], etat.get("historique") or {}, etat.get("preuves") or {}
+    if h.get("statut") != "ok" or h.get("tickets_ouverts") is None:
+        return {"brouillon": None, "note_ticket": "Brouillon non préparé : les tickets ouverts n'ont pas pu être "
+                "vérifiés (serveur de maintenance indisponible), un doublon ne peut donc pas être exclu.",
+                "etapes": ["preparer_ticket"]}
+    titre_court = _titre_du_brouillon(etat)
+    double = semblable(titre_court, h["tickets_ouverts"])
+    if double:
+        return {"brouillon": None, "doublon": {**double, "equipment_id": eq["equipment_id"]}, "note_ticket":
+                f"Un ticket ouvert semblable existe déjà : {double['ticket_id']} « {double['titre']} » "
+                f"({double['statut']}, créé le {str(double.get('cree_le', ''))[:10]}). Je ne propose pas de doublon.",
+                "etapes": ["preparer_ticket"]}
+    lignes = [f"Demande de l'utilisateur : « {etat['question'].strip()[:400]} »",
+              f"Équipement : {eq['equipment_id']} ({eq['modele']}, {eq.get('site', '')})"
+              + (" — déduit du modèle cité, seul équipement correspondant" if eq.get("deduit_du_modele") else "")]
+    if preuves.get("observations"):
+        lignes.append("Observation : " + " ".join(preuves["observations"])[:300])
+    if preuves.get("manuel"):
+        lignes += [f"Manuel {m['citation']} : « {m['extrait']} »" for m in preuves["manuel"][:2]]
+    else:
+        lignes.append("Manuel : aucun extrait vérifié pour cette demande.")
+    if h.get("interventions"):
+        d = h["interventions"][0]
+        lignes.append(f"Dernière intervention ({d['date_intervention']}, {d['type']}) : « {d['resume'][:200]} »")
+    lignes.append("Tickets ouverts sur l'équipement : " + (", ".join(
+        f"{t['ticket_id']} « {t['titre']} »" for t in h["tickets_ouverts"]) or "aucun") + " (aucun semblable).")
+    lignes.append("Brouillon préparé par MaintiDoc à partir des faits ci-dessus ; à valider par l'utilisateur.")
+    description = "\n".join(lignes)[:2000]
+    brouillon = {"type": "create_ticket", "status": "awaiting_approval", "equipment_id": eq["equipment_id"],
+                 "title": f"{titre_court} – {eq['equipment_id']}"[:120], "description": description,
+                 "evidence": [m["citation"] for m in preuves.get("manuel", [])], "auteur": etat["auteur"]}
+    return {"brouillon": brouillon, "etapes": ["preparer_ticket"]}
+
+
+def attendre_approbation(etat: Etat, runtime: Runtime[Contexte]):
+    """Pause durable (interrupt) : le brouillon attend la décision de son auteur (tâche suivante : l'interface)."""
+    decision = interrupt({"type": "approbation_ticket", "brouillon": etat["brouillon"]})
+    choix = decision.get("decision") if isinstance(decision, dict) else None
+    return {"decision": choix if choix in ("approuve", "refuse") else "refuse", "etapes": ["attendre_approbation"]}
+
+
+def creer_ticket(etat: Etat, runtime: Runtime[Contexte]):
+    """Création par MCP, seulement avec le jeton d'approbation de l'API (contexte, jamais dans l'état)."""
+    b, ctx = etat["brouillon"], runtime.context
+    if not ctx.jeton_approbation:
+        return {"ticket": {"statut": "non créé", "message": "Approbation absente."}, "etapes": ["creer_ticket"]}
+    try:
+        t = ctx.client.appeler("create_ticket", equipment_id=b["equipment_id"], title=b["title"],
+                               description=b["description"], approval_token=ctx.jeton_approbation)
+        ticket = {"statut": "créé", "ticket_id": t.get("ticket_id"), "deja_cree": t.get("deja_cree")}
+    except (McpIndisponible, McpRefus, LimiteMcp) as erreur:
+        ticket = {"statut": "non créé", "message": str(erreur) or type(erreur).__name__}
+    return {"ticket": ticket, "etapes": ["creer_ticket"]}
+
+
+# ---------- Transitions (code) ----------
+def apres_acces(etat):
+    return "repondre" if etat.get("resultat") else "analyser_demande"
+
+
+def apres_analyse(etat):
+    if etat.get("clarification"):
+        return "repondre"
+    d = etat["demande"]
+    if d["question_documentaire"] or d["photo"] or not etat.get("equipement"):
+        return "rechercher_sources"
+    return "consulter_historique"                       # historique seul : pas de recherche dans les manuels
+
+
+def apres_recherche(etat):
+    d = etat["demande"]
+    besoin = d["veut_historique"] or d["veut_ticket"] or d["veut_tickets_ouverts"]
+    return "consulter_historique" if besoin and etat.get("equipement") else "verifier_preuves"
+
+
+def apres_reponse(etat):
+    d = etat.get("demande") or {}
+    if (etat.get("clarification") or not d.get("veut_ticket") or not etat.get("equipement")
+            or a_clarifier(etat.get("resultat"))):
+        return END                                      # pas de demande de ticket : pas de brouillon
+    return "preparer_ticket"
+
+
+def apres_brouillon(etat):
+    return "attendre_approbation" if etat.get("brouillon") else END
+
+
+def apres_approbation(etat):
+    return "creer_ticket" if etat.get("decision") == "approuve" else END
+
+
+def construire(checkpointer=None):
+    g = StateGraph(Etat, context_schema=Contexte)
+    for nom, etape in [("verifier_acces", verifier_acces), ("analyser_demande", analyser_demande),
+                       ("rechercher_sources", rechercher_sources), ("consulter_historique", consulter_historique),
+                       ("verifier_preuves", verifier_preuves), ("repondre", repondre),
+                       ("preparer_ticket", preparer_ticket), ("attendre_approbation", attendre_approbation),
+                       ("creer_ticket", creer_ticket)]:
+        g.add_node(nom, etape)
+    g.add_edge(START, "verifier_acces")
+    g.add_conditional_edges("verifier_acces", apres_acces, ["analyser_demande", "repondre"])
+    g.add_conditional_edges("analyser_demande", apres_analyse,
+                            ["rechercher_sources", "consulter_historique", "repondre"])
+    g.add_conditional_edges("rechercher_sources", apres_recherche, ["consulter_historique", "verifier_preuves"])
+    g.add_edge("consulter_historique", "verifier_preuves")
+    g.add_edge("verifier_preuves", "repondre")
+    g.add_conditional_edges("repondre", apres_reponse, ["preparer_ticket", END])
+    g.add_conditional_edges("preparer_ticket", apres_brouillon, ["attendre_approbation", END])
+    g.add_conditional_edges("attendre_approbation", apres_approbation, ["creer_ticket", END])
+    g.add_edge("creer_ticket", END)
+    return g.compile(checkpointer=checkpointer)
+
+
+# ---------- État durable (PostgreSQL) ----------
+def checkpointer_postgres(schema=None):
+    """PostgresSaver dans un schéma séparé (« graphe » par défaut) de la base du projet."""
+    from langgraph.checkpoint.postgres import PostgresSaver
+    from psycopg.rows import dict_row
+    from psycopg_pool import ConnectionPool
+    from sqlalchemy import text
+
+    from mcp_maintenance.base import moteur
+    from mcp_maintenance.reglages import SCHEMA_VALIDE
+    from rag import config
+    schema = schema or os.getenv("MAINTIDOC_GRAPHE_SCHEMA", "graphe")
+    if not SCHEMA_VALIDE.fullmatch(schema):
+        raise ValueError("nom de schéma refusé")
+    with moteur().begin() as c:
+        c.execute(text(f"CREATE SCHEMA IF NOT EXISTS {schema}"))
+    conninfo = (f"host={config.PG_HOST} port={config.PG_PORT} dbname={config.PG_DB} user={config.PG_USER} "
+                f"password={config.PG_PASSWORD} options='-c search_path={schema}'")
+    pool = ConnectionPool(conninfo, min_size=1, max_size=4, open=True,
+                          kwargs={"autocommit": True, "row_factory": dict_row, "prepare_threshold": 0})
+    saver = PostgresSaver(pool)
+    saver.setup()
+    return saver
+
+
+# ---------- Exécution ----------
+class Workflow:
+    """Graphe compilé avec son état durable. Une demande = un fil (thread) « auteur::conversation::demande »."""
+
+    def __init__(self, checkpointer, annuaire=None, url_mcp=None):
+        self.checkpointer, self.graphe = checkpointer, construire(checkpointer)
+        self.url_mcp = url_mcp
+        if annuaire is None:
+            from mcp_maintenance.base import Base
+            annuaire = Base(os.getenv("MAINTIDOC_MCP_SCHEMA", "maintenance"))
+        self.annuaire = annuaire
+
+    def demander(self, question, auteur, profil, conversation, agent, jeton=None, chemin_photo=None, source=None):
+        """Résultat au format de l'API, avec « historique », « brouillon », « graphe » (étapes, limites, durée)."""
+        debut = time.monotonic()
+        demande_id = uuid.uuid4().hex
+        config = {"configurable": {"thread_id": f"{auteur}::{conversation}::{demande_id}"},
+                  "metadata": {"auteur": auteur, "conversation": str(conversation), "demande_id": demande_id},
+                  "recursion_limit": LIMITE_ETAPES}
+        client = ClientMCP(jeton, url=self.url_mcp, limite=LIMITE_MCP)
+        contexte = Contexte(agent=agent, jeton=jeton, chemin_photo=chemin_photo, client=client, annuaire=self.annuaire)
+        etat = {"auteur": auteur, "profil": profil, "conversation": str(conversation), "question": question,
+                "photo": chemin_photo is not None, "source": source, "etapes": []}
+        with compter_appels(LIMITE_MODELE) as compteur:
+            final = self.graphe.invoke(etat, config, context=contexte)
+        return self._resultat(final, demande_id, time.monotonic() - debut, compteur.appels, client.appels)
+
+    def _resultat(self, final, demande_id, duree, appels_modele, appels_mcp):
+        r = dict(final.get("resultat") or {})
+        attente = bool(final.get("__interrupt__"))
+        brouillon = final.get("brouillon") if attente else None
+        r.update({"historique": final.get("historique"), "brouillon": brouillon, "note_ticket": final.get("note_ticket"),
+                  "doublon": final.get("doublon"), "equipement": final.get("equipement"), "demande_id": demande_id,
+                  "graphe": {"etapes": final.get("etapes", []), "appels_modele": appels_modele,
+                             "limite_modele": LIMITE_MODELE, "appels_mcp": [list(a) for a in appels_mcp],
+                             "limite_mcp": LIMITE_MCP, "limite_etapes": LIMITE_ETAPES, "duree_s": round(duree, 1),
+                             "limite_duree_s": LIMITE_DUREE_S, "duree_depassee": duree > LIMITE_DUREE_S}})
+        r["duree"] = round(duree, 1)
+        return r
+
+    def brouillons_en_attente(self, auteur):
+        """Brouillons en attente d'approbation de CET auteur (lus dans l'état durable, après un redémarrage aussi)."""
+        fils, sortie = [], []
+        for c in self.checkpointer.list(None, filter={"auteur": auteur}):
+            fil = c.config["configurable"]["thread_id"]
+            if fil.startswith(f"{auteur}::") and fil not in fils:
+                fils.append(fil)
+        for fil in fils:
+            etat = self.graphe.get_state({"configurable": {"thread_id": fil}})
+            if etat.interrupts and etat.values.get("auteur") == auteur and etat.values.get("brouillon"):
+                sortie.append({"demande_id": fil.rsplit("::", 1)[-1], "conversation": etat.values["conversation"],
+                               "question": etat.values["question"], "brouillon": etat.values["brouillon"]})
+        return sortie
+
+    def decider(self, auteur, conversation, demande_id, decision, agent=None, jeton=None, jeton_approbation=None):
+        """Reprise après la décision de l'auteur (utilisée à la tâche suivante par l'interface)."""
+        config = {"configurable": {"thread_id": f"{auteur}::{conversation}::{demande_id}"},
+                  "recursion_limit": LIMITE_ETAPES}
+        etat = self.graphe.get_state(config)
+        if not etat.interrupts or etat.values.get("auteur") != auteur:
+            return None
+        contexte = Contexte(agent=agent, jeton=jeton, client=ClientMCP(jeton, url=self.url_mcp, limite=LIMITE_MCP),
+                            annuaire=self.annuaire, jeton_approbation=jeton_approbation)
+        final = self.graphe.invoke(Command(resume={"decision": decision}), config, context=contexte)
+        return {"decision": final.get("decision"), "ticket": final.get("ticket")}

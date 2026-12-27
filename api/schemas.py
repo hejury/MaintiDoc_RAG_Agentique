@@ -79,7 +79,16 @@ class Reponse(BaseModel):
     affichage_html: str = Field(description="Bloc de réponse mis en forme pour l'interface (rag/affichage.py)")
     sortie: SortieStructuree = Field(description="Réponse structurée validée par le code : status, answer, citations, "
                                                  "observations, uncertainties, clarification_question, "
-                                                 "proposed_action (null), versions")
+                                                 "proposed_action (brouillon de ticket en attente de "
+                                                 "validation, ou null), equipment_history, versions")
+    demande_id: str | None = Field(None, description="Identifiant de la demande dans le graphe (brouillon en attente)")
+
+
+class BrouillonEnAttente(BaseModel):
+    demande_id: str
+    conversation: str
+    question: str
+    brouillon: dict
 
 
 class Document(BaseModel):

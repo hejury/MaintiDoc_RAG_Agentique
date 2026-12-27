@@ -171,6 +171,7 @@ def creer_app(reglages=None, assistant=None):
             raise HTTPException(401, "Jeton invalide ou expiré : reconnectez-vous.",
                                 headers={"WWW-Authenticate": "Bearer"}) from None
         request.state.identifiant = u.identifiant
+        request.state.jeton = credentials.credentials      # transmis au client MCP (identité), jamais enregistré
         return u
 
     Connecte = Annotated[Utilisateur, Depends(utilisateur)]
@@ -347,7 +348,8 @@ def creer_app(reglages=None, assistant=None):
             chemin = Path(fichier.name)
         try:
             r = await run_in_threadpool(
-                _generer, lambda: assistant.demander(question, fil, source, u.profil, donnees.mode, photo=chemin))
+                _generer, lambda: assistant.demander(question, fil, source, u.profil, donnees.mode, photo=chemin,
+                                                    auteur=u.identifiant, jeton=request.state.jeton))
         finally:
             if chemin is not None:
                 chemin.unlink(missing_ok=True)              # la photo n'est pas gardée
@@ -366,7 +368,14 @@ def creer_app(reglages=None, assistant=None):
             figures_incertaines=bool(r.get("figures_incertaines")), extrait_direct=bool(r.get("extrait_direct")),
             avertissement=r.get("avertissement", ""), duree=r.get("duree", 0.0),
             duree_recherche=r.get("duree_recherche"), duree_redaction=r.get("duree_redaction"),
-            affichage_html=sans_chemin(html), sortie=sortie)
+            affichage_html=sans_chemin(html), sortie=sortie, demande_id=r.get("demande_id"))
+
+    @app.get("/brouillons", summary="Brouillons de ticket en attente de validation", tags=["questions"],
+             response_model=list[schemas.BrouillonEnAttente], responses=ERREURS)
+    def brouillons(u: Connecte):
+        """Brouillons de ticket de l'utilisateur connecté en attente de validation (état durable du graphe,
+        conservé après un redémarrage de l'API). Ceux des autres utilisateurs ne sont jamais renvoyés."""
+        return [schemas.BrouillonEnAttente(**b) for b in assistant.brouillons(u.identifiant)]
 
     @app.delete("/conversations/{conversation_id}", summary="Supprimer une conversation", status_code=204, tags=["questions"], responses=ERREURS)
     def supprimer_conversation(conversation_id: uuid.UUID, u: Connecte):

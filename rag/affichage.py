@@ -3,6 +3,10 @@
 Ordre d'une réponse rédigée : réponse courte, source citée, extrait du manuel, puis un volet fermé avec les
 autres passages consultés, l'outil utilisé et les durées. Les réponses construites par le code (panne, figure,
 équipement à préciser, hors sujet) gardent leur contenu.
+
+Réponse du graphe (rag/graphe.py) : blocs séparés « Ce que dit le manuel », « Historique de l'équipement » et
+« Brouillon de ticket – en attente de validation », puis la durée comparée à la limite de 60 s. Les données MCP
+sont échappées (html.escape) et jamais interprétées en markdown : ce sont des données, pas du contenu rédigé.
 """
 import html
 import re
@@ -11,7 +15,8 @@ from rag.recherche import citation, resoudre_citation
 
 CITATION = re.compile(r"\[\s*([^\[\],]+?)\s*,\s*p\.\s*(\d+)\s*\]")
 NOMBRE = re.compile(r"\d+(?:[.,]\d+)?")
-TYPES_CONSTRUITS = {"panne", "figure", "ambigu", "hors sujet", "versions", "sans profil"}
+TYPES_CONSTRUITS = {"panne", "figure", "ambigu", "hors sujet", "versions", "sans profil", "historique",
+                    "équipement introuvable", "limite"}
 NOMS_TYPES = {"texte": "texte", "tableau": "tableau", "image": "figure", "depannage": "tableau de dépannage"}
 LIGNES_MAX = 4          # lignes de tableau montrées dans l'extrait
 TAILLE_EXTRAIT = 420    # caractères montrés pour un extrait en texte
@@ -184,7 +189,7 @@ def _technique(echange):
     durees = (f"recherche {echange['duree_recherche']} s · rédaction {echange['duree_redaction']} s"
               if "duree_recherche" in echange else f"{echange.get('duree', '?')} s")
     choix = f"{html.escape(echange['choix'])} · " if echange.get("choix") else ""
-    return f'<p class="technique">{choix}{durees}</p>'
+    return f'<p class="technique">{choix}{durees}</p>' + (_duree_html(echange["graphe"]) if echange.get("graphe") else "")
 
 
 # ---------- Panne : problème, causes et vérifications, sécurité ----------
@@ -265,8 +270,68 @@ def reponse_photo_html(echange):
             + _volet("Détails", detail) + "</div>")
 
 
+def _texte(valeur):
+    return html.escape(" ".join(str(valeur or "").split()))
+
+
+def _historique_html(h):
+    if h["status"] != "ok":
+        return f'<p>{_texte(h.get("message"))}</p>'
+    lignes = []
+    if h.get("interventions"):
+        lignes.append("<p>Dernières interventions :</p><ul>" + "".join(
+            f'<li>{_texte(i.get("date_intervention"))} · {_texte(i.get("type"))} · {_texte(i.get("resume"))}'
+            f'{" (" + _texte(i.get("duree_h")) + " h)" if i.get("duree_h") is not None else ""}</li>'
+            for i in h["interventions"]) + "</ul>")
+    elif h.get("open_tickets") is None:
+        lignes.append("<p>Aucune intervention enregistrée.</p>")
+    if h.get("open_tickets") is not None:
+        lignes.append("<p>Tickets ouverts :</p><ul>" + ("".join(
+            f'<li>{_texte(t.get("ticket_id"))} · {_texte(t.get("titre"))} · {_texte(t.get("statut"))}</li>'
+            for t in h["open_tickets"]) or "<li>aucun</li>") + "</ul>")
+    lignes.append(f'<div class="note">Données du serveur de maintenance ({_texte(h["equipment_id"])}), '
+                  "affichées telles quelles.</div>")
+    return "".join(lignes)
+
+
+def _brouillon_html(b):
+    description = "".join(f"<li>{_texte(l)}</li>" for l in b["description"].splitlines() if l.strip())
+    return (f'<p><b>{_texte(b["title"])}</b></p><div class="meta"><span>Équipement</span>'
+            f'<span class="page">{_texte(b["equipment_id"])}</span></div><ul>{description}</ul>'
+            '<div class="note">Brouillon en attente de validation : aucun ticket n\'a été créé.</div>')
+
+
+def _duree_html(g):
+    if not g:
+        return ""
+    respectee = "dépassée" if g["duree_depassee"] else "respectée"
+    return (f'<p class="technique">Durée : {g["duree_s"]:.1f} s (limite {g["limite_duree_s"]:.0f} s {respectee}) · '
+            f'appels au modèle : {g["appels_modele"]}/{g["limite_modele"]} · appels MCP : {len(g["appels_mcp"])}/'
+            f'{g["limite_mcp"]} · étapes : {html.escape(" → ".join(g["etapes"]))}</p>')
+
+
 def reponse_html(echange):
-    """Bloc HTML complet d'une réponse."""
+    """Bloc HTML complet d'une réponse ; réponse du graphe : manuel, historique, brouillon, durée."""
+    sortie = echange.get("sortie") or {}
+    h, b = sortie.get("equipment_history"), sortie.get("proposed_action")
+    if not (h or b):                                    # question documentaire : affichage habituel
+        return _reponse_documentaire_html(echange)
+    blocs = []
+    if echange.get("type") in ("photo", "voyant") and sortie:
+        blocs.append(reponse_photo_html(echange))           # garde « Ce que dit le manuel » de la photo
+    elif echange.get("type") != "historique":
+        blocs.append(_rubrique("Ce que dit le manuel", _reponse_documentaire_html(echange)))
+    if h:
+        blocs.append(_rubrique("Historique de l'équipement", _historique_html(h)))
+        if h.get("ticket_note"):
+            blocs.append(_rubrique("Brouillon de ticket", f'<p>{_texte(h["ticket_note"])}</p>'))
+    if b:
+        blocs.append(_rubrique("Brouillon de ticket – en attente de validation", _brouillon_html(b), "brouillon"))
+    return '<div class="r graphe">' + "".join(blocs) + _duree_html(echange.get("graphe")) + "</div>"
+
+
+def _reponse_documentaire_html(echange):
+    """Bloc HTML complet d'une réponse documentaire."""
     if echange.get("type") in ("photo", "voyant") and echange.get("sortie"):
         return reponse_photo_html(echange)
     reponse, question, sources = echange["reponse"], echange["question"], echange.get("sources") or []

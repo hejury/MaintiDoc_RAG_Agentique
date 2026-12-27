@@ -11,6 +11,7 @@ from rag import config
 class Assistant:
     def __init__(self):
         self._agent = None
+        self._workflow = None
 
     def agent(self):
         if self._agent is None:
@@ -18,16 +19,32 @@ class Assistant:
             self._agent = AgentMaintiDoc()
         return self._agent
 
-    def demander(self, question, fil, source, profil, mode, photo=None):
-        """Résultat de l'agent (mode « agent ») ou du RAG classique, pour ce profil et cette conversation. Une
-        photo jointe, ou la précision attendue pour la photo précédente, passe par l'analyse de photo de l'agent
-        (rag/photo.py) dans les deux modes."""
-        if photo is not None or (self._agent is not None and self._agent.photo_en_attente(fil, profil)):
+    def workflow(self):
+        """Graphe LangGraph (rag/graphe.py) avec son état durable dans PostgreSQL (schéma « graphe »)."""
+        if self._workflow is None:
+            from rag.graphe import Workflow, checkpointer_postgres
+            self._workflow = Workflow(checkpointer_postgres())
+        return self._workflow
+
+    def demander(self, question, fil, source, profil, mode, photo=None, auteur=None, jeton=None):
+        """Mode « agent » et photos : le graphe (rag/graphe.py), qui appelle l'agent et l'analyse de photo
+        existants, puis MCP avec le jeton de l'utilisateur si la demande le nécessite. Mode « rag » sans photo :
+        le RAG classique, inchangé."""
+        photo_en_cours = photo is not None or (self._agent is not None and self._agent.photo_en_attente(fil, profil))
+        if auteur is not None and (mode != "rag" or photo_en_cours):
+            conversation = fil.split(":", 1)[1]
+            return self.workflow().demander(question, auteur, profil, conversation, self.agent(), jeton=jeton,
+                                            chemin_photo=photo, source=source)
+        if photo_en_cours:
             return self.agent().demander(question, fil, chemin_photo=photo, source=source, profil=profil)
         if mode == "rag":
             from rag.agent import repondre_rag
             return repondre_rag(question, source=source, profil=profil)
         return self.agent().demander(question, fil, source=source, profil=profil)
+
+    def brouillons(self, auteur):
+        """Brouillons de ticket en attente de validation de cet auteur seulement."""
+        return self.workflow().brouillons_en_attente(auteur)
 
     def oublier(self, fil, profil):
         """Efface la mémoire de l'agent pour cette conversation (si l'agent a été chargé)."""

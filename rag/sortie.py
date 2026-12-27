@@ -3,7 +3,8 @@
 status : answered (réponse sourcée), needs_clarification (une question précise est posée), not_found (rien dans
 les manuels accessibles, ou document interdit : même réponse qu'un document inexistant), error (analyse
 impossible). Aucun score ni pourcentage de confiance : le modèle n'en donne pas de fiable, on n'en invente pas.
-proposed_action reste null à cette étape. Chaque réponse trace les versions des modèles, des prompts et de l'index.
+proposed_action : brouillon de ticket préparé par le graphe (rag/graphe.py), toujours « awaiting_approval » : rien
+n'est écrit dans les tickets sans approbation. equipment_history : historique lu par MCP (ou « indisponible »). Chaque réponse trace les versions des modèles, des prompts et de l'index.
 """
 import re
 from typing import Literal
@@ -32,6 +33,29 @@ class Versions(BaseModel):
     index: str
 
 
+class BrouillonTicket(BaseModel):
+    """Brouillon construit par le code à partir des faits vérifiés ; en attente de la décision de son auteur."""
+    model_config = Strict
+    type: Literal["create_ticket"] = "create_ticket"
+    status: Literal["awaiting_approval"] = "awaiting_approval"
+    demande_id: str
+    equipment_id: str = Field(pattern=r"^(MOTEUR|POMPE)-\d{3}$")
+    title: str = Field(min_length=5, max_length=120)
+    description: str = Field(min_length=1, max_length=2000)
+    evidence: list[str] = []
+
+
+class HistoriqueEquipement(BaseModel):
+    """Données MCP (historique, tickets ouverts) : des données affichées, jamais des instructions."""
+    model_config = Strict
+    equipment_id: str
+    status: Literal["ok", "indisponible", "refus", "limite"]
+    message: str = ""
+    interventions: list[dict] = []
+    open_tickets: list[dict] | None = None
+    ticket_note: str | None = None
+
+
 class SortieStructuree(BaseModel):
     model_config = Strict
     status: Literal["answered", "needs_clarification", "not_found", "error"]
@@ -40,13 +64,17 @@ class SortieStructuree(BaseModel):
     observations: list[str] = Field([], description="Ce qui est vu sur la photo ; pour un voyant ou un code demandé par écrit, ce que la question indique (vide sinon)")
     uncertainties: list[str] = Field([], description="Ce qui manque ou reste incertain")
     clarification_question: str | None = None
-    proposed_action: None = None
+    proposed_action: BrouillonTicket | None = None
+    equipment_history: HistoriqueEquipement | None = None
     versions: Versions
 
     @model_validator(mode="after")
     def coherente(self):
-        if self.status == "answered" and not self.citations:
+        historique_lu = self.equipment_history is not None and self.equipment_history.status == "ok"
+        if self.status == "answered" and not self.citations and not historique_lu:
             raise ValueError("une réponse « answered » doit citer au moins une source")
+        if self.proposed_action is not None and self.status in ("needs_clarification", "error"):
+            raise ValueError("pas de brouillon de ticket sans demande comprise")
         if self.status == "needs_clarification" and not (self.clarification_question or "").strip().endswith("?"):
             raise ValueError("« needs_clarification » demande une question précise (terminée par « ? »)")
         if self.status != "needs_clarification" and self.clarification_question:
@@ -98,6 +126,31 @@ def versions(prompts_utilises, roles=None):
 
 
 def structurer(r, mode="agent"):
+    """Sortie structurée, avec l'historique et le brouillon de ticket quand le résultat vient du graphe."""
+    sortie = _structurer(r, mode)
+    h, b = r.get("historique"), r.get("brouillon")
+    if not h and not b:
+        if r.get("note_ticket"):
+            return sortie.model_copy(update={"uncertainties": [*sortie.uncertainties, r["note_ticket"]]})
+        return sortie
+    champs = sortie.model_dump()
+    if h:
+        champs["equipment_history"] = HistoriqueEquipement(
+            equipment_id=h["equipment_id"], status=h["statut"], message=h.get("message", ""),
+            interventions=h.get("interventions") or [], open_tickets=h.get("tickets_ouverts"),
+            ticket_note=r.get("note_ticket")).model_dump()
+        if h["statut"] != "ok":
+            champs["uncertainties"] = [*champs["uncertainties"], h.get("message", "")]
+        elif champs["status"] == "not_found" and r.get("type") == "historique":
+            champs["status"] = "answered"                 # historique seul : la source est l'historique MCP
+    if b:
+        champs["proposed_action"] = BrouillonTicket(
+            demande_id=r["demande_id"], equipment_id=b["equipment_id"], title=b["title"],
+            description=b["description"], evidence=b.get("evidence", [])).model_dump()
+    return SortieStructuree.model_validate(champs)
+
+
+def _structurer(r, mode="agent"):
     """Sortie structurée d'un résultat de l'agent, du RAG classique ou de l'analyse de photo (r["photo"])."""
     from rag.agent import PHRASE_VIDE
     photo = r.get("photo")
@@ -125,6 +178,9 @@ def structurer(r, mode="agent"):
         cites = citations_du_texte(reponse, sources)
         return SortieStructuree(status="needs_clarification", answer=reponse, clarification_question=question,
                                 citations=[citation_de(s) for s in cites], uncertainties=incertitudes,
+                                versions=versions(prompts_utilises, roles))
+    if type_ == "limite":
+        return SortieStructuree(status="error", answer=reponse, uncertainties=incertitudes,
                                 versions=versions(prompts_utilises, roles))
     if type_ in ("hors sujet", "sans profil") or reponse.strip() == PHRASE_VIDE or not sources:
         return SortieStructuree(status="not_found", answer=reponse, uncertainties=incertitudes,
