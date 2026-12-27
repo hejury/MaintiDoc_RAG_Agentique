@@ -39,10 +39,10 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L3.4 | Génération de brouillons de tickets | `rag/graphe.py`, `rag/sortie.py`, `rag/affichage.py` | terminé : brouillon construit par le code, doublon signalé |
 | L3.5 | Validation humaine et contrôles d'accès | routes `/brouillons/…` (`api/main.py`), `app.py`, `api/revocations.py`, `tests/test_validation.py`, `tests/test_interface_brouillon.py` | terminé : voir [Validation humaine](#validation-humaine-et-démonstration) |
 | L3.6 | Démonstration de bout en bout | `scripts/demo_etape3.py`, [docs/tests_etape3.md](docs/tests_etape3.md) | terminé : captures 18 à 20 |
-| L4.1 | Bot Telegram ou Discord opérationnel | `bot_telegram/`, `tests/test_bot_telegram.py`, [docs/bot_telegram.md](docs/bot_telegram.md) | réalisé (bot Telegram) : voir [Bot Telegram](#bot-telegram) ; essai manuel sur téléphone à faire |
+| L4.1 | Bot Telegram ou Discord opérationnel | `bot_telegram/`, `tests/test_bot_telegram.py`, [docs/bot_telegram.md](docs/bot_telegram.md) | terminé (bot Telegram) : voir [Bot Telegram](#bot-telegram) ; essai réel sur téléphone réussi |
 | L4.2 | Backend intégré avec gestion des identités | `api/liaisons.py`, routes `/telegram/…`, `/bot/…` (`api/main.py`), `app.py` | réalisé : liaison par code à usage unique, droits vérifiés par l'API à chaque demande |
-| L4.3 | Docker Compose et guide d'installation | — | à faire |
-| L4.4 | Tests automatisés et scénarios de sécurité | — | à faire |
+| L4.3 | Docker Compose et guide d'installation | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, [docs/installation.md](docs/installation.md) | terminé : voir [Docker Compose et intégration continue](#docker-compose-et-intégration-continue) |
+| L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `scripts/index_ci.py` | en cours : intégration continue (tests rapides, recherche de secrets, image) faite ; scénarios de sécurité à compléter |
 | L4.5 | Rapport d'évaluation et de performances | — | à faire |
 | L4.6 | Documentation utilisateur et technique | — | à faire |
 | L4.7 | Démonstration et soutenance finale | — | à faire |
@@ -53,7 +53,7 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
 | Étape 3 | LangGraph et MCP | **terminée, avec limites connues** (tag `etape-3`) : serveur MCP, workflow LangGraph, client MCP, brouillons de tickets, validation humaine, démonstration de bout en bout ; bilan et limites (dont données de maintenance fictives et secret d'approbation partagé avec le serveur MCP) : [docs/tests_etape3.md](docs/tests_etape3.md#5-bilan-de-létape-3-et-limites) |
-| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2) ; L4.3 à L4.7 à faire |
+| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2), Docker Compose et guide d'installation (L4.3), intégration continue (L4.4, partie tests) ; L4.4 (scénarios de sécurité) à L4.7 à faire |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
 vérifiés dans le code, la base et l'application (tableau ci-dessous). La limite principale est la fiabilité des
@@ -129,6 +129,9 @@ Question (+ photo) ──► traduction + glossaire FR→EN ──► code : pho
 
 ## Installation depuis une machine vide
 
+Guide pas à pas pour Windows (prérequis, `.env`, modèles, indexation, lancement avec et sans Docker, arrêt,
+sauvegarde, erreurs fréquentes) : **[docs/installation.md](docs/installation.md)**. Résumé ci-dessous.
+
 Prérequis : Git, [uv](https://docs.astral.sh/uv/), Docker Desktop et [Ollama](https://ollama.com). 8 Go de RAM
 suffisent ; pas de GPU.
 
@@ -139,7 +142,7 @@ git clone https://github.com/hejury/MaintiDoc_RAG_Agentique.git
 cd MaintiDoc_RAG_Agentique
 ollama pull qwen3-vl:2b-instruct
 ollama pull nomic-embed-text
-docker compose up -d                       # PostgreSQL 16 + PGVector sur 127.0.0.1:5434
+docker compose up -d pgvector              # PostgreSQL 16 + PGVector sur 127.0.0.1:5434
 uv sync                                    # environnement Python (.venv) et dépendances
 ```
 
@@ -822,6 +825,31 @@ ticket.*
   affiché, avec la même empreinte que Streamlit ; double clic, ancien message ou bouton d'un autre : aucun doublon.
 - **Sécurité** : limites de taille et de fréquence, mises à jour déjà traitées ignorées après un redémarrage, jeton du
   bot masqué dans les journaux, photos gardées en mémoire seulement.
+
+## Docker Compose et intégration continue
+
+Étape 4, tâche 2 (livrables L4.3 et L4.4, partie tests). Guide complet : [docs/installation.md](docs/installation.md).
+
+```powershell
+docker compose up -d --build             # base, serveur MCP, API (127.0.0.1:8000), Streamlit (127.0.0.1:8502)
+docker compose --profile bot up -d       # + bot Telegram (profil à part : un seul bot par jeton)
+docker compose stop                      # arrêt ; jamais « down -v » (supprimerait le volume de la base)
+```
+
+- **Une image Python commune** (`Dockerfile`) : torch CPU, utilisateur non root ; `.dockerignore` exclut `.env`,
+  `.cache`, `.venv`, `.git` et les manuels. Secrets lus dans `.env` au démarrage ; manuels, reranker et modèles
+  Hugging Face montés en volumes.
+- **Ollama reste sur le PC** (`host.docker.internal`) : sur 8 Go, ses modèles n'ont pas de place dans la machine
+  virtuelle de Docker à côté de torch, du reranker et de CLIP.
+- **Healthchecks et ordre** : base → serveur MCP → API → Streamlit et bot. Ports publiés sur 127.0.0.1 seulement ;
+  le serveur MCP n'est pas publié (réseau interne, en-tête Host contrôlé).
+- Le lancement sans Docker est inchangé (section précédente).
+
+**Intégration continue** (`.github/workflows/tests.yml`, à chaque push) : recherche de secrets sur tout l'historique
+(gitleaks), tests rapides avec PostgreSQL + pgvector et secrets générés pendant l'exécution, construction de l'image.
+Sans Ollama ni manuels ABB et Pentair : la base est chargée avec l'index des seuls documents publiés
+(`tests/donnees/index_ci.sql.gz`, `scripts/index_ci.py`) et les vecteurs des questions de test enregistrés en local
+(`tests/donnees/embeddings_ci.json.gz`) ; un test qui a besoin d'Ollama est ignoré avec sa raison affichée.
 
 ## Utilisation
 
