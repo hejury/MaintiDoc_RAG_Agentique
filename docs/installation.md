@@ -107,6 +107,10 @@ docker compose ps                        # état et healthchecks
 
 Ordre de démarrage, vérifié par les healthchecks : base → serveur MCP → API → Streamlit et bot.
 
+Mesuré sur ce PC : image de 909 Mo ; mémoire après une question, une photo de voyant et un ticket : API 730 à
+955 Mo (torch, reranker), serveur MCP 60 à 120 Mo, Streamlit 64 Mo, bot 48 Mo, base 36 à 52 Mo ; Ollama, sur le PC,
+en plus. La première construction télécharge environ 1 Go de paquets.
+
 Choix :
 - **Une seule image Python** (`Dockerfile`) pour les quatre services, torch en version CPU, utilisateur non root ;
   ni secret, ni manuel, ni modèle dans l'image. Les manuels (`data/`), le reranker (`.cache/reranker`) et les
@@ -174,7 +178,7 @@ température maximale du fluide de la pompe PMP301 ? » (réponse attendue : 90 
 |---|---|
 | `Démarrage impossible : MAINTIDOC_JWT_SECRET…` | secret absent ou trop court dans `.env` (section 3) |
 | L'API répond, mais chaque question échoue (« modèle indisponible ») | Ollama arrêté : lancer l'application Ollama ; `ollama list` doit montrer les deux modèles |
-| Avec Docker, Ollama injoignable depuis les conteneurs | Ollama n'écoute que sur 127.0.0.1 et Docker Desktop ne le relaie pas : définir la variable d'environnement Windows `OLLAMA_HOST=0.0.0.0`, redémarrer Ollama (le pare-feu doit bloquer le port 11434 depuis le réseau) |
+| Avec Docker, Ollama injoignable depuis les conteneurs | vérifier qu'Ollama tourne sur le PC (`curl http://127.0.0.1:11434/api/version`). Docker Desktop relaie `host.docker.internal` vers le PC même si Ollama n'écoute que sur 127.0.0.1 (vérifié sur ce PC) ; sans Docker Desktop (Docker sous Linux), Ollama doit écouter sur l'adresse du pont Docker |
 | `port is already allocated` (8000, 8502, 5434) | les services tournent déjà sans Docker, ou un autre conteneur utilise le port |
 | `Conflict… container name "/rag-pgvector"` | un ancien conteneur porte ce nom : `docker compose up -d` le reprend s'il vient de ce projet ; sinon l'arrêter (sans supprimer son volume) |
 | CLIP ou la traduction échoue dans un conteneur (`offline mode`) | dossier Hugging Face vide : lancer la commande de la section 4 sur le PC |

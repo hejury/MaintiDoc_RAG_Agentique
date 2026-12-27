@@ -747,6 +747,53 @@ Photo d'un climatiseur mural (appareil réel, hors corpus) : composant reconnu, 
 alors qu'aucun ne l'était (autocollants bleus, spot au plafond). Quand l'équipement n'est pas identifié, les voyants
 vus par le modèle sont désormais « à vérifier » et n'entraînent aucune conclusion.
 
+## 13 bis. Étape 4, tâche 2 : temps des photos, Docker Compose, intégration continue
+
+### Photo (mesure par étape, `scripts/mesure_etapes.py --photo`)
+
+Essai réel depuis Telegram (appareil sans manuel dans le corpus) : comportement juste, mais 184,5 s. Mesure locale
+sur une photo sans référence lisible : 141,1 s, dont 110,4 s de modèle de vision (17,5 s de chargement, 80,8 s pour
+lire environ 1 230 tokens, 9,9 s d'écriture), 24,2 s de CLIP, 4,1 s de déchargement d'Ollama et 1,6 s d'OCR. Le
+nombre de tokens lus ne dépend pas de la taille de l'image envoyée (512, 384 ou 256 pixels : 1 234 tokens, Ollama
+redimensionne lui-même) : réduire l'image ne sert à rien.
+
+| Photo | Avant | Après |
+|---|---|---|
+| Sans référence lisible (équipement non identifié) | 141,1 s | 6,0 s : arrêt après l'OCR, ni vision ni CLIP |
+| Référence hors des manuels du profil (« introuvable ») | 271,7 s (passage des 12 photos, PC chargé) | 8,6 s : arrêt après l'OCR |
+| Référence lisible, voyant à lire | 204,1 s | 161,5 s : JSON plus court (prompt `photo_vision` v2, sortie ≤ 200 tokens), sans reranker |
+
+Les 12 photos de l'étape 2 restent justes avec le vrai modèle (12 sur 12). **60 s restent impossibles sur ce PC
+pour une photo qui demande le modèle de vision** : la seule lecture de l'image prend 80 à 100 s sur CPU. Sans
+référence lisible, la clarification demande maintenant la plaque et la couleur du voyant (la vision n'est plus
+consultée, ce qui évite aussi le voyant bleu inventé de l'essai réel).
+
+### Valeur de tableau en français
+
+« Température maximale du fluide : **90 °C** (manuel : « Maximum fluid temperature ») » quand chaque racine anglaise
+de l'étiquette vient des mots de la question ; sinon le terme du manuel est gardé (« Maximum operating pressure »).
+
+### Docker Compose
+
+Une image Python commune (torch CPU, utilisateur non root, aucun secret ni manuel), cinq services : base, serveur
+MCP (non publié), API, Streamlit, bot (profil à part). Ollama reste sur le PC : sur 8 Go de RAM, ses modèles
+n'ont pas de place dans la machine virtuelle de Docker (4 Go par défaut) à côté de torch, du reranker et de CLIP.
+Le volume de la base est celui d'avant (même nom de projet) ; une sauvegarde a été faite avant tout changement.
+
+Essai réel (services Docker, Ollama sur le PC) : tous les healthchecks verts ; connexion ; valeur de tableau
+(90 °C, 2,3 s) ; voyant orange clignotant de POMPE-001 avec 6 interventions d'historique lues par MCP et brouillon,
+approuvé (ticket TCK-1016, supprimé ensuite : les 12 autres tickets sont identiques) ; accès interdit au technicien
+moteurs (question sans réponse, brouillon et PDF en 404). Bot lancé dans son profil, jeton absent des journaux.
+Image : 909 Mo ; mémoire : API 730 à 955 Mo, autres services moins de 120 Mo chacun. Le lancement sans Docker
+reste inchangé (vérifié : API et serveur MCP sur 127.0.0.1, même réponse).
+
+### Intégration continue
+
+`.github/workflows/tests.yml` : gitleaks sur tout l'historique, tests rapides avec PostgreSQL + pgvector et secrets
+générés, construction de l'image. La CI n'a ni Ollama ni les manuels réels : la base est chargée avec l'index des
+seuls documents publiés (liste blanche, `scripts/index_ci.py`) et les vecteurs des requêtes de test enregistrés en
+local ; les tests qui lisent les manuels réels (8) sont ignorés avec leur raison.
+
 ## 14. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais

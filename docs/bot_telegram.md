@@ -253,4 +253,8 @@ Banc de 42 questions (`scripts/banc_temps.py`, mêmes questions qu'aux étapes p
   l'indicateur d'attente reste affiché, sans délai propre au bot (330 s, comme Streamlit). Seules les valeurs lues
   directement dans un tableau (3 questions sur 42 du banc) échappent au modèle. Un contexte plus court ou une
   sortie plus courte n'ont pas été essayés.
+- **Photos** : sans référence lisible (ou référence hors des manuels du compte), réponse en 6 à 9 s (arrêt après la
+  lecture du texte) ; avec une référence lisible, le modèle de vision prend encore 110 à 160 s sur ce PC (essai réel
+  sans référence : 184,5 s avant la correction). 60 s ne sont pas atteignables sur CPU pour une photo lue par le
+  modèle de vision.
 - **Données de maintenance fictives** (étape 3) : historique et tickets sont des données de démonstration.
