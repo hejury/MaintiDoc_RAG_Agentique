@@ -10,6 +10,9 @@ Variables :
   MAINTIDOC_APPROVAL_SECRET    secret des jetons d'approbation de ticket (partagé avec le serveur MCP) ; sans lui,
                                les brouillons ne peuvent pas être approuvés
   MAINTIDOC_APPROVAL_SECONDS   durée de validité d'un jeton d'approbation (300 par défaut, 30 à 900)
+  MAINTIDOC_BOT_SECRET         secret partagé avec le bot Telegram (bot_telegram/) : sans lui, le bot ne peut pas
+                               appeler l'API ; 32 caractères au moins, différent des deux autres secrets
+  MAINTIDOC_TELEGRAM_CODE_SECONDS  durée de validité d'un code de liaison Telegram (300 par défaut, 60 à 900)
 Un compte sans mot de passe est désactivé. Les mots de passe sont hachés (bcrypt) au démarrage ; seule
 l'empreinte est gardée en mémoire. Sans secret, le démarrage échoue.
 """
@@ -63,6 +66,10 @@ class Reglages:
     schema_revocations: str | None = "securite"
     secret_approbation: str | None = field(default=None, repr=False)
     duree_approbation_s: int = 300
+    secret_bot: str | None = field(default=None, repr=False)
+    duree_code_telegram_s: int = 300
+    essais_liaison: int = 5                            # codes faux tolérés par compte Telegram…
+    fenetre_liaison_s: float = 600.0                   # … sur cette durée
 
 
 def hacher(mot_de_passe):
@@ -106,6 +113,17 @@ def charger_reglages(env=None, **autres):
         raise ConfigurationInvalide("MAINTIDOC_APPROVAL_SECONDS doit être un nombre de secondes.") from None
     if not 30 <= duree_approbation <= 900:
         raise ConfigurationInvalide("MAINTIDOC_APPROVAL_SECONDS doit être compris entre 30 et 900.")
+    bot = (env.get("MAINTIDOC_BOT_SECRET") or "").strip() or None
+    if bot and (len(bot) < SECRET_MIN or bot in (secret, approbation)):
+        raise ConfigurationInvalide(f"MAINTIDOC_BOT_SECRET : {SECRET_MIN} caractères au moins, différent de "
+                                    "MAINTIDOC_JWT_SECRET et de MAINTIDOC_APPROVAL_SECRET.")
+    try:
+        duree_code = int(env.get("MAINTIDOC_TELEGRAM_CODE_SECONDS") or 300)
+    except ValueError:
+        raise ConfigurationInvalide("MAINTIDOC_TELEGRAM_CODE_SECONDS doit être un nombre de secondes.") from None
+    if not 60 <= duree_code <= 900:
+        raise ConfigurationInvalide("MAINTIDOC_TELEGRAM_CODE_SECONDS doit être compris entre 60 et 900.")
     reglages = {"schema_revocations": schema, "secret_approbation": approbation,
-                "duree_approbation_s": duree_approbation, **autres}
+                "duree_approbation_s": duree_approbation, "secret_bot": bot, "duree_code_telegram_s": duree_code,
+                **autres}
     return Reglages(secret_jwt=secret, comptes=comptes, duree_jeton_min=duree, **reglages)

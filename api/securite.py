@@ -76,9 +76,9 @@ class Authentification:
         return compte
 
     # ----- jetons -----
-    def emettre(self, compte):
+    def emettre(self, compte, duree_s=None):
         maintenant = int(time.time())
-        expiration = maintenant + 60 * self.reglages.duree_jeton_min
+        expiration = maintenant + int(duree_s or 60 * self.reglages.duree_jeton_min)
         charge = {"sub": compte.identifiant, "profil": compte.profil, "iat": maintenant, "exp": expiration,
                   "iss": EMETTEUR, "jti": uuid.uuid4().hex}
         return jwt.encode(charge, self.reglages.secret_jwt, algorithm=ALGORITHME), expiration - maintenant

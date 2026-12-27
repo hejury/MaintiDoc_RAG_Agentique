@@ -7,7 +7,12 @@ aucun champ, paramètre ni en-tête envoyé par le client ne peut le changer. Le
 rag/acces.py : un document ou une figure interdit reçoit la même réponse 404 qu'un élément inexistant.
 Une seule génération (réponse, recherche par image, indexation) à la fois : le PC n'a que 8 Go de RAM.
 Les journaux ne contiennent ni question ni photo : route, code de retour, durée et identifiant seulement.
+
+Bot Telegram (bot_telegram/) : il s'identifie avec le secret du bot (en-tête X-MaintiDoc-Bot) et donne l'identifiant
+Telegram de l'auteur du message (X-Telegram-Id). L'API cherche à chaque requête le compte MaintiDoc relié
+(api/liaisons.py) et applique ses droits ; un compte Telegram non relié reçoit 401 et aucune donnée.
 """
+import hmac
 import io
 import logging
 import re
@@ -29,6 +34,7 @@ from sqlalchemy import text
 
 from api import schemas
 from api.assistant import Assistant
+from api.liaisons import Liaisons
 from api.reglages import charger_reglages
 from api.securite import Authentification, AuthentificationRefusee, TropDEssais, Utilisateur
 
@@ -39,6 +45,11 @@ CONVERSATIONS_MAX = 50                   # par utilisateur : les plus anciennes 
 FORMATS_PHOTO = {"PNG": "image/png", "JPEG": "image/jpeg"}
 NOM_PDF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.pdf")
 CHEMIN_LOCAL = re.compile(r"(?:[A-Za-z]:[\\/]|/(?:home|Users|tmp|mnt)/)[^\s'\"]*")
+
+ENTETE_BOT, ENTETE_TELEGRAM = "X-MaintiDoc-Bot", "X-Telegram-Id"
+NON_RELIE = "Compte Telegram non relié à MaintiDoc : envoyez /link avec le code affiché dans MaintiDoc."
+CODE_REFUSE = ("Code invalide, expiré ou déjà utilisé : demandez-en un nouveau dans MaintiDoc "
+               "(Paramètres, « Relier Telegram »).")
 
 ERREURS = {401: {"model": schemas.Erreur, "description": "Jeton absent, expiré, modifié ou révoqué"},
            404: {"model": schemas.Erreur, "description": "Élément inexistant ou interdit (même réponse)"}}
@@ -123,6 +134,8 @@ def creer_app(reglages=None, assistant=None):
     generation = Generation(reglages)
     conversations = Conversations()
     indexations = {}
+    liaisons = Liaisons(reglages.schema_revocations) if reglages.schema_revocations else None
+    echecs_liaison, verrou_echecs = {}, threading.Lock()
 
     app = FastAPI(title="MaintiDoc API", version="1.0",
                   description="Assistant de maintenance sur manuels techniques (RAG agentique). "
@@ -158,11 +171,10 @@ def creer_app(reglages=None, assistant=None):
         journal.error("erreur interne %s sur %s", type(erreur).__name__, request.url.path)
         return JSONResponse({"detail": "Erreur interne du serveur."}, 500)
 
-    # ---------- Authentification ----------
+    # ---------- Authentification : jeton JWT (Streamlit, Swagger) ou bot Telegram relié ----------
     porteur = HTTPBearer(auto_error=False)
 
-    def utilisateur(request: Request,
-                    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(porteur)]) -> Utilisateur:
+    def par_jeton(request, credentials):
         if credentials is None:
             raise HTTPException(401, "Authentification requise.", headers={"WWW-Authenticate": "Bearer"})
         try:
@@ -174,9 +186,58 @@ def creer_app(reglages=None, assistant=None):
         request.state.jeton = credentials.credentials      # transmis au client MCP (identité), jamais enregistré
         return u
 
-    Connecte = Annotated[Utilisateur, Depends(utilisateur)]
+    def bot_reconnu(request):
+        """Le secret du bot, comparé en temps constant ; puis l'identifiant Telegram (entier positif)."""
+        secret = request.headers.get(ENTETE_BOT) or ""
+        if not (reglages.secret_bot and liaisons and hmac.compare_digest(secret.encode(), reglages.secret_bot.encode())):
+            raise HTTPException(401, "Bot non reconnu.")
+        brut = request.headers.get(ENTETE_TELEGRAM) or ""
+        if not re.fullmatch(r"[1-9][0-9]{0,15}", brut):
+            raise HTTPException(401, NON_RELIE)
+        return int(brut)
 
-    def responsable(u: Connecte) -> Utilisateur:
+    def base_liaisons(travail):
+        try:
+            return travail()
+        except HTTPException:
+            raise
+        except Exception:
+            journal.error("base des liaisons Telegram injoignable")
+            raise HTTPException(503, "Base indisponible : réessayez dans un instant.") from None
+
+    def utilisateur(request: Request,
+                    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(porteur)]):
+        """Jeton JWT ; ou bien bot + compte Telegram relié : droits du compte MaintiDoc relié, lus à chaque
+        requête. Pour le bot, un jeton interne de courte durée porte l'identité jusqu'au serveur MCP ; il n'est
+        jamais renvoyé et il est révoqué à la fin de la requête."""
+        if credentials is not None or ENTETE_BOT not in request.headers:
+            yield par_jeton(request, credentials)
+            return
+        telegram_id = bot_reconnu(request)
+        identifiant = base_liaisons(lambda: liaisons.compte(telegram_id))
+        compte = reglages.comptes.get(identifiant) if identifiant else None
+        if compte is None:
+            raise HTTPException(401, NON_RELIE)
+        interne, _ = auth.emettre(compte, duree_s=int(reglages.delai_generation_s) + 120)
+        u = auth.verifier(interne)
+        request.state.identifiant, request.state.jeton, request.state.telegram = u.identifiant, interne, True
+        try:
+            yield u
+        finally:
+            try:
+                auth.revoquer(u)
+            except Exception:
+                journal.warning("révocation du jeton interne du bot impossible (il expire de lui-même)")
+
+    def utilisateur_web(request: Request,
+                        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(porteur)]) -> Utilisateur:
+        """Jeton JWT seulement : actions réservées à l'interface web (liaison Telegram, ajout de documents)."""
+        return par_jeton(request, credentials)
+
+    Connecte = Annotated[Utilisateur, Depends(utilisateur)]
+    ConnecteWeb = Annotated[Utilisateur, Depends(utilisateur_web)]
+
+    def responsable(u: ConnecteWeb) -> Utilisateur:
         if u.profil != "responsable":
             raise HTTPException(403, "Action réservée au profil responsable.")
         return u
@@ -198,9 +259,73 @@ def creer_app(reglages=None, assistant=None):
                              profil=compte.profil, libelle_profil=PROFILS[compte.profil]["libelle"])
 
     @app.post("/auth/logout", summary="Déconnexion : jeton révoqué", status_code=204, tags=["authentification"], responses=ERREURS)
-    def deconnexion(u: Connecte):
+    def deconnexion(u: ConnecteWeb):
         """Révoque le jeton jusqu'à son expiration."""
         auth.revoquer(u)
+        return Response(status_code=204)
+
+    @app.get("/auth/moi", summary="Compte connecté", response_model=schemas.Compte, tags=["authentification"],
+             responses=ERREURS)
+    def moi(u: Connecte):
+        """Identifiant et profil du jeton, ou du compte relié au compte Telegram (bot)."""
+        from rag.acces import PROFILS
+        return schemas.Compte(identifiant=u.identifiant, profil=u.profil, libelle_profil=PROFILS[u.profil]["libelle"])
+
+    # ---------- Liaison Telegram ----------
+    @app.post("/telegram/code", summary="Code de liaison Telegram (usage unique)", response_model=schemas.CodeTelegram,
+              tags=["telegram"], responses=ERREURS)
+    def code_telegram(u: ConnecteWeb):
+        """Code à usage unique et de courte durée, à envoyer au bot avec /link. Le précédent est annulé.
+        Aucun mot de passe ne passe par Telegram."""
+        if liaisons is None or not reglages.secret_bot:
+            raise HTTPException(503, "Bot Telegram non configuré : MAINTIDOC_BOT_SECRET manque.")
+        code = base_liaisons(lambda: liaisons.nouveau_code(u.identifiant, reglages.duree_code_telegram_s))
+        return schemas.CodeTelegram(code=code, expire_dans=reglages.duree_code_telegram_s)
+
+    @app.get("/telegram/liaison", summary="Compte Telegram relié ?", response_model=schemas.LiaisonTelegram,
+             tags=["telegram"], responses=ERREURS)
+    def etat_liaison(u: ConnecteWeb):
+        depuis = base_liaisons(lambda: liaisons.liaison(u.identifiant)) if liaisons else None
+        return schemas.LiaisonTelegram(relie=depuis is not None, depuis=depuis)
+
+    @app.delete("/telegram/liaison", summary="Délier le compte Telegram", status_code=204, tags=["telegram"],
+                responses=ERREURS)
+    def delier_web(u: ConnecteWeb):
+        """Le compte Telegram relié ne reçoit plus rien, dès la requête suivante du bot."""
+        if liaisons is not None:
+            base_liaisons(lambda: liaisons.delier_compte(u.identifiant))
+        return Response(status_code=204)
+
+    @app.post("/bot/lier", summary="Relier un compte Telegram (bot)", response_model=schemas.Compte, tags=["telegram"],
+              responses={400: {"model": schemas.Erreur}, 401: {"model": schemas.Erreur}, 429: {"model": schemas.Erreur}})
+    def lier(donnees: schemas.CodeLiaison, request: Request):
+        """Réservé au bot (secret du bot). Code faux, expiré ou déjà utilisé : la même réponse 400 ; trop de codes
+        faux pour ce compte Telegram : 429."""
+        from rag.acces import PROFILS
+        telegram_id = bot_reconnu(request)
+        limite = time.time() - reglages.fenetre_liaison_s
+        with verrou_echecs:
+            recents = [t for t in echecs_liaison.get(telegram_id, []) if t > limite]
+            echecs_liaison[telegram_id] = recents
+            if len(recents) >= reglages.essais_liaison:
+                raise HTTPException(429, "Trop de codes faux : réessayez dans quelques minutes.")
+        identifiant = base_liaisons(lambda: liaisons.lier(donnees.code, telegram_id))
+        compte = reglages.comptes.get(identifiant) if identifiant else None
+        if compte is None:
+            with verrou_echecs:
+                echecs_liaison.setdefault(telegram_id, []).append(time.time())
+            raise HTTPException(400, CODE_REFUSE)
+        with verrou_echecs:
+            echecs_liaison.pop(telegram_id, None)
+        request.state.identifiant = compte.identifiant
+        return schemas.Compte(identifiant=compte.identifiant, profil=compte.profil,
+                              libelle_profil=PROFILS[compte.profil]["libelle"])
+
+    @app.post("/bot/delier", summary="Délier ce compte Telegram (bot, /logout)", status_code=204, tags=["telegram"],
+              responses={401: {"model": schemas.Erreur}})
+    def delier_bot(request: Request):
+        telegram_id = bot_reconnu(request)
+        base_liaisons(lambda: liaisons.delier_telegram(telegram_id))
         return Response(status_code=204)
 
     @app.get("/health", summary="État de l'API et de la base", response_model=schemas.Sante, tags=["état"])

@@ -1,5 +1,6 @@
 """Modèles Pydantic des entrées et des sorties de l'API. Aucun chemin de fichier local n'en sort : une figure
 est désignée par son element_id et l'URL /figures/{element_id}, un document par son document_id."""
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -23,6 +24,27 @@ class Jeton(BaseModel):
     identifiant: str
     profil: str
     libelle_profil: str
+
+
+class Compte(BaseModel):
+    identifiant: str
+    profil: str
+    libelle_profil: str
+
+
+class CodeTelegram(BaseModel):
+    code: str = Field(description="Code à usage unique à envoyer au bot avec /link")
+    expire_dans: int = Field(description="Durée de validité, en secondes")
+
+
+class LiaisonTelegram(BaseModel):
+    relie: bool
+    depuis: datetime | None = None
+
+
+class CodeLiaison(BaseModel):
+    model_config = Strict
+    code: str = Field(min_length=6, max_length=12, pattern="^[A-Za-z0-9]+$")
 
 
 class Sante(BaseModel):
