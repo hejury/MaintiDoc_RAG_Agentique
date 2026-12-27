@@ -94,7 +94,10 @@ class FauxAssistant:
             self.photos.pop(cle, None)
         return {**r, "citations": [], "choix": f"faux modèle (photo {r['photo']['status']})", "duree": 0.1}
 
-    def demander(self, question, fil, source, profil, mode, photo=None):
+    def brouillons(self, auteur):
+        return []
+
+    def demander(self, question, fil, source, profil, mode, photo=None, auteur=None, jeton=None):
         from rag.recherche import citations, rechercher
         time.sleep(self.pause)
         self.fils.append((fil, profil))
