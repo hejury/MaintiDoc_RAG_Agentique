@@ -337,7 +337,12 @@ def _observations(analyse, identifiee):
     elif not analyse["probleme"]:
         obs.append("Aucune référence d'équipement lisible sur la photo.")
     voyants = vision.get("voyants") or []
-    if voyants:
+    if voyants and analyse.get("equipement_inconnu"):
+        # équipement non identifié : ce que le modèle croit voir (reflet, autocollant, spot) n'est pas confirmé
+        couleurs = ", ".join(dict.fromkeys(v["couleur"] for v in voyants))
+        obs.append(f"Voyants à vérifier (modèle de vision, non confirmés) : {couleurs}. Équipement non identifié : "
+                   "aucune conclusion n'en est tirée.")
+    elif voyants:
         allumes = [v["couleur"] for v in voyants if v["allume"]]
         eteints = [v["couleur"] for v in voyants if not v["allume"]]
         obs.append("Voyants (modèle de vision) : "
@@ -399,6 +404,7 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
     lues = list(dict.fromkeys(analyse["references"] + [r.upper() for r in REFERENCE_TEXTE.findall(precisions)]))
     if source:
         lues = list(dict.fromkeys(lues + [libelle(source).split(" ")[0].upper()]))
+    analyse["equipement_inconnu"] = not lues and not analyse.get("texte")
     if any(r not in visibles for r in lues):         # inexistante ou interdite : même réponse, sans la nommer
         return _resultat(analyse, "not_found", PHRASE_VIDE if analyse.get("texte") else INTROUVABLE,
                          incertitudes=["Aucun manuel accessible avec votre compte ne correspond à cet équipement."])
@@ -411,7 +417,8 @@ def repondre(analyse, profil, source=None, chemin=None, clip=None):
                           ["Référence de l'équipement", "Couleur du voyant allumé"])
 
     couleur = _couleur_demandee(question)
-    vues = _couleurs_vues(analyse)
+    # équipement non identifié : les voyants vus par le modèle restent à vérifier, seule la couleur écrite compte
+    vues = [] if analyse["equipement_inconnu"] else _couleurs_vues(analyse)
     incertitudes = []
     if not couleur and len([c for c in vues if c in COULEURS]) == 1:
         couleur = next(c for c in vues if c in COULEURS)

@@ -340,3 +340,21 @@ def test_plusieurs_voyants_allumes_signales():
     r = photo.repondre_photo(DOSSIER / ATTENDUS[2]["fichier"], "Que veut dire le voyant allumé ?",
                              "technicien_moteurs", vision=vision, clip=lambda *a: [])
     assert any("plusieurs voyants allumés" in u for u in r["photo"]["uncertainties"])
+
+
+def test_equipement_non_identifie_voyants_a_verifier():
+    """Essai réel (climatiseur mural, hors des manuels) : le modèle de vision a annoncé un voyant bleu allumé alors
+    qu'aucun voyant n'était allumé (autocollants bleus, spot au plafond). Sans équipement identifié, les voyants
+    vus sont « à vérifier » et aucune conclusion n'en est tirée."""
+    import json as j
+    from rag import photo
+    attendu = next(a for a in ATTENDUS if a["fichier"].startswith("simulee_08"))       # aucune référence lisible
+    vision = lambda image: j.dumps({"composant": "climatiseur mural",
+                                    "voyants": [{"couleur": "bleu", "etat": "allumé"}]})
+    r = photo.repondre_photo(DOSSIER / attendu["fichier"], "Que signifie ce voyant ?", "technicien_moteurs",
+                             vision=vision, clip=lambda *a: [])
+    tout = texte_complet(r)
+    assert r["photo"]["status"] == "needs_clarification" and "plaque signalétique" in tout
+    assert any("Voyants à vérifier" in o and "aucune conclusion" in o for o in r["photo"]["observations"])
+    assert not re.search(r"allumés? : bleu|voyant bleu", tout, flags=re.IGNORECASE)
+    assert not re.search(r"allumé", r["reponse"], flags=re.IGNORECASE)
