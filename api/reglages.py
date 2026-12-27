@@ -6,10 +6,15 @@ Variables :
   MAINTIDOC_MDP_MOTEURS        mot de passe du compte de démonstration « tech.moteurs »
   MAINTIDOC_MDP_POMPES         mot de passe du compte de démonstration « tech.pompes »
   MAINTIDOC_MDP_RESPONSABLE    mot de passe du compte de démonstration « responsable »
+  MAINTIDOC_REVOCATIONS_SCHEMA schéma PostgreSQL des jetons révoqués (« securite » par défaut)
+  MAINTIDOC_APPROVAL_SECRET    secret des jetons d'approbation de ticket (partagé avec le serveur MCP) ; sans lui,
+                               les brouillons ne peuvent pas être approuvés
+  MAINTIDOC_APPROVAL_SECONDS   durée de validité d'un jeton d'approbation (300 par défaut, 30 à 900)
 Un compte sans mot de passe est désactivé. Les mots de passe sont hachés (bcrypt) au démarrage ; seule
 l'empreinte est gardée en mémoire. Sans secret, le démarrage échoue.
 """
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,6 +60,9 @@ class Reglages:
     dossier_pdf: Path = config.DOSSIER_PDF
     dossier_images: Path = config.DOSSIER_IMAGES
     dossier_temp: Path = config.CACHE / "tmp"
+    schema_revocations: str | None = "securite"
+    secret_approbation: str | None = field(default=None, repr=False)
+    duree_approbation_s: int = 300
 
 
 def hacher(mot_de_passe):
@@ -85,4 +93,19 @@ def charger_reglages(env=None, **autres):
         comptes[identifiant] = Compte(identifiant, profil, hacher(mot_de_passe))
     if not comptes:
         raise ConfigurationInvalide("Aucun compte : ajoutez au moins un mot de passe MAINTIDOC_MDP_* dans .env.")
-    return Reglages(secret_jwt=secret, comptes=comptes, duree_jeton_min=duree, **autres)
+    schema = (env.get("MAINTIDOC_REVOCATIONS_SCHEMA") or "securite").strip()
+    if not re.fullmatch(r"[a-z_][a-z0-9_]{0,40}", schema):
+        raise ConfigurationInvalide("MAINTIDOC_REVOCATIONS_SCHEMA : lettres minuscules, chiffres et « _ » seulement.")
+    approbation = (env.get("MAINTIDOC_APPROVAL_SECRET") or "").strip() or None
+    if approbation and (len(approbation) < SECRET_MIN or approbation == secret):
+        raise ConfigurationInvalide(f"MAINTIDOC_APPROVAL_SECRET : {SECRET_MIN} caractères au moins, différent de "
+                                    "MAINTIDOC_JWT_SECRET.")
+    try:
+        duree_approbation = int(env.get("MAINTIDOC_APPROVAL_SECONDS") or 300)
+    except ValueError:
+        raise ConfigurationInvalide("MAINTIDOC_APPROVAL_SECONDS doit être un nombre de secondes.") from None
+    if not 30 <= duree_approbation <= 900:
+        raise ConfigurationInvalide("MAINTIDOC_APPROVAL_SECONDS doit être compris entre 30 et 900.")
+    reglages = {"schema_revocations": schema, "secret_approbation": approbation,
+                "duree_approbation_s": duree_approbation, **autres}
+    return Reglages(secret_jwt=secret, comptes=comptes, duree_jeton_min=duree, **reglages)

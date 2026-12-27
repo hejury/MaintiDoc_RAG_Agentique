@@ -25,6 +25,7 @@ os.environ["MAINTIDOC_RERANKER"] = "aucun"              # avant tout import de r
 MOTS_DE_PASSE = {"tech.moteurs": secrets.token_urlsafe(12), "tech.pompes": secrets.token_urlsafe(12),
                  "responsable": secrets.token_urlsafe(12)}
 SECRET_TEST = secrets.token_urlsafe(48)
+SECRET_APPROBATION_TEST = secrets.token_urlsafe(48)      # partagé par l'API et le serveur MCP de test
 
 
 def pytest_configure(config):
@@ -46,7 +47,22 @@ def env_test(**autres):
     return {"MAINTIDOC_JWT_SECRET": SECRET_TEST, "MAINTIDOC_JWT_MINUTES": "30",
             "MAINTIDOC_MDP_MOTEURS": MOTS_DE_PASSE["tech.moteurs"],
             "MAINTIDOC_MDP_POMPES": MOTS_DE_PASSE["tech.pompes"],
-            "MAINTIDOC_MDP_RESPONSABLE": MOTS_DE_PASSE["responsable"], **autres}
+            "MAINTIDOC_MDP_RESPONSABLE": MOTS_DE_PASSE["responsable"],
+            "MAINTIDOC_REVOCATIONS_SCHEMA": "securite_test", "MAINTIDOC_APPROVAL_SECRET": SECRET_APPROBATION_TEST,
+            **autres}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def revocations_de_test():
+    """Révocations des tests dans un schéma à part (securite_test), supprimé à la fin."""
+    yield
+    try:
+        from sqlalchemy import text
+        from api.revocations import _moteur
+        with _moteur().begin() as c:
+            c.execute(text("DROP SCHEMA IF EXISTS securite_test CASCADE"))
+    except Exception:
+        pass
 
 
 @pytest.fixture(scope="session")
@@ -96,6 +112,9 @@ class FauxAssistant:
 
     def brouillons(self, auteur):
         return []
+
+    def workflow(self):
+        return None
 
     def demander(self, question, fil, source, profil, mode, photo=None, auteur=None, jeton=None):
         from rag.recherche import citations, rechercher

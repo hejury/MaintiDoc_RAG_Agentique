@@ -4,7 +4,8 @@
 - Jeton : HS256, durée limitée, émetteur « maintidoc », identifiant unique (jti) ; l'algorithme est imposé
   au décodage (un jeton « alg: none » ou signé autrement est refusé).
 - Le profil vient seulement du jeton vérifié, et il doit encore être celui du compte.
-- Déconnexion : le jti est révoqué jusqu'à l'expiration du jeton.
+- Déconnexion : le jti est révoqué jusqu'à l'expiration du jeton, en mémoire et dans PostgreSQL
+  (api/revocations.py) : le serveur MCP, autre processus, refuse aussi un jeton révoqué.
 """
 import threading
 import time
@@ -41,6 +42,12 @@ class Authentification:
         self._revoques = {}                    # jti → expiration
         self._echecs = {}                      # identifiant → [instants des échecs]
         self._verrou = threading.Lock()
+        schema = getattr(reglages, "schema_revocations", None)
+        if schema:
+            from api.revocations import Revocations
+            self._base = Revocations(schema)
+        else:
+            self._base = None
 
     # ----- connexion -----
     def _trop_d_essais(self, identifiant):
@@ -89,6 +96,13 @@ class Authentification:
         with self._verrou:
             if charge["jti"] in self._revoques:
                 raise AuthentificationRefusee()
+        if self._base is not None:
+            try:
+                revoque = self._base.est_revoque(str(charge["jti"]))
+            except Exception:                  # base injoignable : on ne peut pas prouver qu'il est valide
+                raise AuthentificationRefusee() from None
+            if revoque:
+                raise AuthentificationRefusee()
         return Utilisateur(compte.identifiant, compte.profil, charge["jti"], int(charge["exp"]))
 
     def revoquer(self, utilisateur):
@@ -96,3 +110,5 @@ class Authentification:
         with self._verrou:
             self._revoques = {j: e for j, e in self._revoques.items() if e > maintenant}
             self._revoques[utilisateur.jti] = utilisateur.expiration
+        if self._base is not None:
+            self._base.revoquer(utilisateur.jti, utilisateur.expiration)

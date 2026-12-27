@@ -7,7 +7,6 @@ session (conftest.env_test), jamais ceux de .env.
 """
 import json
 import os
-import secrets
 import socket
 import subprocess
 import sys
@@ -20,10 +19,10 @@ import httpx
 import pytest
 from sqlalchemy import text
 
-from conftest import RACINE, env_test
+from conftest import RACINE, SECRET_APPROBATION_TEST, env_test
 
 SCHEMA_TEST = "maintenance_test"
-SECRET_APPROBATION = secrets.token_urlsafe(48)
+SECRET_APPROBATION = SECRET_APPROBATION_TEST
 
 
 def port_libre():
