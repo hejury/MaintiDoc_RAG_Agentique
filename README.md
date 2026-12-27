@@ -39,6 +39,13 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L3.4 | Génération de brouillons de tickets | `rag/graphe.py`, `rag/sortie.py`, `rag/affichage.py` | terminé : brouillon construit par le code, doublon signalé |
 | L3.5 | Validation humaine et contrôles d'accès | routes `/brouillons/…` (`api/main.py`), `app.py`, `api/revocations.py`, `tests/test_validation.py`, `tests/test_interface_brouillon.py` | terminé : voir [Validation humaine](#validation-humaine-et-démonstration) |
 | L3.6 | Démonstration de bout en bout | `scripts/demo_etape3.py`, [docs/tests_etape3.md](docs/tests_etape3.md) | terminé : captures 18 à 20 |
+| L4.1 | Bot Telegram ou Discord opérationnel | `bot_telegram/`, `tests/test_bot_telegram.py`, [docs/bot_telegram.md](docs/bot_telegram.md) | réalisé (bot Telegram) : voir [Bot Telegram](#bot-telegram) ; essai manuel sur téléphone à faire |
+| L4.2 | Backend intégré avec gestion des identités | `api/liaisons.py`, routes `/telegram/…`, `/bot/…` (`api/main.py`), `app.py` | réalisé : liaison par code à usage unique, droits vérifiés par l'API à chaque demande |
+| L4.3 | Docker Compose et guide d'installation | — | à faire |
+| L4.4 | Tests automatisés et scénarios de sécurité | — | à faire |
+| L4.5 | Rapport d'évaluation et de performances | — | à faire |
+| L4.6 | Documentation utilisateur et technique | — | à faire |
+| L4.7 | Démonstration et soutenance finale | — | à faire |
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -46,7 +53,7 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
 | Étape 3 | LangGraph et MCP | **terminée, avec limites connues** (tag `etape-3`) : serveur MCP, workflow LangGraph, client MCP, brouillons de tickets, validation humaine, démonstration de bout en bout ; bilan et limites (dont données de maintenance fictives et secret d'approbation partagé avec le serveur MCP) : [docs/tests_etape3.md](docs/tests_etape3.md#5-bilan-de-létape-3-et-limites) |
-| Étape 4 | Clients, sécurité, déploiement | à venir |
+| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2) ; L4.3 à L4.7 à faire |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
 vérifiés dans le code, la base et l'application (tableau ci-dessous). La limite principale est la fiabilité des
@@ -153,14 +160,15 @@ Coller la valeur affichée dans `MAINTIDOC_JWT_SECRET`, puis choisir les trois m
   et l'article *Attention* sont déjà dans le dépôt. Puis `uv run python indexer_tout.py` : environ une heure ;
   les descriptions des figures sont relues dans `data/descriptions.json`.
 
-**4. Lancer les 3 services** (trois terminaux ; `MAINTIDOC_APPROVAL_SECRET` dans `.env`, lu par l'API et le
-serveur MCP)
+**4. Lancer les services** (un terminal chacun ; `MAINTIDOC_APPROVAL_SECRET` dans `.env`, lu par l'API et le
+serveur MCP ; pour le bot, `MAINTIDOC_TELEGRAM_TOKEN` et `MAINTIDOC_BOT_SECRET`, lu par l'API et le bot)
 
 ```bash
 uv run python -m mcp_maintenance.donnees              # une fois : données fictives de maintenance
 uv run python -m mcp_maintenance                      # serveur MCP : http://127.0.0.1:8765/mcp
 uv run python -m api                                  # API : http://127.0.0.1:8000 (documentation : /docs)
 uv run streamlit run app.py --server.port 8502        # interface : http://127.0.0.1:8502
+uv run python -m bot_telegram                         # bot Telegram, long polling (facultatif ; --verifier : getMe)
 ```
 
 Se connecter avec `tech.moteurs`, `tech.pompes` ou `responsable` et le mot de passe choisi dans `.env`. Sans le
@@ -169,7 +177,7 @@ serveur MCP, les réponses des manuels restent disponibles (« Historique indisp
 **5. Tests** (base et Ollama démarrés ; voir [docs/tests_etape1.md](docs/tests_etape1.md))
 
 ```bash
-uv run pytest -m "not modele"              # tests rapides : 299 tests, environ 4 min, aucun appel au modèle de rédaction (reranker désactivé)
+uv run pytest -m "not modele"              # tests rapides : 317 tests, environ 5 min, aucun appel au modèle de rédaction (reranker désactivé)
 uv run pytest -m modele                    # tests longs : 3 questions à travers l'API (3 min) et 12 photos (environ 25 min)
 ```
 
@@ -791,6 +799,30 @@ serveur), supprimé à la fin de la démonstration.*
 *Le ticket créé apparaît dans les tickets ouverts de POMPE-001 ; un second brouillon (POMPE-003) est refusé : aucun
 ticket.*
 
+## Bot Telegram
+
+Étape 4, tâche 1 (livrables L4.1, L4.2). Détail, commandes, sécurité, tests et essai manuel :
+[docs/bot_telegram.md](docs/bot_telegram.md).
+
+> ⚠ Les messages et les photos envoyés au bot passent par les serveurs de Telegram : n'envoyez aucun document
+> confidentiel.
+
+- **Processus séparé** (`bot_telegram/`, python-telegram-bot), en **long polling** (aucune adresse publique) ; il
+  n'appelle que l'API, jamais la base, les modèles ni le serveur MCP.
+- **Commandes** : `/start`, `/ask`, `/analyze` (photo avec légende), `/history`, `/tickets`, `/create_ticket`,
+  `/approve`, `/cancel`, `/link`, `/logout`, `/help` ; un message simple vaut `/ask`, une photo avec légende vaut
+  `/analyze`.
+- **Identité** : dans Streamlit, Paramètres → « Relier Telegram » affiche un code à usage unique valable 5 minutes ;
+  `/link CODE` relie le compte Telegram au compte MaintiDoc (association en base, révocable depuis Streamlit ou par
+  `/logout`). Aucun mot de passe dans Telegram. L'API retrouve le compte relié et vérifie ses droits à chaque demande ;
+  un compte non relié ne reçoit aucune donnée. Discussions privées seulement.
+- **Réponses** : le même bloc que Streamlit (réponse courte, source `[manuel, p. N]`, extrait, figure si demandée,
+  clarification), échappé et découpé ; une demande à la fois par utilisateur.
+- **Tickets** : brouillon exact avec **Approuver**, **Modifier**, **Refuser** ; `/approve` n'agit que sur le brouillon
+  affiché, avec la même empreinte que Streamlit ; double clic, ancien message ou bouton d'un autre : aucun doublon.
+- **Sécurité** : limites de taille et de fréquence, mises à jour déjà traitées ignorées après un redémarrage, jeton du
+  bot masqué dans les journaux, photos gardées en mémoire seulement.
+
 ## Utilisation
 
 | Fichier | Rôle |
@@ -815,6 +847,8 @@ ticket.*
 | `docs/tests_etape3.md` | Rapport de tests de l'étape 3 : cas limites, démonstration, bilan et limites |
 | `scripts/demo_etape3.py` | Démonstration de bout en bout avec les vrais services (captures 18 à 20, `docs/resultats_demo_etape3.json`) |
 | `tests/test_validation.py`, `tests/test_interface_brouillon.py` | Validation humaine : cas limites (vrai serveur MCP) et interface (Playwright) |
+| `bot_telegram/` | Bot Telegram : `uv run python -m bot_telegram` ; vérification : `--verifier` ([docs/bot_telegram.md](docs/bot_telegram.md)) |
+| `tests/test_bot_telegram.py` | Bot : faux Telegram, vraie API, vrai serveur MCP ; liaison depuis Streamlit (Playwright) |
 | `rag/graphe.py`, `rag/client_mcp.py`, `rag/limites.py` | Graphe LangGraph, client MCP, limites des appels ; tests : `tests/test_graphe.py` |
 | `mcp_maintenance/` | Serveur MCP : `uv run python -m mcp_maintenance` ; données : `uv run python -m mcp_maintenance.donnees` |
 | `docs/tests_etape2.md` | Rapport de tests de l'étape 2 : photo, voyant écrit, bilan et limites de l'étape |

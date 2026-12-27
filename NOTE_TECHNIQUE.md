@@ -4,7 +4,8 @@ Les sections 1 à 8 décrivent la partie 1 (5 PDF). La section 9 décrit l'étap
 de 32 documents, droits d'accès, versions et API. Les sections 10 et 11 décrivent l'étape 2, **terminée** (tag
 `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, puis jeu de données et reranker
 adapté. La section 12 décrit l'étape 3, **terminée** (tag `etape-3`) : serveur MCP, workflow LangGraph,
-brouillons de tickets et validation humaine. Les commandes, les tableaux de résultats et les captures sont
+brouillons de tickets et validation humaine. La section 13 décrit l'étape 4, **en cours** : bot Telegram relié
+à l'API, avec gestion des identités. Les commandes, les tableaux de résultats et les captures sont
 dans le [README](README.md) et dans [docs/tests_etape1.md](docs/tests_etape1.md).
 
 ## 1. Objectif
@@ -704,7 +705,29 @@ pour un même contenu : après un serveur arrêté ou une réponse perdue, le no
 le vrai serveur MCP et le nombre exact de tickets en base ; interface testée avec Playwright ; démonstration de bout
 en bout (`scripts/demo_etape3.py`) avec les vrais services.
 
-## 13. Limites observées
+## 13. Étape 4, tâche 1 : bot Telegram et identités
+
+Détail, tests et essai manuel : [docs/bot_telegram.md](docs/bot_telegram.md).
+
+- **Un client de plus, pas un second backend** : le bot (`bot_telegram/`, python-telegram-bot, long polling) est un
+  processus séparé qui n'appelle que l'API. Les réponses sont le bloc HTML de `rag/affichage.py` renvoyé par l'API
+  (`affichage_html`), converti en HTML Telegram sans rien rédiger : le contenu est celui de Streamlit.
+- **Identité sans mot de passe** : un code de 8 caractères à usage unique (empreinte SHA-256 en base, 5 minutes),
+  affiché dans Streamlit après connexion, consommé par une seule requête `UPDATE … RETURNING` ; association
+  identifiant Telegram → compte MaintiDoc dans `securite.liaisons_telegram`, révocable des deux côtés.
+- **Droits à chaque demande** : le bot envoie son secret et l'identifiant Telegram de l'auteur ; l'API lit la liaison
+  et le compte à chaque requête, puis crée pour le serveur MCP un jeton interne de courte durée, jamais renvoyé et
+  révoqué à la fin de la requête. Les routes de liaison et d'administration restent réservées au jeton JWT web.
+- **Tickets** : les boutons portent le début de l'empreinte du contenu affiché ; le bot relit le brouillon avant
+  d'agir, l'API vérifie l'empreinte complète (la même que Streamlit) ; les garanties de l'étape 3 (clé
+  d'approbation, aucun doublon) s'appliquent telles quelles.
+- **Robustesse** : discussions privées seulement, une demande à la fois par utilisateur, limites de taille et de
+  fréquence, identifiant de chaque mise à jour noté avant son traitement (aucune action rejouée après un
+  redémarrage), jeton du bot masqué à la création de chaque ligne de journal, photos en mémoire seulement.
+- **Tests** : faux Telegram à la place de la seule couche HTTP de python-telegram-bot, vraie API, vrai serveur MCP,
+  nombre de tickets vérifié en base ; liaison depuis Streamlit testée avec Playwright.
+
+## 14. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
   remplacé par le code), mais la rédaction reste peu fiable : valeur fausse (5), tableau recopié (9), réponse générale (C1, C6),
@@ -733,11 +756,15 @@ en bout (`scripts/demo_etape3.py`) avec les vrais services.
   jeton de connexion pour l'API et le serveur MCP ; verrou du double clic en mémoire (un seul processus d'API) ;
   après une réponse perdue, le résultat n'est connu qu'au nouvel essai ; demandes (ticket, historique) reconnues
   par des expressions régulières ; une réponse rédigée par le modèle dépasse souvent 60 s (104 s mesurées).
+- **Étape 4, bot Telegram** : messages et photos stockés par Telegram (discussion non chiffrée de bout en bout) ;
+  le secret du bot permet d'agir au nom de tout compte Telegram relié ; verrou, fréquence et état local propres à un
+  seul processus de bot ; conversations de l'API en mémoire (clarification perdue après un redémarrage de l'API) ;
+  une seule figure envoyée ; essai sur un vrai téléphone à faire par l'utilisateur.
 - **Étape 2, reranker** : adapté sur des manuels fictifs très réguliers, il ne dépasse pas le modèle d'origine sur
   les vrais manuels ; il classe moins bien le dépannage ; environ 10 s de plus par recherche sur CPU ; deux
   entraînements identiques donnent des chiffres un peu différents.
 
-## 14. Améliorations possibles
+## 15. Améliorations possibles
 
 - Pertinence : compter un terme absent comme bloquant seulement s'il est absent de tout le corpus ; ne pas refuser
   une question qui déclenche la demande d'équipement.
