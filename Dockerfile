@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # Image Python commune aux services MaintiDoc (serveur MCP, API, Streamlit, bot Telegram) : docker-compose.yml.
 # - torch en version CPU (index PyTorch CPU pour Linux dans pyproject.toml) : pas de paquets CUDA ;
 # - aucun secret, aucun manuel, aucun modèle dans l'image : .env est lu au démarrage (env_file), les manuels
