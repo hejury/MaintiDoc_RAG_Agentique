@@ -3,7 +3,12 @@
 Les tests de l'API utilisent leurs propres réglages (secret et mots de passe générés pour la session de test),
 jamais ceux du fichier .env, et un faux modèle (FauxAssistant) : la recherche est la vraie, filtrée par
 profil, mais aucune réponse n'est rédigée par un modèle. Seuls les tests marqués « modele » appellent le vrai.
+
+Le reranker est désactivé (MAINTIDOC_RERANKER=aucun) : ces tests contrôlent l'accès, la recherche hybride et l'API,
+et restent rapides ; le reranker a ses propres tests (tests/test_reranker_integration.py, faux modèle) et sa mesure
+(docs/rapport_reranker.md).
 """
+import os
 import secrets
 import socket
 import sys
@@ -15,6 +20,7 @@ import pytest
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE))
+os.environ["MAINTIDOC_RERANKER"] = "aucun"              # avant tout import de rag (lu par rag/config.py)
 
 MOTS_DE_PASSE = {"tech.moteurs": secrets.token_urlsafe(12), "tech.pompes": secrets.token_urlsafe(12),
                  "responsable": secrets.token_urlsafe(12)}

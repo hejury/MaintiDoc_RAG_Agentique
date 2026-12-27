@@ -46,3 +46,7 @@ TABLE_CLIP = "images_clip"      # vecteurs CLIP des images
 
 DOSSIER_PDF = RACINE / "data" / "pdf"
 DOSSIER_IMAGES = RACINE / "data" / "images"
+
+# Reranker (rag/reranker.py) : aucun, origine ou adapte. Le modèle adapté est dézippé dans .cache/reranker/.
+RERANKER = os.getenv("MAINTIDOC_RERANKER", "adapte")
+RERANKER_DOSSIER = Path(os.getenv("MAINTIDOC_RERANKER_DOSSIER", str(CACHE / "reranker")))

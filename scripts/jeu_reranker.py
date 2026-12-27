@@ -401,7 +401,7 @@ def construire():
     exemples, ecartes = [], Counter()
 
     def recherche(question, partie_docs):
-        resultats = rechercher(question, k=30, profil="responsable")
+        resultats = rechercher(question, k=30, profil="responsable", reclasser=False)
         return [tous[r["element_id"]] for r in resultats
                 if r.get("element_id") in tous and tous[r["element_id"]]["source"] in partie_docs]
 
@@ -502,7 +502,8 @@ def candidats_actuels(exemples, tous):
         if e["question"] not in cache:
             cache[e["question"]] = requete_anglaise(e["question"])
             cache_fichier.write_text(json.dumps(cache, ensure_ascii=False, indent=0), encoding="utf-8")
-        resultats = rechercher(cache[e["question"]], k=80, autres=(e["question"],), profil="responsable")
+        resultats = rechercher(cache[e["question"]], k=80, autres=(e["question"],), profil="responsable",
+                                reclasser=False)
         ids = [r["element_id"] for r in resultats if r.get("element_id") in tous][:N_CANDIDATS]
         pertinents_ = set(e["pertinents"])
         sortie.append({"id": e["id"], "question": e["question"], "requete_anglaise": cache[e["question"]],

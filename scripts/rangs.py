@@ -47,7 +47,7 @@ PREUVES.update({q["id"]: [(q["source"], q["pages"], q["preuve"])] for q in QUEST
 
 
 def rang(question, preuves):
-    resultats = rechercher(question, k=K, profil=PROFIL)
+    resultats = rechercher(question, k=K, profil=PROFIL, reclasser=False)
     for i, r in enumerate(resultats, start=1):
         for source, pages, motif in preuves:
             if r.get("source") == source and r.get("page") in pages and re.search(motif, r["texte"]):

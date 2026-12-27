@@ -67,12 +67,23 @@ def lire_texte_image(chemin_image):
 
 @lru_cache
 def clip():
-    """CLIP ViT-B-32 : texte et images projetés dans le même espace (512 dimensions)."""
+    """CLIP ViT-B-32 : texte et images projetés dans le même espace (512 dimensions).
+    8 Go : le reranker est libéré avant (CLIP et le reranker ne sont jamais en mémoire ensemble)."""
     import open_clip
+    from rag import reranker
+    reranker.liberer()
     modele, _, pretraitement = open_clip.create_model_and_transforms("ViT-B-32", pretrained="laion2b_s34b_b79k")
     tokenizer = open_clip.get_tokenizer("ViT-B-32")
     modele.eval()
     return modele, pretraitement, tokenizer
+
+
+def liberer_clip():
+    """Retirer CLIP de la mémoire (avant de charger le reranker)."""
+    if clip.cache_info().currsize:
+        clip.cache_clear()
+        import gc
+        gc.collect()
 
 
 @torch.no_grad()
@@ -119,8 +130,9 @@ def versions_modeles(*roles):
         ocr_version = f"rapidocr-onnxruntime {version('rapidocr-onnxruntime')}"
     except PackageNotFoundError:
         ocr_version = "rapidocr-onnxruntime"
+    from rag import reranker
     tous = {"redaction": ollama(config.LLM_TEXTE), "vision": ollama(config.LLM), "embeddings": ollama(config.EMBED),
-            "traduction": TRADUCTION_NOM, "ocr": ocr_version, "clip": CLIP_NOM}
+            "traduction": TRADUCTION_NOM, "ocr": ocr_version, "clip": CLIP_NOM, "reranker": reranker.version()}
     return {r: tous[r] for r in roles} if roles else tous
 
 

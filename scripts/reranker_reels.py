@@ -43,7 +43,8 @@ def preparer():
     lignes = []
     for q in questions:
         anglais = requete_anglaise(q["question"])
-        resultats = rechercher(anglais, k=N_CANDIDATS, autres=(q["question"],), profil="responsable")
+        resultats = rechercher(anglais, k=N_CANDIDATS, autres=(q["question"],), profil="responsable",
+                                reclasser=False)
         candidats = [{"rang": i, "element_id": r.get("element_id"), "source": r.get("source"), "page": r.get("page"),
                       "texte": passage_complet(r["texte"], r),
                       "pertinent": any(r.get("source") == s and r.get("page") in pages and re.search(motif, r["texte"])
@@ -94,7 +95,7 @@ def evaluer(chemin):
         if source:
             tokenizer = AutoTokenizer.from_pretrained(source[0], revision=source[1])
             modele = AutoModelForSequenceClassification.from_pretrained(source[0], revision=source[1]).eval()
-        ndcg, rr = [], []
+        ndcg, rr, rangs = [], [], {}
         for q in questions:
             pert = [c["pertinent"] for c in q["candidats"]]
             if source:
@@ -102,8 +103,9 @@ def evaluer(chemin):
                 pert = [p for _, p in sorted(zip(scores, pert), key=lambda x: -x[0])]
             ndcg.append(ndcg_a_5(pert, q["nombre_pertinents"]))
             rr.append(rr_a_10(pert))
+            rangs[q["id"]] = next((i for i, p in enumerate(pert, start=1) if p), None)
         resultats[nom] = {"questions": len(questions), "ndcg@5": round(sum(ndcg) / len(ndcg), 3),
-                          "mrr@10": round(sum(rr) / len(rr), 3)}
+                          "mrr@10": round(sum(rr) / len(rr), 3), "premier_pertinent": rangs}
         print(nom, resultats[nom], flush=True)
     resultats["absent_des_20"] = sum(not any(c["pertinent"] for c in q["candidats"]) for q in questions)
     (DOSSIER / "resultats.json").write_text(json.dumps(resultats, ensure_ascii=False, indent=1), encoding="utf-8")

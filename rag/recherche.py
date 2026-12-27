@@ -15,7 +15,7 @@ from functools import lru_cache
 
 from sqlalchemy import text
 
-from rag import config, modeles
+from rag import config, modeles, reranker
 from rag.acces import clause
 from rag.documents import libelle, nom_court, sans_contexte
 from rag.glossaire import enrichir
@@ -136,19 +136,26 @@ def fusion_rrf(*classements, k_rrf=RRF_K):
     return [{**elements[cle], "score": round(scores[cle], 4)} for cle in ordre]
 
 
-def rechercher(question, k=4, type_=None, source=None, autres=(), profil=None):
+def rechercher(question, k=4, type_=None, source=None, autres=(), profil=None, reclasser=True):
     """Les k éléments les plus pertinents (recherche hybride). type_ : 'texte', 'tableau' ou 'image'.
 
     autres : autres formulations de la même question (traduction anglaise, requête écrite par l'agent).
     Chaque formulation donne un classement vectoriel et un classement plein texte ; tous sont fusionnés
-    par RRF, si bien qu'un extrait bien classé par une seule formulation n'est pas perdu."""
+    par RRF, si bien qu'un extrait bien classé par une seule formulation n'est pas perdu.
+
+    Reranker (rag/reranker.py, réglage MAINTIDOC_RERANKER) : les 20 premiers candidats de la fusion, déjà filtrés
+    par les droits d'accès, sont reclassés avec la question de l'utilisateur (la première des « autres »
+    formulations, sinon la question). reclasser=False garde l'ordre hybride."""
     requetes = list(dict.fromkeys(r.strip() for r in (question, *autres) if r and r.strip()))
     profondeur = max(PROFONDEUR, k)
     classements = []
     for requete in map(enrichir, requetes):
         classements += [_vectorielle(requete, profondeur, type_, source, profil),
                         _plein_texte(requete, profondeur, type_, source, profil)]
-    return fusion_rrf(*classements)[:k]
+    resultats = fusion_rrf(*classements)
+    if reclasser and reranker.reglage() != "aucun":
+        resultats = reranker.reclasser(next((a for a in autres if a and a.strip()), question), resultats)
+    return resultats[:k]
 
 
 def similarite_max(requetes, source=None, k=3, profil=None):
