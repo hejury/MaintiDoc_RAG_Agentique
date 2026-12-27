@@ -28,8 +28,84 @@ SECRET_TEST = secrets.token_urlsafe(48)
 SECRET_APPROBATION_TEST = secrets.token_urlsafe(48)      # partagé par l'API et le serveur MCP de test
 
 
+# ---------- Sans Ollama (intégration continue) ----------
+# MAINTIDOC_ENREGISTRER_EMBEDDINGS=fichier (en local, Ollama lancé) : les vecteurs des requêtes calculés pendant
+# les tests sont écrits dans ce fichier (tests/donnees/embeddings_ci.json.gz) ; ce sont ceux de nomic-embed-text.
+# MAINTIDOC_EMBEDDINGS_CI=fichier (CI) : ces vecteurs sont relus ; tout autre appel à Ollama (vecteur non
+# enregistré, modèle de rédaction ou de vision) ignore le test avec sa raison, au lieu d'échouer.
+EMBEDDINGS_CI = os.getenv("MAINTIDOC_EMBEDDINGS_CI")
+ENREGISTRER_EMBEDDINGS = os.getenv("MAINTIDOC_ENREGISTRER_EMBEDDINGS")
+
+
+def _sans_ollama(nom):
+    def ignorer(*args, **kwargs):
+        pytest.skip(f"Ollama absent en CI : ce test appelle {nom}")
+    return ignorer
+
+
+@pytest.fixture(scope="session", autouse=True)
+def embeddings_enregistres():
+    import base64
+    import gzip
+    import json
+    import numpy as np
+    from rag import modeles
+    with pytest.MonkeyPatch.context() as mp:
+        if EMBEDDINGS_CI:
+            with gzip.open(RACINE / EMBEDDINGS_CI, "rt", encoding="utf-8") as f:
+                vecteurs = json.load(f)
+
+            def embedding_requete(texte):
+                if texte not in vecteurs:
+                    pytest.skip(f"Ollama absent en CI : vecteur non enregistré pour « {texte[:50]} »")
+                return np.frombuffer(base64.b64decode(vecteurs[texte]), dtype=np.float32).astype(float).tolist()
+            mp.setattr(modeles, "embedding_requete", embedding_requete)
+            # les modèles se créent sans réseau ; seul un appel effectif à Ollama ignore le test
+            from langchain_ollama import ChatOllama
+            from llama_index.embeddings.ollama import OllamaEmbedding
+            for nom in ("_generate", "_agenerate", "_stream", "_astream"):
+                mp.setattr(ChatOllama, nom, _sans_ollama(f"le modèle Ollama ({nom})"))
+            for nom in ("_get_query_embedding", "_get_text_embedding", "_get_text_embeddings",
+                        "_aget_query_embedding", "_aget_text_embedding", "_aget_text_embeddings"):
+                mp.setattr(OllamaEmbedding, nom, _sans_ollama(f"les embeddings Ollama ({nom})"))
+            yield
+            return
+        if ENREGISTRER_EMBEDDINGS:
+            enregistres, original = {}, modeles.embedding_requete
+
+            def embedding_requete(texte):
+                vecteur = original(texte)
+                enregistres[texte] = base64.b64encode(np.asarray(vecteur, dtype=np.float32).tobytes()).decode()
+                return vecteur
+            mp.setattr(modeles, "embedding_requete", embedding_requete)
+            yield
+            with gzip.open(RACINE / ENREGISTRER_EMBEDDINGS, "wt", encoding="utf-8", compresslevel=9) as f:
+                json.dump(dict(sorted(enregistres.items())), f, ensure_ascii=False, separators=(",", ":"))
+            return
+        yield
+
+
 def pytest_configure(config):
     config.addinivalue_line("markers", "modele: appelle le vrai modèle de rédaction (lent)")
+    config.addinivalue_line("markers", "manuels_reels: lit les manuels ABB et Pentair (absents en CI)")
+
+
+_MANUELS_REELS = {}
+
+
+def pytest_runtest_setup(item):
+    """Manuels ABB et Pentair non indexés (CI : ils ne sont jamais publiés) : test ignoré, raison affichée."""
+    if item.get_closest_marker("manuels_reels") is None:
+        return
+    if "indexes" not in _MANUELS_REELS:
+        from sqlalchemy import text
+        from rag import config as cfg
+        from rag.indexation import _moteur
+        with _moteur().connect() as c:
+            _MANUELS_REELS["indexes"] = bool(c.execute(text(
+                f"SELECT 1 FROM data_{cfg.TABLE_CHUNKS} WHERE metadata_->>'source' ~ '^(MN4|f00637)' LIMIT 1")).first())
+    if not _MANUELS_REELS["indexes"]:
+        pytest.skip("Manuels ABB et Pentair absents (non publiés, absents en CI) : ce test les lit")
 
 
 @pytest.fixture(scope="session", autouse=True)

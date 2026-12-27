@@ -1,0 +1,98 @@
+# Intégration continue : à chaque push et pull request.
+# - recherche de secrets (gitleaks, tout l'historique) ;
+# - tests rapides (-m "not modele") avec PostgreSQL + pgvector, sans Ollama ni manuels ABB et Pentair :
+#   index des seuls documents publiés (tests/donnees/index_ci.sql.gz) et vecteurs des questions de test
+#   enregistrés (tests/donnees/embeddings_ci.json.gz) ; un test qui a besoin d'Ollama ou d'un manuel réel est
+#   ignoré avec sa raison affichée (-rs) ;
+# - construction de l'image Docker.
+# Aucun secret du dépôt : mots de passe et secrets de test sont générés pendant l'exécution.
+name: tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (historique complet)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 \
+            git /repo --redact --verbose --exit-code 1
+
+  tests:
+    name: Tests rapides
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PG_HOST: 127.0.0.1
+      PG_PORT: "5434"
+      PG_USER: rag
+      PG_DB: ragdb
+      OLLAMA_URL: http://127.0.0.1:9                  # aucun Ollama en CI
+      MAINTIDOC_EMBEDDINGS_CI: tests/donnees/embeddings_ci.json.gz
+      MAINTIDOC_PRECHAUFFER: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Secrets de test générés pour cette exécution
+        run: |
+          for nom in PG_PASSWORD MAINTIDOC_JWT_SECRET MAINTIDOC_APPROVAL_SECRET MAINTIDOC_BOT_SECRET; do
+            valeur=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+            echo "::add-mask::$valeur"
+            echo "$nom=$valeur" >> "$GITHUB_ENV"
+          done
+
+      - name: PostgreSQL avec pgvector
+        run: |
+          docker run -d --name pgvector -p 127.0.0.1:5434:5432 \
+            -e POSTGRES_USER="$PG_USER" -e POSTGRES_PASSWORD="$PG_PASSWORD" -e POSTGRES_DB="$PG_DB" \
+            pgvector/pgvector:pg16
+          for i in $(seq 1 60); do
+            docker exec pgvector pg_isready -U "$PG_USER" -d "$PG_DB" && break
+            sleep 2
+          done
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Installation (uv, torch CPU)
+        run: uv sync --frozen
+
+      - name: Index des documents publiés et données fictives de maintenance
+        run: |
+          gunzip -c tests/donnees/index_ci.sql.gz \
+            | docker exec -i pgvector psql -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1 -q -o /dev/null
+          uv run python scripts/index_ci.py --chemins
+          uv run python -m mcp_maintenance.donnees
+
+      - name: Navigateur des tests d'interface (Playwright)
+        run: uv run playwright install --with-deps chromium
+
+      - name: Tests rapides
+        run: uv run pytest -m "not modele" -q -rs -p no:cacheprovider
+
+  image:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construction
+        run: docker build -t maintidoc:ci .
+      - name: Taille
+        run: docker image ls maintidoc:ci --format "{{.Repository}}:{{.Tag}} {{.Size}}"
+      - name: Aucun secret ni manuel dans l'image
+        run: |
+          docker run --rm --entrypoint sh maintidoc:ci -c \
+            'test ! -e /app/.env && test ! -e /app/data/pdf && ! find / -xdev -name "*.pdf" -path "/app/*" | grep -q .'

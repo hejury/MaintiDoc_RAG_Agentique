@@ -30,6 +30,7 @@ def extraits(element_ids):
     return [lignes[e] for e in element_ids]
 
 
+@pytest.mark.manuels_reels
 def test_cas_reel_tableau_et_page_recopies():
     """Le modèle recopie la Table 2-1 de MN414 puis la page autour : il ne reste rien d'utile, la réponse devient
     la ligne 210TY du tableau, écrite par le code, avec sa source."""
@@ -46,6 +47,7 @@ def test_cas_reel_tableau_et_page_recopies():
     assert "Extrait du manuel" in page and "<td>210TY</td>" in page and "Lubrication" not in page
 
 
+@pytest.mark.manuels_reels
 @pytest.mark.parametrize("cas", DONNEES["procedures"], ids=lambda c: c["question"][:30])
 def test_procedures_reelles_non_coupees(cas):
     sources = extraits(cas["extraits"])
@@ -76,6 +78,7 @@ def test_separateur_de_page():
     assert sans_recopie(tableau, [source])[0] == tableau
 
 
+@pytest.mark.manuels_reels
 def test_page_recopiee_sans_tableau_donne_l_extrait():
     sources = extraits([DONNEES["recopie"]["extraits"][0]])               # passage en texte de MN414, p. 11
     lignes = [l for l in sources[0]["texte"].split("\n") if len(l) > 30][:4]
@@ -83,6 +86,7 @@ def test_page_recopiee_sans_tableau_donne_l_extrait():
     assert direct and reponse.startswith("Extrait du manuel [MN414, p. 11]")
 
 
+@pytest.mark.manuels_reels
 def test_deux_lignes_recopiees_restent():
     """Moins de 3 lignes recopiées : une citation courte du manuel reste dans la réponse."""
     sources = extraits([DONNEES["recopie"]["extraits"][0]])

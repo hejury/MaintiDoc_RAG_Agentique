@@ -74,6 +74,7 @@ def test_contexte_en_tete_du_texte_indexe_mais_pas_du_texte_rendu():
 
 
 # ---------- Profils et liste des documents ----------
+@pytest.mark.manuels_reels
 def test_liste_des_documents_par_profil():
     tous = manuels_indexes(RESPONSABLE)
     assert len(tous) == len(documents()) and SANS_GROUPE in tous
@@ -125,6 +126,7 @@ def test_clause_dans_les_requetes_sql():
     assert "allowed_groups" in condition and parametres == {"acces_groupes": ["pompes"]}
 
 
+@pytest.mark.manuels_reels
 def test_similarite_vocabulaire_et_termes_par_profil():
     assert recherche.similarite_max([REQUETE_COMMUNE], profil=POMPES) > 0.5
     # « Velmora » (fabricant fictif) n'existe que dans les manuels de moteurs
@@ -146,6 +148,7 @@ def test_figures_et_ocr_par_profil():
         assert set(textes_ocr(profil)) <= chemins
 
 
+@pytest.mark.manuels_reels
 def test_message_moteur_ou_pompe_ne_nomme_que_les_documents_visibles():
     """Le responsable voit des moteurs et une pompe : on lui demande l'équipement. Le technicien moteurs reçoit
     la question avec ses seuls manuels ; le technicien pompes n'a qu'un manuel qui en parle (f00637) : pas de
