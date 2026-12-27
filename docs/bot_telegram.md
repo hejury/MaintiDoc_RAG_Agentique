@@ -222,6 +222,13 @@ Corrections (mêmes réponses dans Streamlit et Telegram, le bot affichant le bl
   tableau collé à la fin d'une réponse (« 10 bar. Table 2-1 Technical Data ») est retiré.
 - **Modèles préchargés** au démarrage de l'API, gardés 30 min en mémoire, vecteurs de requête réutilisés.
 
+**Photo d'un appareil réel** (photo personnelle, non publiée) : un climatiseur mural, absent des manuels. Le
+composant a été bien reconnu et l'équipement signalé comme non identifié, mais le modèle de vision a annoncé un
+voyant bleu allumé alors qu'aucun voyant allumé n'était visible (seulement des autocollants bleus et un spot au
+plafond). Correction : quand l'équipement n'est pas identifié, les voyants vus par le modèle sont présentés « à
+vérifier (non confirmés) » et aucune conclusion n'en est tirée ; seule une couleur écrite par l'utilisateur est
+utilisée (`test_equipement_non_identifie_voyants_a_verifier`).
+
 Banc de 42 questions (`scripts/banc_temps.py`, mêmes questions qu'aux étapes précédentes, un seul passage) :
 
 | | Avant | Après |

@@ -743,6 +743,10 @@ l'API et gardés en mémoire. Les deux questions répondent en 0,3 s et 0,1 s. B
 dépassements restants sont des réponses rédigées par le modèle (jusqu'à 113 s) ; réduire le contexte ou la sortie n'a
 pas été essayé.
 
+Photo d'un climatiseur mural (appareil réel, hors corpus) : composant reconnu, mais un voyant bleu annoncé allumé
+alors qu'aucun ne l'était (autocollants bleus, spot au plafond). Quand l'équipement n'est pas identifié, les voyants
+vus par le modèle sont désormais « à vérifier » et n'entraînent aucune conclusion.
+
 ## 14. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
