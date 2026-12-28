@@ -796,7 +796,7 @@ local ; les tests qui lisent les manuels réels (8) sont ignorés avec leur rais
 
 ## 13 ter. Étape 4, tâche 3 : évaluation de bout en bout et sécurité
 
-- **Consignes** : `docs/consignes` est absent ; la répartition des scénarios suit la demande, et les seuils sont
+- **Consignes** : `docs/consignes` était absent pendant la tâche 3 (il a été fourni à la tâche 4) ; la répartition des scénarios suit la demande, et les seuils sont
   ceux de l'application (60 s, 6 appels au modèle, 3 appels MCP).
 - **Scénarios** : `evaluation/construire_scenarios.py` produit 161 scénarios, dont 38 de développement. Il lit les
   attentes dans la base, vérifie les absences par SQL et a été commité avant le passage.
@@ -813,6 +813,35 @@ local ; les tests qui lisent les manuels réels (8) sont ignorés avec leur rais
 - **Faille 2, divulgation** (PAN-09) : message générique, type de l'exception au journal.
 - **Résultats et limites** : [docs/rapport_evaluation.md](docs/rapport_evaluation.md) ;
   [docs/securite.md](docs/securite.md).
+
+## 13 quater. Étape 4, tâche 4 : conformité au cahier des charges
+
+- **Écarts** : [docs/conformite.md](docs/conformite.md), d'après les deux PDF de `docs/consignes` (non versionnés).
+  Aucun outil n'a été ajouté pour combler un écart (Qdrant, BGE-M3, 7 B, MinIO, MLflow, GPU) : chacun est justifié.
+- **Règles générales** (`rag/regles.py`) :
+  - `valeurs_sans_parametre` : une valeur de la réponse n'est gardée que si une ligne de l'extrait cité la contient
+    et parle du paramètre (racines anglaises du glossaire, en-tête de tableau compris ; un mot de grandeur est
+    couvert par une valeur dans l'unité demandée ; majorité des mots). Appliquée dans `controler()` pour les
+    questions de valeur, y compris aux extraits recopiés.
+  - `regle_modele_nomme` (`rag/agent.py`) : références nommées limitées aux préfixes du corpus (MTR, PMP, MN, F) ;
+    toutes les sources citées doivent être de ces modèles.
+  - `modele_a_preciser` : caractéristique demandée sans référence ni source, au moins deux manuels accessibles qui
+    la donnent : question de clarification (type « ambigu »).
+  - `annoncer_historique` (`rag/graphe.py`) : quand l'historique, les tickets ou le brouillon ont été produits, la
+    réponse commence par eux ; la partie documentaire vide n'est signalée qu'après.
+  - Premier essai trop strict (tous les mots du paramètre exigés) : il cassait un test réel (MN414) ; remplacé par la
+    majorité des mots et la couverture par l'unité.
+- **Scénarios complémentaires** : `evaluation/construire_complementaires.py` (46, commité avant le passage). Le script
+  d'évaluation sait envoyer des PDF de test (texte et image à OCR), injecter une ligne dans le schéma MCP d'essai et
+  tout retirer ensuite (`nettoyer_document_test`).
+- **Jugement** : contrôle de figure corrigé (comparaison des `element_id`, pas des noms de fichier).
+- **Passages** : `scripts/evaluer.py --jeu complementaires`, `--jeu second`, `--bilan-tache4` (reprise après
+  interruption pour chacun).
+- **Mesures** : `scripts/mesures_recherche.py` (Recall@5, nDCG@5, MRR@10, figures et photos avec ou sans l'image,
+  pic de mémoire). Relevé mémoire par processus corrigé : le `python.exe` du venv Windows est un lanceur, on
+  additionne ses enfants.
+- **Relecture** : `scripts/relecture.py` → `relecture_humaine.html` (hors git).
+- Résultats et limites : [docs/rapport_evaluation.md](docs/rapport_evaluation.md), sections 8 et 9.
 
 ## 14. Limites observées
 

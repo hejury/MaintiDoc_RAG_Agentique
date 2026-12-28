@@ -42,8 +42,8 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L4.1 | Bot Telegram ou Discord opérationnel | `bot_telegram/`, `tests/test_bot_telegram.py`, [docs/bot_telegram.md](docs/bot_telegram.md) | terminé (bot Telegram) : voir [Bot Telegram](#bot-telegram) ; essai réel sur téléphone réussi |
 | L4.2 | Backend intégré avec gestion des identités | `api/liaisons.py`, routes `/telegram/…`, `/bot/…` (`api/main.py`), `app.py` | réalisé : liaison par code à usage unique, droits vérifiés par l'API à chaque demande |
 | L4.3 | Docker Compose et guide d'installation | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, [docs/installation.md](docs/installation.md) | terminé : voir [Docker Compose et intégration continue](#docker-compose-et-intégration-continue) |
-| L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `evaluation/scenarios.json`, `scripts/evaluer.py`, [docs/securite.md](docs/securite.md) | terminé : intégration continue, 161 scénarios de bout en bout dont 32 de sécurité ; 2 failles trouvées et corrigées avec un test |
-| L4.5 | Rapport d'évaluation et de performances | [docs/rapport_evaluation.md](docs/rapport_evaluation.md), `evaluation/resultats.json` | terminé : 147 / 7 / 7 sur 161, médiane 12,2 s, 20 % au-delà de 60 s |
+| L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `evaluation/scenarios.json`, `evaluation/scenarios_complementaires.json`, `scripts/evaluer.py`, [docs/securite.md](docs/securite.md) | terminé : intégration continue, 161 + 46 scénarios de bout en bout, dont 32 de sécurité et 12 injections (texte, OCR, MCP) ; 2 failles trouvées et corrigées avec un test |
+| L4.5 | Rapport d'évaluation et de performances | [docs/rapport_evaluation.md](docs/rapport_evaluation.md), `evaluation/resultats*.json`, `evaluation/mesures_recherche.json`, [docs/conformite.md](docs/conformite.md), [docs/fiche_limites.md](docs/fiche_limites.md) | terminé : 1er passage 147 / 7 / 7 sur 161 ; scénarios complémentaires 41 / 2 / 3 sur 46 ; Recall@5 1,00 ; p95 des demandes simples 55 s, objectif 30 s non atteint ; relecture humaine non faite |
 | L4.6 | Documentation utilisateur et technique | — | à faire |
 | L4.7 | Démonstration et soutenance finale | — | à faire |
 
@@ -867,6 +867,26 @@ menaces, protections et risques restants : [docs/securite.md](docs/securite.md).
   - des clarifications non posées (CLA-01, CLA-06) ;
   - une valeur de PMP303 attribuée à MTR203 (DRO-01) ;
   - « Je ne trouve pas… » en tête de 6 réponses d'historique ou de ticket pourtant justes.
+
+### Tâche 4 : conformité au cahier des charges
+
+- **Conformité** exigence par exigence, avec les choix différents justifiés (PGVector, `nomic-embed-text`, modèle de
+  2 B, pas de MinIO ni de MLflow, processeur sans GPU) : [docs/conformite.md](docs/conformite.md).
+- **Fiche de limites** (livrable 5) : [docs/fiche_limites.md](docs/fiche_limites.md).
+- **Quatre règles générales** (`rag/regles.py`, `tests/test_regles.py`) : valeur affichée seulement si l'extrait cité
+  la contient et parle du paramètre ; seules les sources du modèle nommé justifient la réponse ; modèle demandé quand
+  plusieurs manuels donnent la valeur ; historique ou ticket réussi annoncé d'abord.
+- **Trois passages**, présentés séparément dans le rapport :
+  - premier passage, avant correction : 147 / 7 / 7 sur 161 ;
+  - second passage des mêmes 161, **après des corrections inspirées du premier** (détection des régressions) :
+    153 / 6 / 2, refus à tort 14 → 10 sur 98, 2 régressions ;
+  - **46 scénarios complémentaires** (figures, sources contradictoires, injections dans le texte, l'OCR et le MCP,
+    15 questions sur les règles), attentes commitées avant le passage : **41 / 2 / 3 (89,1 %)**, résultat à retenir.
+- **Mesures de la section 10** (`scripts/mesures_recherche.py`) : Recall@5 1,00, nDCG@5 0,949, MRR@10 0,932 sur 60
+  questions ; photos 16/16 justes avec la photo contre 4/16 sans ; p95 des demandes simples 55,4 s (objectif 30 s
+  **non atteint**) ; temps GPU sans objet.
+- **Relecture humaine** : `uv run python scripts/relecture.py` produit `relecture_humaine.html` (hors git), 35 cas,
+  verdicts vides, export CSV.
 
 ## Docker Compose et intégration continue
 
