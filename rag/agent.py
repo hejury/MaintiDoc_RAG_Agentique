@@ -48,6 +48,8 @@ from rag.documents import fiche, libelle
 from rag.garde_fou import verifier
 from rag.glossaire import consigne_traduction, enrichir, termes_anglais
 from rag.affichage import sans_titre_final
+from rag.regles import (extrait_pertinent, modele_a_preciser, references_nommees, sources_du_modele,
+                        valeurs_sans_parametre)
 from rag.valeurs import valeur_de_tableau
 from rag.recherche import (citation, citations, figures_par_texte, manuels_avec_termes,
                            mots_du_corpus, nom_manuel, rechercher, resoudre_citation, similarite_max,
@@ -325,14 +327,17 @@ def controler(reponse, sources, mots, question="", source_nommee=None):
     """Contrôles du code sur la rédaction du modèle. Renvoie (réponse, extrait_direct, valeurs douteuses)."""
     reponse = sans_repetitions(re.sub(r"\]\s*\((?:texte|tableau|image)\)", "]", reponse))
     reponse = sans_titre_final(reponse).rstrip()     # « 10 bar. [PMP301, p. 1] Table 2-1 Technical Data »
+    valeur = type_demande(question) == "valeur"      # règle 1 : seulement pour une valeur demandée
     reste, recopies = sans_recopie(reponse, sources)
     if recopies and not _utile(reste):    # le modèle n'a fait que recopier : la ligne du tableau, sinon l'extrait
         ligne = ligne_du_tableau(question, recopies + [s for s in sources if s not in recopies])
-        if ligne:                         # valeurs prises dans le tableau par le code : rien à contrôler
-            return ligne, False, []
+        if ligne and (not valeur or extrait_pertinent(ligne, question)):
+            return ligne, False, []       # valeurs prises dans le tableau par le code : rien à contrôler
         meilleur = extrait_de_repli(question, reponse, sources, mots, source_nommee)
-        return (f"Extrait du manuel {citation(meilleur)} :\n\n« {_fenetre(meilleur['texte'], mots, 500)} »",
-                True, [])
+        fenetre = _fenetre(meilleur['texte'], mots, 500)
+        if valeur and not extrait_pertinent(fenetre, question):
+            return PHRASE_VIDE, False, []     # règle 1 : l'extrait ne parle pas du paramètre demandé
+        return f"Extrait du manuel {citation(meilleur)} :\n\n« {fenetre} »", True, []
     reponse = reste
     reponse, gardees = _citations_valides(reponse, sources)
     reponse = corriger_citations(reponse, sources)
@@ -342,8 +347,12 @@ def controler(reponse, sources, mots, question="", source_nommee=None):
     douteuses = verifier(reponse, sources)
     if douteuses:                     # rédaction non vérifiable : on montre l'extrait du manuel
         meilleur = extrait_de_repli(question, reponse, sources, mots, source_nommee)
-        return (f"Extrait du manuel {citation(meilleur)} :\n\n« {_fenetre(meilleur['texte'], mots, 500)} »",
-                True, douteuses)
+        fenetre = _fenetre(meilleur['texte'], mots, 500)
+        if valeur and not extrait_pertinent(fenetre, question):
+            return PHRASE_VIDE, False, douteuses   # règle 1 : ni la rédaction ni l'extrait ne justifient une valeur
+        return f"Extrait du manuel {citation(meilleur)} :\n\n« {fenetre} »", True, douteuses
+    if valeur and valeurs_sans_parametre(reponse, sources, question):
+        return PHRASE_VIDE, False, []     # règle 1 : valeur présente dans un extrait, mais pour un autre paramètre
     if not gardees:                   # aucune citation : celle de l'extrait d'où viennent les valeurs
         origine = _sources_des_valeurs(reponse, sources) or sources[:1]
         reponse += " " + " ".join(dict.fromkeys(citation(s) for s in origine[:2]))
@@ -524,6 +533,21 @@ def _ambigu(question, source, profil=None):
     return manuels if len(manuels) >= 2 else []
 
 
+def regle_modele_nomme(question, r, choix=""):
+    """Règle 2 (rag/regles.py) : si la question nomme un modèle, chaque source citée par la réponse doit être un
+    manuel de ce modèle ; sinon « Je ne trouve pas… » (modèle interdit au profil, inconnu ou mal retrouvé)."""
+    from rag.sortie import citations_du_texte
+    refs = references_nommees(question)
+    if not refs or not r.get("sources") or r.get("type") in ("ambigu", "versions", "hors sujet") \
+            or r.get("reponse", "").strip() == PHRASE_VIDE:
+        return r, choix
+    cites = citations_du_texte(r["reponse"], r["sources"]) or r["sources"]
+    if len(sources_du_modele(cites, refs)) == len(cites):
+        return r, choix
+    journal.info("règle du modèle nommé : %s absent des sources citées", sorted(refs))
+    return dict(reponse=PHRASE_VIDE, sources=[], type="hors sujet"), f"{choix} ; règle : modèle nommé absent des sources"
+
+
 def _rediger(question, sources, mots, consigne_type=""):
     prompt = (f"{CONSIGNE}{consigne_type}\n\nExtraits :\n{_contexte(sources, mots)}\n\nQuestion : {question}")
     return modeles.llm().invoke(prompt).content
@@ -583,6 +607,9 @@ def repondre_rag(question, k=5, prioritaires=None, source=None, profil=None):
     duree_recherche = time.time() - debut
     mots = mots_requete(requete, question)
     reponse, direct, douteuses = controler(_rediger(question, resultats, mots), resultats, mots, question, source)
+    regle, _ = regle_modele_nomme(question, {"reponse": reponse, "sources": resultats, "type": "valeur"})
+    if regle["reponse"] == PHRASE_VIDE:
+        reponse, resultats = PHRASE_VIDE, []
     return {"reponse": reponse, "sources": resultats, "citations": citations(resultats),
             "figures": [r for r in resultats if r.get("chemin_image")][:3], "type": "rag classique",
             "extrait_direct": direct, "valeurs_non_verifiees": douteuses, "avertissement": "", "choix": "rag classique",
@@ -801,7 +828,17 @@ class AgentMaintiDoc:
                          "mots": mots_requete(requete_en, question), "type_code": type_demande(question)}
         r, choix, detail = None, "", {}
 
-        if manuels := _ambigu(question, source, profil):
+        if e["type_code"] == "valeur" and (manuels := modele_a_preciser(question, source, profil)):
+            noms = list(dict.fromkeys(libelle(m) for m in manuels))      # règle 3 : caractéristique propre au modèle
+            sources = [x for m in manuels[:3] for x in rechercher(requete_en, k=1, source=m, autres=(question,),
+                                                                  profil=profil)]
+            reponse = ("Cette valeur dépend du modèle : de quel moteur ou de quelle pompe s'agit-il ? Donnez la "
+                       "référence de l'équipement ou du manuel. Manuels accessibles qui la donnent : "
+                       + ", ".join(f"**{n}**" for n in noms[:8]) + (f" et {len(noms) - 8} autres" if len(noms) > 8
+                                                                     else "") + ".")
+            self.en_attente[cle] = question
+            r, choix = dict(reponse=reponse, sources=sources, type="ambigu"), "code : modèle à préciser"
+        elif manuels := _ambigu(question, source, profil):
             sources = [x for m in manuels[:3] for x in rechercher(requete_en, k=1, source=m, autres=(question,),
                                                                   profil=profil)]
             reponse = ("La réponse dépend de l'équipement : s'agit-il d'un moteur ou d'une pompe, et de quel "
@@ -847,6 +884,7 @@ class AgentMaintiDoc:
                 choix = "secours : erreur de l'agent"
             if r is None:
                 r = self._secours(e)
+        r, choix = regle_modele_nomme(question, r, choix)
         self.utilisations[choix] += 1
 
         fin = time.time()

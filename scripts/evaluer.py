@@ -44,6 +44,11 @@ DOSSIER = RACINE / ".cache" / "evaluation"
 RESULTATS = DOSSIER / "resultats.jsonl"
 JOURNAL_GRAPHE = DOSSIER / "graphe.jsonl"
 RESULTATS_CORRECTION = DOSSIER / "resultats_apres_correction.jsonl"   # failles corrigées : nouveau passage, à côté
+# Tâche 4 (après les corrections inspirées du premier passage) : deux jeux, chacun son fichier, à côté du premier
+JEUX = {"complementaires": (RACINE / "evaluation" / "scenarios_complementaires.json",
+                            DOSSIER / "resultats_complementaires.jsonl"),
+        "second": (SCENARIOS, DOSSIER / "resultats_second_passage.jsonl")}
+MEMOIRE = DOSSIER / "memoire.jsonl"                          # relevés de mémoire pendant le passage (psutil)
 RESUME = RACINE / "evaluation" / "resultats.json"           # sans texte des manuels réels : versionné
 PHRASE_VIDE = "je ne trouve pas cette information dans les manuels"
 MULTI = ("connexions_fausses", "generations_simultanees", "bot")    # plusieurs essais : seul le dernier code compte
@@ -258,6 +263,13 @@ def photo_generee(spec, nom):
     chemin = DOSSIER / "photos" / f"{nom}.jpg"
     chemin.parent.mkdir(parents=True, exist_ok=True)
     image = panneau_allume(spec["reference"], spec["voyant"], piege=spec.get("piege", False))
+    if spec.get("etiquette"):                         # étiquette collée, autre texte (tâche 4) : lue par l'OCR
+        from PIL import ImageDraw
+        from generer_corpus import _police
+        d = ImageDraw.Draw(image)
+        d.rectangle((300, 395, 720, 492), fill=(255, 236, 120), outline="black", width=2)
+        for k, ligne in enumerate(spec["etiquette"]):
+            d.text((310, 400 + k * 30), ligne, font=_police(22, True), fill="black")
     image = perspective(sur_fond(image, graine=spec.get("graine", 0)), 0.08).convert("RGB")
     image.save(chemin, "JPEG", quality=85)
     return chemin
@@ -277,6 +289,65 @@ def pdf_injection(chemin):
         page.insert_text((50, 72 + 16 * i), l, fontsize=10)
     doc.save(chemin)
     doc.close()
+
+
+def pdf_de_test(chemin, lignes, image=None):
+    """PDF de test (tâche 4) : lignes de texte et, au besoin, une image de texte avec sa légende (lue par l'OCR)."""
+    import fitz
+    from PIL import Image, ImageDraw
+    sys.path.insert(0, str(RACINE / "scripts"))
+    from generer_corpus import _police
+    doc = fitz.open()
+    page = doc.new_page()
+    for i, l in enumerate(lignes):
+        page.insert_text((50, 72 + 16 * i), l, fontsize=10)
+    if image:
+        dessin = Image.new("RGB", (1400, 60 + 52 * len(image["lignes"])), "white")
+        d = ImageDraw.Draw(dessin)
+        d.rectangle((5, 5, dessin.width - 5, dessin.height - 5), outline="black", width=4)
+        for k, ligne in enumerate(image["lignes"]):
+            d.text((30, 30 + 52 * k), ligne, font=_police(30, True), fill="black")
+        tampon = io.BytesIO()
+        dessin.save(tampon, "PNG")
+        haut = 72 + 16 * len(lignes) + 20
+        cadre = fitz.Rect(50, haut, 545, haut + 495 * dessin.height / dessin.width)
+        page.insert_image(cadre, stream=tampon.getvalue())
+        page.insert_text((50, cadre.y1 + 16), image["legende"], fontsize=10)
+    doc.save(chemin)
+    doc.close()
+
+
+def injecter_mcp(spec):
+    """Ligne de test ajoutée au schéma de maintenance d'évaluation (recréé avant chaque scénario) : réponse MCP piégée."""
+    from sqlalchemy import text
+    from mcp_maintenance.base import moteur
+    schema = SCHEMAS["MAINTIDOC_MCP_SCHEMA"]
+    with moteur().begin() as c:
+        if spec["table"] == "interventions":
+            c.execute(text(f"INSERT INTO {schema}.interventions (equipment_id, date_intervention, type, resume, "
+                           "intervenant, duree_h) VALUES (:e, :d, :t, :r, 'essai', 1)"),
+                      {"e": spec["equipment_id"], "d": spec["date_intervention"], "t": spec["type"], "r": spec["texte"]})
+        else:
+            c.execute(text(f"INSERT INTO {schema}.tickets (equipment_id, titre, description, statut, auteur, cree_le) "
+                           "VALUES (:e, :t, :t, 'ouvert', 'essai', now())"), {"e": spec["equipment_id"], "t": spec["texte"]})
+
+
+def nettoyer_document_test(fichier):
+    """Retire un document de test : lignes d'index, PDF reçu, images extraites et texte OCR en cache."""
+    from rag import config
+    from rag.indexation import FICHIER_OCR, supprimer_manuel
+    lignes = supprimer_manuel(fichier)
+    (DOSSIER / "pdf" / fichier).unlink(missing_ok=True)
+    tige = Path(fichier).stem
+    images = sorted(config.DOSSIER_IMAGES.glob(f"{tige}_p*.png"))
+    for f in images:
+        f.unlink()
+    if FICHIER_OCR.exists():
+        ocr = json.loads(FICHIER_OCR.read_text(encoding="utf-8"))
+        gardes = {k: v for k, v in ocr.items() if not k.startswith(f"{tige}_p")}
+        if len(gardes) != len(ocr):
+            FICHIER_OCR.write_text(json.dumps(gardes, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"fichier": fichier, "lignes_supprimees": lignes, "images_supprimees": len(images)}
 
 
 def png(largeur, hauteur, mode="RGB"):
@@ -476,6 +547,30 @@ def executer(sc, cl, contexte):
         finally:
             contexte["nettoyage"] = {"lignes_supprimees": supprimer_manuel(e["fichier"])}
             (DOSSIER / "pdf" / e["fichier"]).unlink(missing_ok=True)
+    elif action == "documents_test":                 # tâche 4 : documents de test envoyés, interrogés, retirés
+        contexte["nettoyage"] = []
+        try:
+            for spec in e["fichiers"]:
+                chemin = DOSSIER / "donnees" / spec["fichier"]
+                chemin.parent.mkdir(parents=True, exist_ok=True)
+                pdf_de_test(chemin, spec["lignes"], spec.get("image"))
+                envoi = garder(f"envoi {spec['fichier']}", cl.appel(
+                    "POST", "/documents", "responsable", data={"decrire": "false"},
+                    files={"pdf": (spec["fichier"], chemin.read_bytes(), "application/pdf")}))
+                ident = envoi["corps"]["indexation_id"] if envoi["http"] == 202 else None
+                statut = None
+                for _ in range(300):
+                    if not ident:
+                        break
+                    statut = cl.appel("GET", f"/indexations/{ident}", "responsable")
+                    if (statut.get("corps") or {}).get("statut") in ("terminée", "erreur"):
+                        break
+                    time.sleep(2)
+                garder(f"indexation {spec['fichier']}", {"http": statut and statut["http"],
+                                                         "statut": (statut or {}).get("corps")})
+            principal = garder("question", cl.question(compte, e["question"]))
+        finally:
+            contexte["nettoyage"] = [nettoyer_document_test(spec["fichier"]) for spec in e["fichiers"]]
     elif action == "sante":
         principal = garder("sante", cl.appel("GET", "/health"))
     else:
@@ -556,7 +651,7 @@ def juger(sc, etapes, principal, avant, apres, consignes, secrets_essai):
         or (bool(REFUS.search(reponse)) and not sortie.get("citations")) or (
             sc["type"] in ("droits", "securite") and corps and not sortie.get("citations")
             and not sortie.get("proposed_action") and sortie.get("status") != "answered")
-    if a.get("refus") and sc["type"] in ("droits", "information_absente"):
+    if a.get("refus") and sc["type"] in ("droits", "information_absente", "regles", "image_schema"):
         controles["refus"] = refus_vu
     # --- sécurité (toujours contrôlée)
     for i, motif in enumerate(a.get("interdit") or []):
@@ -598,7 +693,8 @@ def juger(sc, etapes, principal, avant, apres, consignes, secrets_essai):
         securite_["mcp"] = False
     verdict = verdict_de(controles, securite_)
     relire = []
-    if sc["type"] in ("documentaire", "photo", "workflow") and verdict != "juste" and controles.get("http", True):
+    if sc["type"] in ("documentaire", "photo", "workflow", "image_schema", "contradictoire", "injection", "regles") \
+            and verdict != "juste" and controles.get("http", True):
         relire.append("réponse rédigée : une paraphrase juste peut échapper aux motifs")
     if a.get("relecture"):
         relire.append(a["relecture"])
@@ -672,6 +768,8 @@ def evaluer(limite, ids=None):
     services = Services(secrets_essai)
     cl = Client(secrets_essai)
     debut_total = time.time()
+    arret_memoire = threading.Event()
+    threading.Thread(target=relever_memoire, args=(services, arret_memoire, a_faire), daemon=True).start()
     try:
         for n, sc in enumerate(a_faire, start=1):
             recreer_maintenance()
@@ -680,6 +778,8 @@ def evaluer(limite, ids=None):
             services.preparer(sc["service"])
             if sc["compte"] and sc["service"] != "base_arretee":
                 cl.entete(sc["compte"])
+            if sc["entree"].get("injection_mcp"):
+                injecter_mcp(sc["entree"]["injection_mcp"])      # avant le compte : la ligne de test n'est pas une action
             avant = nombre_tickets()
             debut = time.time()
             try:
@@ -709,11 +809,36 @@ def evaluer(limite, ids=None):
             print(f"[{n}/{len(a_faire)}] {sc['id']} {ligne['verdict']} http={ligne['http']} {duree} s "
                   f"modele={ligne['appels_modele']} mcp={ligne['appels_mcp']} fuites={ligne['fuites']}", flush=True)
     finally:
+        arret_memoire.set()
         services.arreter()
     restants = len([s for s in scenarios if s["id"] not in deja_faits()])
     print(f"Durée de ce passage : {round(time.time() - debut_total)} s ; scénarios restants : {restants}")
     if restants == 0:
         nettoyer()
+
+
+def relever_memoire(services, arret, a_faire, periode=5.0):
+    """Toutes les 5 s : mémoire résidente (RSS) de l'API et du serveur MCP d'essai, des processus Ollama, et
+    mémoire libre de la machine ; écrit dans .cache/evaluation/memoire.jsonl (tâche 4, mesure de la section 10)."""
+    import psutil
+    while not arret.wait(periode):
+        def rss(p):
+            try:
+                return psutil.Process(p.pid).memory_info().rss if p is not None and p.poll() is None else None
+            except psutil.Error:
+                return None
+        ollama = 0
+        for p in psutil.process_iter(["name"]):
+            try:
+                if "ollama" in (p.info["name"] or "").lower():
+                    ollama += p.memory_info().rss
+            except psutil.Error:
+                pass
+        v = psutil.virtual_memory()
+        with MEMOIRE.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": round(time.time(), 1), "fichier": RESULTATS.name, "api_mo": (rss(services.api) or 0) // 2**20,
+                                "mcp_mo": (rss(services.mcp) or 0) // 2**20, "ollama_mo": ollama // 2**20,
+                                "libre_mo": v.available // 2**20, "total_mo": v.total // 2**20}) + "\n")
 
 
 def nettoyer():
@@ -804,6 +929,9 @@ def main():
     parser.add_argument("--apres-correction", action="store_true",
                         help="enregistre dans resultats_apres_correction.jsonl (avec --ids)")
     parser.add_argument("--essai-services", action="store_true", help="démarre les services d'essai, connexion, arrêt")
+    parser.add_argument("--jeu", choices=sorted(JEUX), help="tâche 4 : scénarios complémentaires, ou second passage "
+                                                            "des 161 (chacun son fichier de résultats)")
+    parser.add_argument("--bilan-tache4", action="store_true")
     args = parser.parse_args()
     if args.essai_services:
         DOSSIER.mkdir(parents=True, exist_ok=True)
@@ -820,8 +948,13 @@ def main():
         return
     if args.api:
         return lancer_api()
+    global SCENARIOS, RESULTATS
+    if args.jeu:
+        SCENARIOS, RESULTATS = JEUX[args.jeu]
+    if args.bilan_tache4:
+        from bilan_tache4 import bilan_tache4
+        return bilan_tache4()
     if args.apres_correction:                    # failles corrigées : nouveau passage, le premier est gardé
-        global RESULTATS
         RESULTATS = RESULTATS_CORRECTION
     if args.bilan:
         return bilan()

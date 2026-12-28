@@ -463,6 +463,46 @@ def checkpointer_postgres(schema=None):
     return saver
 
 
+# ---------- Règle 4 : une demande d'historique ou de ticket ne commence pas par « Je ne trouve pas… » ----------
+MOTS_DE_DEMANDE = _mots("montre moi donne affiche liste voir quelles quels quel quelle ont deja ete faites faite fait "
+                        "derniere dernieres dernier derniers intervention interventions historique ticket tickets "
+                        "ouvert ouverts cree creer cree prepare preparer ouvre ouvrir redige etablis propose declare "
+                        "consulte consultez sont equipement")
+
+
+def annoncer_historique(r, final, brouillon):
+    """Si la partie « manuels » n'a rien trouvé alors que l'historique, les tickets ouverts ou le brouillon ont été
+    obtenus (ou leur échec expliqué), la réponse commence par ce qui a été fait ; « rien dans les manuels » n'est
+    ajouté que si la demande contenait vraiment une question sur les manuels (plus que « montre-moi », « crée »)."""
+    from rag.agent import PHRASE_VIDE
+    h, demande = final.get("historique") or {}, final.get("demande") or {}
+    if not h or (r.get("reponse") or "").strip() != PHRASE_VIDE:
+        return r
+    eq = h.get("equipment_id")
+    phrases = []
+    if h.get("statut") != "ok":
+        phrases.append(h.get("message") or "Historique indisponible.")
+    else:
+        if demande.get("veut_historique") and not demande.get("veut_ticket"):
+            phrases.append(f"Historique de {eq} : {len(h.get('interventions') or [])} dernières interventions, "
+                           "ci-dessous.")
+        if h.get("tickets_ouverts") is not None and not demande.get("veut_ticket"):
+            ouverts = h["tickets_ouverts"]
+            phrases.append(f"Tickets ouverts sur {eq} : " + (", ".join(t["ticket_id"] for t in ouverts) or "aucun") + ".")
+    if brouillon:
+        phrases.append(f"Brouillon de ticket préparé pour {eq} : vérifiez-le, puis approuvez-le ou refusez-le.")
+    elif final.get("note_ticket"):
+        phrases.append(final["note_ticket"])
+    reste = _mots(demande.get("question_documentaire") or "") - MOTS_DE_DEMANDE - _mots(eq or "")
+    if len(reste) >= 2:
+        phrases.append(f"Partie documentaire : aucun extrait des manuels ne répond à « "
+                       f"{demande['question_documentaire'].strip()} ».")
+    if not phrases:
+        return r
+    return {**r, "reponse": "\n\n".join(phrases), "type": "historique",
+            "choix": f"{r.get('choix', '')} ; historique annoncé (manuels sans résultat)".lstrip(" ;")}
+
+
 # ---------- Exécution ----------
 class Workflow:
     """Graphe compilé avec son état durable. Une demande = un fil (thread) « auteur::conversation::demande »."""
@@ -495,6 +535,7 @@ class Workflow:
         r = dict(final.get("resultat") or {})
         attente = bool(final.get("__interrupt__"))
         brouillon = final.get("brouillon") if attente else None
+        r = annoncer_historique(r, final, brouillon)
         r.update({"historique": final.get("historique"), "brouillon": brouillon, "note_ticket": final.get("note_ticket"),
                   "doublon": final.get("doublon"), "equipement": final.get("equipement"), "demande_id": demande_id,
                   "graphe": {"etapes": final.get("etapes", []), "appels_modele": appels_modele,

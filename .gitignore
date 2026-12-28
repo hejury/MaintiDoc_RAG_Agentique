@@ -13,3 +13,7 @@ data/images/f00637*
 
 # Consignes du projet (jamais commitées)
 docs/consignes/
+
+# Relecture humaine de l'évaluation : texte des manuels, verdicts de la personne (scripts/relecture.py)
+relecture_humaine.html
+relecture_humaine.csv
