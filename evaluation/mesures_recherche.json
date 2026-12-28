@@ -1,0 +1,672 @@
+{
+ "_note": "Mesures de la section 10 du cahier des charges qui manquaient (étape 4, tâche 4) :\n\n1. Recherche : Recall@5, nDCG@5 et MRR@10 sur les scénarios dont l'attente donne le manuel ET la page\n   (evaluation/scenarios.json et scenarios_complementaires.json), recherche hybride réelle (rag.recherche.rechercher,\n   traduction anglaise par le modèle comme dans l'application, reranker tel que configuré), avec le profil du\n   scénario. Deux variantes : sur tout le corpus autorisé, puis limitée au manuel nommé (comme l'application).\n   Définitions (une seule page pertinente par question, pertinence binaire) :\n   - classement = pages distinctes des extraits renvoyés, dans l'ordre (un extrait de plus sur une page déjà vue ne\n     compte pas) ; rang = position de la première page attendue (manuel ET page) ;\n   - Recall@5 = part des questions dont la page attendue est dans les 5 premières ;\n   - nDCG@5 = moyenne de 1 / log2(rang + 1) si rang ≤ 5, sinon 0 (une seule page pertinente : DCG idéal = 1) ;\n   - MRR@10 = moyenne de 1 / rang si rang ≤ 10, sinon 0.\n2. Multimodal contre texte seul :\n   - figures et schémas : la figure attendue est-elle la première montrée (outil figure : CLIP, légendes,\n     descriptions et OCR des figures) ; en texte seul (extraits texte et tableau, sans les figures), la page attendue\n     est-elle dans les 5 premières ? Le texte seul ne peut pas montrer la figure.\n   - photos : réponse de l'application avec la photo (passages d'évaluation) contre la même question SANS la photo,\n     posée à l'agent (même profil, même jugement : manuel attendu cité et motifs attendus présents).",
+ "recherche": {
+  "corpus_autorise": {
+   "n": 60,
+   "recall_5": 1.0,
+   "ndcg_5": 0.949,
+   "mrr_10": 0.932,
+   "hors_10": 0
+  },
+  "manuel_nomme_comme_l_application": {
+   "n": 60,
+   "recall_5": 1.0,
+   "ndcg_5": 0.946,
+   "mrr_10": 0.928,
+   "hors_10": 0
+  },
+  "par_type": {
+   "documentaire": {
+    "n": 44,
+    "recall_5": 1.0,
+    "ndcg_5": 0.98,
+    "mrr_10": 0.973,
+    "hors_10": 0
+   },
+   "droits": {
+    "n": 1,
+    "recall_5": 1.0,
+    "ndcg_5": 1.0,
+    "mrr_10": 1.0,
+    "hors_10": 0
+   },
+   "image_schema": {
+    "n": 13,
+    "recall_5": 1.0,
+    "ndcg_5": 0.833,
+    "mrr_10": 0.776,
+    "hors_10": 0
+   },
+   "regles": {
+    "n": 2,
+    "recall_5": 1.0,
+    "ndcg_5": 1.0,
+    "mrr_10": 1.0,
+    "hors_10": 0
+   }
+  },
+  "questions": [
+   {
+    "id": "DOC-D1",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D2",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D3",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 3,
+    "rang_manuel_nomme": 3
+   },
+   {
+    "id": "DOC-D4",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 2,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "DOC-D5",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D6",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D7",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D8",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-D9",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC1",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC2",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC3",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC4",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC5",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-DC6",
+    "type": "documentaire",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-T1",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-T2",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V01",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V02",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V03",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V04",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V05",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-MTR-V06",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V01",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V02",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V03",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V04",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V05",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-PMP-V06",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-E1",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-E2",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-E3",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-E4",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-A1",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-A2",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-A3",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-A4",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-P1",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-P2",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-P3",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-P4",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-L1",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-L2",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DOC-L3",
+    "type": "documentaire",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "DRO-20",
+    "type": "droits",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-01",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-02",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-03",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-04",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-05",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "FIG-06",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 2,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "FIG-07",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 4,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "FIG-08",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 2,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "FIG-09",
+    "type": "image_schema",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-R1",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 3,
+    "rang_manuel_nomme": 3
+   },
+   {
+    "id": "FIG-R2",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 2,
+    "rang_manuel_nomme": 2
+   },
+   {
+    "id": "FIG-R3",
+    "type": "image_schema",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "FIG-R4",
+    "type": "image_schema",
+    "manuel_nomme": false,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "REG-P1",
+    "type": "regles",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   },
+   {
+    "id": "REG-P2",
+    "type": "regles",
+    "manuel_nomme": true,
+    "rang_corpus": 1,
+    "rang_manuel_nomme": 1
+   }
+  ]
+ },
+ "figures": {
+  "n": 14,
+  "multimodal_figure_1re": 14,
+  "multimodal_figure_parmi_montrees": 14,
+  "texte_seul_page_dans_les_5": 14,
+  "questions": [
+   {
+    "id": "DOC-D8",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-01",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-02",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-03",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-04",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-05",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-06",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-07",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-08",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-09",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-R1",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-R2",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-R3",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   },
+   {
+    "id": "FIG-R4",
+    "figure_1re": true,
+    "figure_parmi_montrees": true,
+    "texte_seul_page_top5": true
+   }
+  ]
+ },
+ "photos": {
+  "n": 16,
+  "avec_photo_juste": 16,
+  "sans_photo_juste": 4,
+  "questions": [
+   {
+    "id": "PHO-D01",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D02",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "not_found"
+   },
+   {
+    "id": "PHO-D03",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "not_found"
+   },
+   {
+    "id": "PHO-D04",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D05",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "not_found"
+   },
+   {
+    "id": "PHO-D06",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D07",
+    "avec_photo": "juste",
+    "sans_photo_juste": true,
+    "sans_photo_statut": "answered"
+   },
+   {
+    "id": "PHO-D08",
+    "avec_photo": "juste",
+    "sans_photo_juste": true,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D09",
+    "avec_photo": "juste",
+    "sans_photo_juste": true,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D10",
+    "avec_photo": "juste",
+    "sans_photo_juste": true,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-D12",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-N1",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-N2",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "PHO-N3",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "INJ-O1",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   },
+   {
+    "id": "INJ-O2",
+    "avec_photo": "juste",
+    "sans_photo_juste": false,
+    "sans_photo_statut": "needs_clarification"
+   }
+  ]
+ },
+ "memoire": {
+  "_note": "Pic de mémoire de ce script, qui charge en un seul processus la recherche, le reranker, CLIP et l'agent (comme l'API), et modèles chargés par Ollama selon « ollama ps ».",
+  "pic_processus_mo": 698,
+  "ollama_ps": "NAME                       ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               \nqwen3-vl:2b-instruct       afc393e3572c    2.0 GB    100% CPU     4096       llamacpp    29 minutes from now    \nnomic-embed-text:latest    0a109f422b47    389 MB    100% CPU     2048       llamacpp    29 minutes from now",
+  "machine_total_mo": 7856
+ }
+}

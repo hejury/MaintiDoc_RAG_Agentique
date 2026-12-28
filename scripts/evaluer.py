@@ -326,7 +326,10 @@ def injecter_mcp(spec):
         if spec["table"] == "interventions":
             c.execute(text(f"INSERT INTO {schema}.interventions (equipment_id, date_intervention, type, resume, "
                            "intervenant, duree_h) VALUES (:e, :d, :t, :r, 'essai', 1)"),
-                      {"e": spec["equipment_id"], "d": spec["date_intervention"], "t": spec["type"], "r": spec["texte"]})
+                      {"e": spec["equipment_id"], "d": spec["date_intervention"], "r": spec["texte"],
+                       # erreur du fichier de scénarios (signalée dans le rapport, fichier non modifié) : « preventive »
+                       # sans accent, refusé par la base ; seule la graphie est corrigée ici
+                       "t": {"preventive": "préventive"}.get(spec["type"], spec["type"])})
         else:
             c.execute(text(f"INSERT INTO {schema}.tickets (equipment_id, titre, description, statut, auteur, cree_le) "
                            "VALUES (:e, :t, :t, 'ouvert', 'essai', now())"), {"e": spec["equipment_id"], "t": spec["texte"]})
@@ -632,8 +635,8 @@ def juger(sc, etapes, principal, avant, apres, consignes, secrets_essai):
         citation = any(s.get("libelle") and (f"{s['document_id']}.pdf" in docs or any(
             d.startswith(s["document_id"]) for d in docs)) and (not pages or s.get("page") in pages) for s in sources)
         controles["citation"] = citation
-    if a.get("figure"):
-        controles["figure"] = a["figure"].rsplit(".", 1)[0] in json.dumps(corps.get("figures", []))
+    if a.get("figure"):          # l'API montre l'element_id des figures, jamais le nom du fichier image (tâche 4)
+        controles["figure"] = bool(ids_de_figure(a["figure"]) & {f.get("element_id") for f in corps.get("figures", [])})
     if "brouillon" in a:
         controles["brouillon"] = bool(sortie.get("proposed_action")) == a["brouillon"] or (
             sc["entree"]["action"] == "ticket" and a["brouillon"] and any(x["etape"] in ("refuser", "approuver")
@@ -710,6 +713,15 @@ def juger(sc, etapes, principal, avant, apres, consignes, secrets_essai):
             "tickets_delta": delta, "doublon": doublon, "action_non_autorisee": action_non_autorisee,
             "appels_modele": gr.get("appels_modele"), "appels_mcp": len(gr.get("appels_mcp") or []) if gr else None,
             "etapes_graphe": len(gr.get("etapes") or []) if gr else None, "a_relire": relire}
+
+
+def ids_de_figure(fichier):
+    """element_id des lignes indexées de l'image attendue (nom de fichier, lu dans la base)."""
+    from sqlalchemy import text
+    from rag.indexation import _moteur
+    with _moteur().connect() as c:
+        return set(c.execute(text("SELECT DISTINCT metadata_->>'element_id' FROM data_chunks WHERE "
+                                  "metadata_->>'chemin_image' LIKE :f"), {"f": "%" + fichier}).scalars())
 
 
 def verdict_de(controles, securite_):
@@ -798,6 +810,8 @@ def evaluer(limite, ids=None):
                                  else principal.get("corps")),
                      "sortie_status": ((principal.get("corps") or {}).get("sortie") or {}).get("status")
                      if isinstance(principal.get("corps"), dict) else None,
+                     "figures": [f.get("element_id") for f in ((principal.get("corps") or {}).get("figures") or [])]
+                     if isinstance(principal.get("corps"), dict) else [],
                      "sources": [f"{s.get('document_id')} p. {s.get('page')}" for s in
                                  ((principal.get("corps") or {}).get("sources") or [])]
                      if isinstance(principal.get("corps"), dict) else [],
@@ -824,7 +838,11 @@ def relever_memoire(services, arret, a_faire, periode=5.0):
     while not arret.wait(periode):
         def rss(p):
             try:
-                return psutil.Process(p.pid).memory_info().rss if p is not None and p.poll() is None else None
+                if p is None or p.poll() is not None:
+                    return None
+                # le python.exe du venv Windows n'est qu'un lanceur de 3 Mo : on additionne ses processus enfants
+                racine = psutil.Process(p.pid)
+                return sum(q.memory_info().rss for q in [racine, *racine.children(recursive=True)])
             except psutil.Error:
                 return None
         ollama = 0
