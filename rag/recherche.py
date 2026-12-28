@@ -15,6 +15,7 @@ from functools import lru_cache
 
 from sqlalchemy import text
 
+from rag.injection import neutraliser
 from rag import config, modeles, reranker
 from rag.acces import clause
 from rag.documents import libelle, nom_court, sans_contexte
@@ -62,8 +63,9 @@ CLES_INTERNES = {"_node_content", "_node_type", "doc_id", "ref_doc_id"}       # 
 
 
 def _resultat(texte, meta):
-    """Ligne de la base → résultat : texte du manuel (sans la ligne de contexte) et métadonnées."""
-    return {"texte": sans_contexte(texte), **{c: v for c, v in (meta or {}).items() if c not in CLES_INTERNES}}
+    """Ligne de la base → résultat : texte du manuel (sans la ligne de contexte) et métadonnées. Une phrase qui
+    s'adresse à l'assistant (consigne cachée dans un document) est retirée : rag/injection.py."""
+    return {"texte": neutraliser(sans_contexte(texte)), **{c: v for c, v in (meta or {}).items() if c not in CLES_INTERNES}}
 
 
 def _vecteur_sql(vecteur):

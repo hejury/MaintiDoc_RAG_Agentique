@@ -30,6 +30,7 @@
 Les durées du choix de l'outil, de la recherche et de la rédaction sont mesurées séparément.
 """
 import json
+import logging
 import re
 import time
 from collections import Counter
@@ -40,7 +41,6 @@ from langchain.agents.middleware import ToolCallLimitMiddleware, before_model
 from langchain.messages import HumanMessage, RemoveMessage, ToolMessage
 from langchain.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
-
 
 from rag import modeles, prompts
 from rag.acces import clause, visible
@@ -53,6 +53,7 @@ from rag.recherche import (citation, citations, figures_par_texte, manuels_avec_
                            mots_du_corpus, nom_manuel, rechercher, resoudre_citation, similarite_max,
                            vocabulaire)
 
+journal = logging.getLogger(__name__)
 PHRASE_VIDE = "Je ne trouve pas cette information dans les manuels."
 AUCUN_MANUEL = "(aucun manuel)"         # filtre « source » d'un manuel interdit : aucune ligne ne correspond
 SANS_PROFIL = "Connectez-vous : sans profil, aucun document n'est accessible."
@@ -842,7 +843,8 @@ class AgentMaintiDoc:
             except ChoixIncoherent as erreur:
                 choix = f"secours : {erreur} incohérent avec « {e['type_code']} »"
             except Exception as erreur:                      # erreur du modèle ou d'un outil : secours
-                choix = f"secours : erreur de l'agent ({type(erreur).__name__})"
+                journal.warning("agent en échec : %s", type(erreur).__name__)   # le détail reste au journal
+                choix = "secours : erreur de l'agent"
             if r is None:
                 r = self._secours(e)
         self.utilisations[choix] += 1

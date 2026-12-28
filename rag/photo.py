@@ -28,6 +28,7 @@ directement, filtre d'accès dans la requête). Sans équipement nommé, le code
 import base64
 import io
 import json
+import logging
 import re
 import time
 
@@ -35,6 +36,8 @@ import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from rag import modeles, prompts
+
+journal = logging.getLogger(__name__)
 
 COTE_MIN = 320           # pixels : plus grand côté minimal (un recadrage serré sur les voyants reste lisible)
 PETIT_COTE_MIN = 120
@@ -684,7 +687,8 @@ def repondre_photo(chemin, question, profil, source=None, vision=None, clip=None
     try:
         r = repondre(analyse, profil, source=source, chemin=chemin, clip=clip)
     except Exception as erreur:
+        journal.error("analyse de photo en échec : %s", type(erreur).__name__)     # le détail reste au journal
         r = _resultat(analyse, "error", "L'analyse de la photo a échoué : réessayez ou décrivez le voyant.",
-                      incertitudes=[f"Erreur pendant l'analyse ({type(erreur).__name__})."])
+                      incertitudes=["Erreur interne pendant l'analyse (détail dans le journal du serveur)."])
     r["duree"] = round(time.time() - debut, 1)
     return r
