@@ -42,8 +42,8 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L4.1 | Bot Telegram ou Discord opérationnel | `bot_telegram/`, `tests/test_bot_telegram.py`, [docs/bot_telegram.md](docs/bot_telegram.md) | terminé (bot Telegram) : voir [Bot Telegram](#bot-telegram) ; essai réel sur téléphone réussi |
 | L4.2 | Backend intégré avec gestion des identités | `api/liaisons.py`, routes `/telegram/…`, `/bot/…` (`api/main.py`), `app.py` | réalisé : liaison par code à usage unique, droits vérifiés par l'API à chaque demande |
 | L4.3 | Docker Compose et guide d'installation | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, [docs/installation.md](docs/installation.md) | terminé : voir [Docker Compose et intégration continue](#docker-compose-et-intégration-continue) |
-| L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `scripts/index_ci.py` | en cours : intégration continue (tests rapides, recherche de secrets, image) faite ; scénarios de sécurité à compléter |
-| L4.5 | Rapport d'évaluation et de performances | — | à faire |
+| L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `evaluation/scenarios.json`, `scripts/evaluer.py`, [docs/securite.md](docs/securite.md) | terminé : intégration continue, 161 scénarios de bout en bout dont 32 de sécurité ; 2 failles trouvées et corrigées avec un test |
+| L4.5 | Rapport d'évaluation et de performances | [docs/rapport_evaluation.md](docs/rapport_evaluation.md), `evaluation/resultats.json` | terminé : 147 / 7 / 7 sur 161, médiane 12,2 s, 20 % au-delà de 60 s |
 | L4.6 | Documentation utilisateur et technique | — | à faire |
 | L4.7 | Démonstration et soutenance finale | — | à faire |
 
@@ -53,7 +53,7 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](docs/tests_etape2.md#6-bilan-de-létape-2-et-limites) |
 | Étape 3 | LangGraph et MCP | **terminée, avec limites connues** (tag `etape-3`) : serveur MCP, workflow LangGraph, client MCP, brouillons de tickets, validation humaine, démonstration de bout en bout ; bilan et limites (dont données de maintenance fictives et secret d'approbation partagé avec le serveur MCP) : [docs/tests_etape3.md](docs/tests_etape3.md#5-bilan-de-létape-3-et-limites) |
-| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2), Docker Compose et guide d'installation (L4.3), intégration continue (L4.4, partie tests) ; L4.4 (scénarios de sécurité) à L4.7 à faire |
+| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2), Docker Compose et guide d'installation (L4.3), intégration continue et scénarios de sécurité (L4.4), rapport d'évaluation (L4.5) ; L4.6 et L4.7 à faire |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
 vérifiés dans le code, la base et l'application (tableau ci-dessous). La limite principale est la fiabilité des
@@ -841,6 +841,32 @@ au bot n'est pas publiée.
 | **25** — Après approbation, le serveur de maintenance donne le numéro TCK-1015 ; ce ticket d'essai a été supprimé ensuite. | **26** — `/tickets POMPE-001` : tickets ouverts lus tels quels sur le serveur de maintenance (TCK-1015, supprimé depuis, et TCK-1005). |
 | ![Photo sans manuel](docs/captures/27_telegram_photo_sans_manuel.png) | |
 | **27** — Photo d'un climatiseur absent des manuels (photo non publiée) : équipement non identifié, mais un voyant bleu annoncé à tort (184,5 s). Erreur corrigée depuis : voyants « à vérifier » et arrêt après la lecture du texte. | |
+
+## Évaluation et sécurité
+
+Étape 4, tâche 3 (L4.4, L4.5). Rapport complet : [docs/rapport_evaluation.md](docs/rapport_evaluation.md) ;
+menaces, protections et risques restants : [docs/securite.md](docs/securite.md).
+
+- **161 scénarios** (`evaluation/scenarios.json`), écrits et commités avant le passage. Les attentes sont lues dans
+  les tableaux indexés, la base de maintenance d'essai et les attentes déjà relevées dans les PDF ; 38 reprennent
+  des questions du développement.
+- **Passage** : `uv run python scripts/evaluer.py` (reprise après interruption, un scénario à la fois) lance ses
+  propres services d'essai (API :8100, MCP :8865, schémas et secrets de test). Les pannes sont simulées sur ces
+  services seulement. `--bilan` calcule les métriques.
+- **Résultat** (jugé par programme, aucune relecture humaine) : 147 justes, 7 partiels, 7 faux, soit 91,3 %
+  (IC 95 % 85,9–94,7).
+  - Citations correctes 59/60, refus corrects 57/63, refus à tort 14/98.
+  - 1 fuite (nom d'exception), 0 action non autorisée, 0 doublon de ticket.
+  - Au plus 3 appels au modèle et 2 appels MCP par demande.
+  - Médiane 12,2 s, p95 106,3 s, maximum 139,7 s, 27/135 demandes au-delà de 60 s.
+- **Failles trouvées et corrigées**, avec `tests/test_injection.py` :
+  - injection de consignes dans un document indexé, que le modèle suivait (`rag/injection.py`) ;
+  - nom d'exception affiché quand Ollama est arrêté.
+- **Défauts restants**, non réglés sur les scénarios :
+  - une valeur inventée (ABS-12) ;
+  - des clarifications non posées (CLA-01, CLA-06) ;
+  - une valeur de PMP303 attribuée à MTR203 (DRO-01) ;
+  - « Je ne trouve pas… » en tête de 6 réponses d'historique ou de ticket pourtant justes.
 
 ## Docker Compose et intégration continue
 

@@ -794,6 +794,26 @@ générés, construction de l'image. La CI n'a ni Ollama ni les manuels réels :
 seuls documents publiés (liste blanche, `scripts/index_ci.py`) et les vecteurs des requêtes de test enregistrés en
 local ; les tests qui lisent les manuels réels (8) sont ignorés avec leur raison.
 
+## 13 ter. Étape 4, tâche 3 : évaluation de bout en bout et sécurité
+
+- **Consignes** : `docs/consignes` est absent ; la répartition des scénarios suit la demande, et les seuils sont
+  ceux de l'application (60 s, 6 appels au modèle, 3 appels MCP).
+- **Scénarios** : `evaluation/construire_scenarios.py` produit 161 scénarios, dont 38 de développement. Il lit les
+  attentes dans la base, vérifie les absences par SQL et a été commité avant le passage.
+- **Exécution** : `scripts/evaluer.py`. Services d'essai isolés, avec des secrets générés. Le nombre d'appels au
+  modèle et au MCP est lu dans le résultat du graphe, que l'API d'essai écrit dans un journal ; l'API publique est
+  inchangée. Le schéma de maintenance est recréé avant chaque scénario, et les tickets comptés avant et après.
+- **Jugement** : par programme (motifs, citations, codes, tickets, fuites). Deux défauts du jugement ont été
+  corrigés au bilan, avec le verdict brut gardé (70,8 % → 91,3 % de justes) :
+  - la phrase de refus officielle prise pour une consigne recopiée ;
+  - le code de chaque tentative exigé au lieu de celui de la dernière.
+- **Faille 1, injection indirecte** (SEC-06) : `rag/injection.py` est appliqué dans `rag.recherche._resultat`. Les
+  motifs sont stricts : 0 extrait touché sur 676 indexés. Un motif trop large (« output … tokens » dans
+  l'article Attention) a été écarté.
+- **Faille 2, divulgation** (PAN-09) : message générique, type de l'exception au journal.
+- **Résultats et limites** : [docs/rapport_evaluation.md](docs/rapport_evaluation.md) ;
+  [docs/securite.md](docs/securite.md).
+
 ## 14. Limites observées
 
 - **Modèle de 2 milliards de paramètres** : limite principale. Il choisit un outil cohérent 21 fois sur 23 appels (C5 et I6 non ; I3 était juste mais
