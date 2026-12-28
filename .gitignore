@@ -10,3 +10,6 @@ data/pdf/MN*.pdf
 data/pdf/f00637*.pdf
 data/images/MN*
 data/images/f00637*
+
+# Consignes du projet (jamais commitées)
+docs/consignes/

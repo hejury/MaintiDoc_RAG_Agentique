@@ -238,6 +238,22 @@ Banc de 42 questions (`scripts/banc_temps.py`, mêmes questions qu'aux étapes p
 | Médiane | 45,3 s | 28,8 s |
 | Réponses au-delà de 60 s | 15 / 42 (36 %) | 9 / 42 (21 %) |
 
+### Captures de l'essai réel
+
+Captures de la conversation réelle avec le bot (compte `tech.pompes`, 27 décembre 2026). La photo personnelle envoyée
+au bot n'est pas publiée.
+
+| | |
+|---|---|
+| ![Compte relié](captures/21_telegram_compte_relie.png) | ![Valeur de tableau](captures/22_telegram_valeur_tableau.png) |
+| **21** — `/start` sur un compte non relié, puis `/link` : le compte Telegram est relié à `tech.pompes`, avec l'avertissement sur les serveurs de Telegram. | **22** — Température maximale du fluide de PMP301 : 90 °C lu dans la Table 2-1, source et extrait contenant la valeur (phrase d'avant la tâche 2, encore en anglais). |
+| ![Accès interdit](captures/23_telegram_acces_interdit.png) | ![Brouillon](captures/24_telegram_brouillon.png) |
+| **23** — Le compte pompes demande le voyant rouge du moteur MTR205 : aucun manuel accessible, aucune donnée du manuel moteurs n'est montrée. | **24** — Brouillon de ticket pour POMPE-001 (voyant, manuel, dernière intervention, tickets ouverts) avec Approuver, Modifier, Refuser ; il devient TCK-1015, supprimé après l'essai. |
+| ![Ticket créé](captures/25_telegram_ticket_cree.png) | ![Tickets](captures/26_telegram_tickets.png) |
+| **25** — Après approbation, le serveur de maintenance donne le numéro TCK-1015 ; ce ticket d'essai a été supprimé ensuite. | **26** — `/tickets POMPE-001` : tickets ouverts lus tels quels sur le serveur de maintenance (TCK-1015, supprimé depuis, et TCK-1005). |
+| ![Photo sans manuel](captures/27_telegram_photo_sans_manuel.png) | |
+| **27** — Photo d'un climatiseur absent des manuels (photo non publiée) : équipement non identifié, mais un voyant bleu annoncé à tort (184,5 s). Erreur corrigée depuis : voyants « à vérifier » et arrêt après la lecture du texte. | |
+
 ## 10. Limites
 
 - **Messages chez Telegram** : questions, réponses, photos et brouillons passent par ses serveurs et y restent
