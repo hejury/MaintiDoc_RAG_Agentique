@@ -47,16 +47,17 @@ URL_API = "http://127.0.0.1:8000"
 COMPTES = {"tech.moteurs": "MAINTIDOC_MDP_MOTEURS", "tech.pompes": "MAINTIDOC_MDP_POMPES",
            "responsable": "MAINTIDOC_MDP_RESPONSABLE"}
 ATTENTE_REPONSE = 10 * 60 * 1000          # 10 minutes, en millisecondes
-QUESTION_MAINTENANCE = "Quelle quantité d'huile faut-il pour un moteur submersible de carcasse 210TY ?"
-QUESTION_PANNE = "Le moteur ne démarre pas, que dois-je vérifier ?"
-QUESTION_FIGURE = "Montre-moi le schéma de la fondation de la pompe."
+# Captures faites sur les manuels fictifs seulement : aucune page ni figure des manuels ABB et Pentair publiée.
+QUESTION_MAINTENANCE = "Quelle est la puissance nominale du moteur MTR203 ?"
+QUESTION_PANNE = "Les roulements du moteur MTR210 font du bruit, que faire ?"
+QUESTION_FIGURE = "Je voudrais voir le schéma d'installation de la pompe PMP309."
 QUESTION_PROFILS = "Quel est l'intervalle de regraissage du moteur MTR207 ?"
 QUESTION_WORKFLOW = ("Que signifie le voyant orange clignotant de POMPE-001 ? Consulte les dernières interventions "
                      "et prépare un ticket.")
 URL_MCP = f"http://127.0.0.1:{os.getenv('MAINTIDOC_MCP_PORT', '8765')}/mcp"
 QUESTION_VOYANT = "Le voyant orange clignote sur la PMP310, qu'est-ce que ça veut dire ?"
 PDF_CHARGE = RACINE / "data" / "pdf" / "attention_is_all_you_need.pdf"
-FIGURE_SOURCE = RACINE / "data" / "images" / "MN408_p12_fig1.png"
+FIGURE_SOURCE = RACINE / "data" / "images" / "MTR204_v1_p2_img1.png"   # figure d'un manuel fictif
 PHOTO = RACINE / ".cache" / "photos_test" / "photo_capture.png"   # figure recadrée, non versionnée
 PHOTOS_SIMULEES = RACINE / "tests" / "photos"                       # photos simulées (scripts/photos_test.py)
 
