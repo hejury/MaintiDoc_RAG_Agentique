@@ -80,7 +80,7 @@ Puis l'une des deux façons :
 
 - **Restaurer** la base remise séparément : `docker exec -i rag-pgvector psql -U rag -d ragdb < ragdb_manuels.sql`
 - **Indexer** : les 27 manuels fictifs et l'article *Attention* sont dans `data/pdf/` ; les 4 manuels réels (ABB
-  Baldor et Pentair, non versionnés) se téléchargent depuis les liens du [README](../README.md#manuels-utilisés) et
+  Baldor et Pentair, non versionnés) se téléchargent depuis les liens du [détails techniques](details_techniques.md#manuels-utilisés) et
   se placent dans `data/pdf/`. Ensuite : `uv run python indexer_tout.py` (environ une heure sur CPU).
 
 Données fictives de maintenance (historique, tickets) pour le serveur MCP, une fois :
