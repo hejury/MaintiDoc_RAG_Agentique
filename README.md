@@ -13,6 +13,9 @@ consulter l'historique d'un équipement et préparer un ticket, créé seulement
 
 Tout tourne en local, sur un PC de 8 Go sans carte graphique.
 
+Pour les techniciens : **[guide utilisateur](docs/guide_utilisateur.md)**. Pour la soutenance :
+**[déroulé de la démonstration](docs/demonstration.md)**.
+
 ## 2. Captures
 
 Toutes les captures montrent des manuels fictifs, créés pour le projet. Les autres captures sont dans
@@ -83,7 +86,15 @@ uv run streamlit run app.py --server.port 8502        # interface : http://127.0
 ```
 
 Comptes de démonstration : `tech.moteurs`, `tech.pompes`, `responsable`, avec les mots de passe du `.env`.
-Tests rapides : `uv run pytest -m "not modele"`.
+Tests rapides : `uv run pytest -m "not modele"`. Contrôle avant démonstration : `uv run python scripts/verifier_demo.py`.
+
+Suivi des résultats dans MLflow (local, hors de l'image Docker ; résultats importés après coup, sans recalcul) :
+
+```bash
+uv sync --group mlflow
+uv run --group mlflow python scripts/mlflow_resultats.py
+uv run --group mlflow mlflow ui --backend-store-uri sqlite:///.cache/mlflow/mlflow.db --port 5000
+```
 
 ## 5. Livrables
 
@@ -112,8 +123,8 @@ Tests rapides : `uv run pytest -m "not modele"`.
 | L4.3 | Docker Compose et guide d'installation | fait | [docker-compose.yml](docker-compose.yml), [docs/installation.md](docs/installation.md) |
 | L4.4 | Tests automatisés et scénarios de sécurité | fait | [.github/workflows/tests.yml](.github/workflows/tests.yml), [docs/securite.md](docs/securite.md) |
 | L4.5 | Rapport d'évaluation et de performances | fait | [docs/rapport_evaluation.md](docs/rapport_evaluation.md) |
-| L4.6 | Documentation utilisateur et technique | en cours | ce README, [NOTE_TECHNIQUE.md](NOTE_TECHNIQUE.md), [docs/details_techniques.md](docs/details_techniques.md) |
-| L4.7 | Démonstration et soutenance finale | à faire | — |
+| L4.6 | Documentation utilisateur et technique | terminé | [docs/guide_utilisateur.md](docs/guide_utilisateur.md), ce README, [NOTE_TECHNIQUE.md](NOTE_TECHNIQUE.md), [docs/details_techniques.md](docs/details_techniques.md) |
+| L4.7 | Démonstration et soutenance finale | démonstration préparée, soutenance à venir | [docs/demonstration.md](docs/demonstration.md), [scripts/verifier_demo.py](scripts/verifier_demo.py) |
 
 Écarts avec le cahier des charges, exigence par exigence : [docs/conformite.md](docs/conformite.md).
 

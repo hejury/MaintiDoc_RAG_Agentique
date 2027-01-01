@@ -334,6 +334,12 @@ question, réponse, attendu, extraits des pages citées et attendues, et trois b
 « faux » qui produisent un CSV. **Aucun verdict n'est rempli** : tous les résultats de ce rapport sont jugés par
 programme, et aucune relecture humaine n'a encore été faite.
 
+**État au 1er janvier 2027 : la relecture humaine n'est pas terminée.** Aucun CSV de relecture rempli n'est présent
+dans `relecture/` (dossier hors git, prévu pour le CSV téléchargé depuis `relecture_humaine.html`). Aucun verdict
+humain n'a été rempli à la place de la personne qui relit, et les chiffres de ce rapport, jugés par programme,
+restent inchangés. Quand le CSV des 35 cas sera complet, ses verdicts seront ajoutés ici, à côté de ceux du
+programme, sans modifier les chiffres ci-dessus.
+
 ## 9. Mesures de la section 10 du cahier des charges
 
 Script : [scripts/mesures_recherche.py](../scripts/mesures_recherche.py) ; résultats :

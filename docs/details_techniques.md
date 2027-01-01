@@ -77,8 +77,8 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | L4.3 | Docker Compose et guide d'installation | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, [docs/installation.md](installation.md) | terminé : voir [Docker Compose et intégration continue](#docker-compose-et-intégration-continue) |
 | L4.4 | Tests automatisés et scénarios de sécurité | `.github/workflows/tests.yml`, `tests/`, `evaluation/scenarios.json`, `evaluation/scenarios_complementaires.json`, `scripts/evaluer.py`, [docs/securite.md](securite.md) | terminé : intégration continue, 161 + 46 scénarios de bout en bout, dont 32 de sécurité et 12 injections (texte, OCR, MCP) ; 2 failles trouvées et corrigées avec un test |
 | L4.5 | Rapport d'évaluation et de performances | [docs/rapport_evaluation.md](rapport_evaluation.md), `evaluation/resultats*.json`, `evaluation/mesures_recherche.json`, [docs/conformite.md](conformite.md), [docs/fiche_limites.md](fiche_limites.md) | terminé : 1er passage 147 / 7 / 7 sur 161 ; scénarios complémentaires 41 / 2 / 3 sur 46 ; Recall@5 1,00 ; p95 des demandes simples 55 s, objectif 30 s non atteint ; relecture humaine non faite |
-| L4.6 | Documentation utilisateur et technique | [README](../README.md), [NOTE_TECHNIQUE.md](../NOTE_TECHNIQUE.md), ce fichier | en cours |
-| L4.7 | Démonstration et soutenance finale | — | à faire |
+| L4.6 | Documentation utilisateur et technique | [docs/guide_utilisateur.md](guide_utilisateur.md), [README](../README.md), [NOTE_TECHNIQUE.md](../NOTE_TECHNIQUE.md), ce fichier | terminé |
+| L4.7 | Démonstration et soutenance finale | [docs/demonstration.md](demonstration.md), `scripts/verifier_demo.py` | démonstration préparée, soutenance à venir |
 
 | Étape | Contenu | État |
 |---|---|---|
@@ -86,7 +86,7 @@ existante et cible, flux de données, choix techniques, risques, planning). Rapp
 | Étape 1 de la feuille de route | Corpus de 30 à 50 documents, droits d'accès, API FastAPI, tests d'accès | **terminée** : corpus (32 documents), métadonnées, droits d'accès, API FastAPI avec authentification (L1.4), tests |
 | Étape 2 | Photo, sorties structurées, adaptation d'un petit reranker multilingue (modèle de vision inchangé) | **terminée, avec limites connues** (tag `etape-2`) : photo et réponses structurées, voyant ou code demandé par écrit, jeu de données, reranker entraîné sur Colab et intégré, rapport comparatif ; bilan et limites : [docs/tests_etape2.md](tests_etape2.md#6-bilan-de-létape-2-et-limites) |
 | Étape 3 | LangGraph et MCP | **terminée, avec limites connues** (tag `etape-3`) : serveur MCP, workflow LangGraph, client MCP, brouillons de tickets, validation humaine, démonstration de bout en bout ; bilan et limites (dont données de maintenance fictives et secret d'approbation partagé avec le serveur MCP) : [docs/tests_etape3.md](tests_etape3.md#5-bilan-de-létape-3-et-limites) |
-| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2), Docker Compose et guide d'installation (L4.3), intégration continue et scénarios de sécurité (L4.4), rapport d'évaluation (L4.5) ; L4.6 en cours, L4.7 à faire |
+| Étape 4 | Clients, sécurité, déploiement | **en cours** : bot Telegram relié à l'API avec gestion des identités (L4.1, L4.2), Docker Compose et guide d'installation (L4.3), intégration continue et scénarios de sécurité (L4.4), rapport d'évaluation (L4.5), guide utilisateur (L4.6 terminé), résultats importés après coup dans MLflow ; L4.7 : démonstration préparée, soutenance à venir |
 
 **Activité Classroom de la partie 1 : terminée, avec limites connues.** Les 6 points de l'énoncé sont réalisés et
 vérifiés dans le code, la base et l'application (tableau ci-dessous). La limite principale est la fiabilité des
@@ -904,7 +904,8 @@ menaces, protections et risques restants : [docs/securite.md](securite.md).
 ### Tâche 4 : conformité au cahier des charges
 
 - **Conformité** exigence par exigence, avec les choix différents justifiés (PGVector, `nomic-embed-text`, modèle de
-  2 B, pas de MinIO ni de MLflow, processeur sans GPU) : [docs/conformite.md](conformite.md).
+  2 B, pas de MinIO ni de MLflow, processeur sans GPU) : [docs/conformite.md](conformite.md). MLflow a été ajouté
+  ensuite (dernière tâche), pour des résultats importés après coup : `scripts/mlflow_resultats.py`.
 - **Fiche de limites** (livrable 5) : [docs/fiche_limites.md](fiche_limites.md).
 - **Quatre règles générales** (`rag/regles.py`, `tests/test_regles.py`) : valeur affichée seulement si l'extrait cité
   la contient et parle du paramètre ; seules les sources du modèle nommé justifient la réponse ; modèle demandé quand

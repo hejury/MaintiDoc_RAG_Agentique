@@ -818,6 +818,8 @@ local ; les tests qui lisent les manuels réels (8) sont ignorés avec leur rais
 
 - **Écarts** : [docs/conformite.md](docs/conformite.md), d'après les deux PDF de `docs/consignes` (non versionnés).
   Aucun outil n'a été ajouté pour combler un écart (Qdrant, BGE-M3, 7 B, MinIO, MLflow, GPU) : chacun est justifié.
+  Ensuite (dernière tâche de l'étape 4), MLflow a été ajouté, dans un groupe de dépendances à part, pour y importer
+  après coup les résultats déjà mesurés (`scripts/mlflow_resultats.py`) ; aucun chiffre n'est recalculé.
 - **Règles générales** (`rag/regles.py`) :
   - `valeurs_sans_parametre` : une valeur de la réponse n'est gardée que si une ligne de l'extrait cité la contient
     et parle du paramètre (racines anglaises du glossaire, en-tête de tableau compris ; un mot de grandeur est

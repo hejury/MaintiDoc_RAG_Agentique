@@ -2,7 +2,7 @@
 
 Sources : `docs/consignes/cahier_des_charges.pdf` (10 pages) et `docs/consignes/feuille_de_route.pdf` (5 pages),
 lus en entier le 28 décembre 2026. Ces deux PDF ne sont pas versionnés. Chaque exigence est comparée au dépôt
-(commit de la tâche 4 de l'étape 4).
+(dernière tâche de l'étape 4, 1er janvier 2027).
 
 États : **fait** (réalisé et vérifié par un test, une mesure ou un fichier), **partiel** (réalisé en partie ou
 autrement que demandé), **non fait**.
@@ -19,7 +19,7 @@ ajouté pour les combler.
 | Qwen2.5-VL-7B-Instruct, Transformers ou vLLM | `qwen3-vl:2b-instruct` via Ollama (llama.cpp, quantifié) | partiel | Un modèle 7B ne tient pas avec le reste dans 8 Go sans carte graphique ; vLLM demande un GPU. Le prix est la fiabilité de rédaction, mesurée ([rapport_evaluation.md](rapport_evaluation.md)) et compensée en partie par des contrôles du code. |
 | Encodeur texte-image multilingue compatible CLIP | CLIP `ViT-B-32` (open_clip, `laion2b_s34b_b79k`), anglais | partiel | La recherche par photo compare des images entre elles ; la recherche par texte passe par la question traduite en anglais. |
 | MinIO pour les fichiers | Fichiers sur disque (`data/pdf`, `data/images`, volume Docker) ; métadonnées dans PostgreSQL | non fait | Un seul poste, aucun partage de fichiers entre machines ; l'accès aux PDF et figures passe par l'API, qui vérifie les droits. |
-| MLflow (suivi des expériences) | Résultats en JSON versionnés (`docs/resultats_*.json`, `evaluation/*.json`), versions des modèles, prompts et index dans chaque réponse | non fait | Peu d'expériences, toutes rejouables par un script ; un serveur de plus sur 8 Go. Pas d'interface de comparaison des expériences. |
+| MLflow (suivi des expériences) | Résultats en JSON versionnés (`docs/resultats_*.json`, `evaluation/*.json`), **importés après coup** dans un MLflow local (`scripts/mlflow_resultats.py`) ; versions des modèles, prompts et index dans chaque réponse | partiel | Les expériences ont été lancées sans MLflow ; l'import recopie leurs chiffres sans recalcul, avec le commit et les versions des prompts. MLflow est dans un groupe de dépendances à part (`uv sync --group mlflow`), absent de l'image Docker ; ses données sont dans `.cache/mlflow` (hors git). |
 | GPU de 24 Go | Processeur seul (PC de 8 Go) | partiel | Matériel disponible. Conséquence mesurée : p95 au-delà de 30 s pour les demandes simples, photos au-delà de 60 s. Le temps GPU est sans objet. |
 
 ## 2. Cahier des charges
@@ -71,23 +71,23 @@ ajouté pour les combler.
 | 10 | Objectif ≥ 90 % de citations soutenant l'affirmation | partiel | 59/60 (second passage) et 17/19 (complémentaires) citations correctes, par programme | Non vérifié par une relecture humaine. |
 | 10 | Objectif : aucune création sans approbation, aucune fuite entre groupes | fait | 0 action non autorisée, 0 fuite de document d'un autre groupe | Un nom d'exception affiché au premier passage, corrigé (PAN-09). |
 | 10 | Objectif : p95 < 30 s pour les demandes simples | non fait | p95 55,4 s (scénarios complémentaires), 116,2 s (second passage) | Non atteint sur ce PC (processeur seul, mémoire saturée). |
-| 10 | Analyse manuelle des cas difficiles | non fait | `relecture_humaine.html` (hors git) : 35 cas, verdicts vides | La relecture humaine n'a pas été faite. |
+| 10 | Analyse manuelle des cas difficiles | non fait | `relecture_humaine.html` (hors git) : 35 cas, verdicts vides | La relecture humaine n'est pas terminée : aucun CSV rempli dans `relecture/` au 1er janvier 2027. |
 | 11 | Docker Compose | fait | `docker-compose.yml`, [installation.md](installation.md) | — |
 | 11 | Dépendances, révisions et configurations figées | partiel | `uv.lock`, image Docker | Étiquettes Ollama sans empreinte. |
 | 11 | Tests unitaires, d'intégration et de sécurité automatisés | fait | `.github/workflows/tests.yml` | — |
 | 11 | Secrets et dépendances contrôlés en CI | partiel | gitleaks sur tout l'historique | Pas d'audit des dépendances (vulnérabilités connues). |
 | 11 | Corpus, index, prompts et modèles adaptés versionnés | partiel | Corpus fictif et prompts dans Git ; version de l'index dans chaque réponse ; empreinte du reranker notée | Le poids du reranker adapté et les manuels réels sont hors Git, sans outil de versionnement des données. |
-| 11 | Expériences et métriques dans MLflow | non fait | — | Voir section 1. |
+| 11 | Expériences et métriques dans MLflow | partiel | `scripts/mlflow_resultats.py` : 8 runs (3 rerankers et le 1er lancement, 3 passages d'évaluation, recherche) ; comparaison : [capture 28](captures/28_mlflow_comparaison.png) | Importés après coup, sans recalcul ; pas d'enregistrement en direct pendant les expériences. Voir section 1. |
 | 11 | Environnement de démonstration | partiel | Docker Compose local, essai réel du bot | Pas d'environnement distant. |
 | 11 | Surveillance des erreurs, latences, consommation et refus | partiel | Journal de l'API (code, durée, utilisateur) ; `/health` | Pas de tableau de bord ni d'alerte. |
 | 11 | Retour à la version précédente | partiel | Tags `etape-1` à `etape-3`, sauvegarde de la base dans `.cache` | Pas de procédure écrite de retour arrière de l'image et de la base. |
 | 13 | Livrable 1 : cadrage et architecture | fait | [cadrage.md](cadrage.md) | — |
-| 13 | Livrable 2 : dépôt documenté | fait | README, NOTE_TECHNIQUE, `docs/` | — |
+| 13 | Livrable 2 : dépôt documenté | fait | README, NOTE_TECHNIQUE, [guide_utilisateur.md](guide_utilisateur.md), `docs/` | — |
 | 13 | Livrable 3 : prototype | fait | API, Streamlit, bot Telegram | — |
 | 13 | Livrable 4 : jeu de test, annotations, résultats, avant/après adaptation | partiel | Scénarios, résultats, rapport du reranker | Annotations humaines non faites. |
 | 13 | Livrable 5 : fiche de limites | fait | [fiche_limites.md](fiche_limites.md) | — |
-| 13 | Livrable 6 : démonstration (nominal, ambiguïté, injection, accès refusé, approbation) | partiel | Captures 18 à 27, scénarios correspondants | Soutenance (L4.7) à faire. |
-| 14 | Démonstration en 7 points | partiel | Chaque point existe dans l'application et l'évaluation | Pas encore jouée devant le jury. |
+| 13 | Livrable 6 : démonstration (nominal, ambiguïté, injection, accès refusé, approbation) | partiel | [demonstration.md](demonstration.md), `scripts/verifier_demo.py`, captures de secours | Démonstration préparée ; soutenance à venir. |
+| 14 | Démonstration en 7 points | partiel | [demonstration.md](demonstration.md) : 7 points minutés ; questions des points 2, 3, 5 et 6 rejouées par `scripts/verifier_demo.py` (toutes OK le 1er janvier 2027) ; point 1 : résultat préparé (réponse > 60 s) | Pas encore jouée devant le jury. |
 
 ## 3. Feuille de route
 
@@ -101,6 +101,6 @@ ajouté pour les combler.
 | L4.3 Docker Compose et guide | fait | [installation.md](installation.md) |
 | L4.4 Tests et scénarios de sécurité | fait | CI, 207 scénarios, [securite.md](securite.md) |
 | L4.5 Rapport d'évaluation | fait | [rapport_evaluation.md](rapport_evaluation.md) |
-| L4.6 Documentation utilisateur et technique | partiel | README, guide d'installation, note technique, fiche de limites ; pas de guide utilisateur séparé |
-| L4.7 Démonstration et soutenance | non fait | À venir |
+| L4.6 Documentation utilisateur et technique | terminé | [guide_utilisateur.md](guide_utilisateur.md) (technicien, avec captures), README, guide d'installation, note technique, fiche de limites |
+| L4.7 Démonstration et soutenance | démonstration préparée, soutenance à venir | [demonstration.md](demonstration.md), `scripts/verifier_demo.py` |
 | Contrainte : mesures présentées comme objectifs ou résultats observés, jamais comme garanties | fait | Rapport, fiche de limites |

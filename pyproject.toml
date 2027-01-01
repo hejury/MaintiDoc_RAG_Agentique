@@ -54,6 +54,9 @@ dev = [
     "playwright>=1.66.1",
     "pytest>=9.2.0",
 ]
+mlflow = [
+    "mlflow>=3",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
